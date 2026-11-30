@@ -57,8 +57,7 @@
     if(!nearest)return;
     window.dispatchEvent(new CustomEvent('kpmap-browse-map'));
     const mark=nearest.options.kpmapDotMark;
-    pickKp(mark[1],mark[2],mark[0],null);
-    window.dispatchEvent(new CustomEvent('kpmap-kp-selected'));
+    pickKp(mark[1],mark[2],mark[0],null,nearest.options.kpmapDotSource);
     schedule();
   }
   function draw(){

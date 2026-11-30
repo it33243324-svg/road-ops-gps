@@ -166,7 +166,9 @@ async function main(){
  assert(east.y<center.y&&Math.abs(east.x-center.x)<4,'East should render at the top');
  assert.equal(doc.querySelectorAll('.distance-ring-tag,.distance-compass-tag').length,0,'Removed range labels must stay absent while rotating');
  assert(doc.querySelector('.location-direction-arrow'),'Current-location icon survives driving and rotation');
- const kp=doc.querySelector('.kplabel');kp.click();
+ const kp=doc.querySelector('.kplabel'),clickedRoad=kp.closest('[data-road]').dataset.road,clickedKp=Number(kp.querySelector('b').textContent);kp.click();
+ assert.equal(doc.querySelector('#r').value,clickedRoad,'Clicking a KP synchronizes its road into the header');
+ assert.equal(Number(doc.querySelector('#q').value),clickedKp,'Clicking a KP synchronizes its value into the header');
  assert(w.eval('pickedKp')&&doc.querySelector('#gmap').disabled===false,'KP click and Google Map action must survive rotation');
  assert.equal(doc.querySelector('.kplabel.picked').closest('.leaflet-pane'),map.getPane('selectedKpPane'),'Selected KP must move above other overlays');
  assert.equal(map.getPane('selectedKpPane').parentElement,host);
