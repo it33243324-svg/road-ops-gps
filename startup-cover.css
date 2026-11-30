@@ -1,0 +1,2 @@
+html.kpmap-startup-pending::before{content:"";position:fixed;inset:0;z-index:5001;background:#fff;pointer-events:none}
+@media(prefers-reduced-motion:reduce){html.kpmap-startup-pending::before{display:none}}

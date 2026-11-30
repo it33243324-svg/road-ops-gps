@@ -249,5 +249,9 @@ fs.writeFileSync(file,html);
 
 // Selected startup animation 3: independent of map/GPS/feed initialization.
 fs.copyFileSync('startup-animation.js','dist/startup-animation.js');
-html=fs.readFileSync(file,'utf8').replace('</body>','<script src="/startup-animation.js"></script></body>');
+html=fs.readFileSync(file,'utf8');
+// An inline HEAD bootstrap runs before the first body content or external app
+// script. JavaScript-disabled pages never receive the covering root class.
+html=html.replace('</head>','<style id="kpmap-startup-cover-style">'+fs.readFileSync('startup-cover.css','utf8')+'</style><script id="kpmap-startup-cover">'+fs.readFileSync('startup-cover.js','utf8')+'</script></head>');
+html=html.replace('</body>','<script src="/startup-animation.js"></script></body>');
 fs.writeFileSync(file,html);
