@@ -59,8 +59,8 @@
       summary = cause === '工事' ? '工事車線規制' : cause ? cause + 'による車線規制' : '車線規制';
       // A lane suffix requires explicit lane information; never guess from the road.
       const lanes = [];
-      if (/走行(?:車線|レーン)|^走行$/.test(detail)) lanes.push('走行');
-      if (/追越(?:し)?(?:車線|レーン)|^追越し?$/.test(detail)) lanes.push('追越');
+      if (/走行(?:車線|レーン|規制)|^走行$/.test(detail)) lanes.push('走行');
+      if (/追越(?:し)?(?:車線|レーン|規制)|^追越し?$/.test(detail)) lanes.push('追越');
       if (lanes.length) summary += '/' + lanes.join('・');
     } else if (event.category === 'underRegulation' && reason) {
       summary = reason + '規制';
@@ -71,7 +71,7 @@
     // removing repeated category wording and the lane already shown above.
     let extra = detail;
     if (laneRestriction && !isClosure(event)) {
-      extra = extra.replace(/(?:走行|追越し?)(?:車線|レーン)規制/g, '').replace(/^車線規制$/, '');
+      extra = extra.replace(/(?:第\s*\d+\s*)?(?:走行|追越し?)(?:車線|レーン)?規制/g, '').replace(/^車線規制$/, '');
     }
     extra = extra.replace(/^[\s・/、,]+|[\s・/、,]+$/g, '');
     if (extra && extra !== '規制中' && !summary.includes(extra)) summary += ' / ' + extra;

@@ -16,6 +16,8 @@ const popupEvent={road:'山陽道',direction:'上り:神戸方面',title:'沼田
 for(const [fields,expected] of [
  [{category:'laneRestriction',categoryLabel:'車線規制',reason:'工事',detail:'走行車線規制'},'工事車線規制/走行'],
  [{category:'laneRestriction',categoryLabel:'車線規制',reason:'工事',detail:'追越車線規制'},'工事車線規制/追越'],
+ [{category:'laneRestriction',categoryLabel:'車線規制',reason:'工事',detail:'第1走行規制'},'工事車線規制/走行'],
+ [{category:'laneRestriction',categoryLabel:'車線規制',reason:'工事',detail:'追越規制'},'工事車線規制/追越'],
  [{category:'laneRestriction',categoryLabel:'車線規制',reason:'工事',detail:''},'工事車線規制'],
  [{category:'laneRestriction',categoryLabel:'車線規制',reason:'作業',detail:'対面通行'},'作業による車線規制 / 対面通行'],
  [{category:'underRegulation',categoryLabel:'規制中',reason:'工事',detail:'規制中'},'工事規制'],
