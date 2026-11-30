@@ -1979,10 +1979,17 @@ html&gt;body{padding:0}&lt;/style&gt;
   button.addEventListener(&#x27;click&#x27;,()=&gt;{
    clearTimeout(timer);stage.classList.remove(&#x27;op-play&#x27;);
    const width=stage.clientWidth,height=stage.clientHeight,bw=brand.clientWidth,bh=brand.clientHeight;
-   const scale=Math.min(width*.8,500)/Math.max(bw,1);
+   const scale=Math.min(width*(width&lt;=480?.88:.8),500)/Math.max(bw,1);
    stage.style.setProperty(&#x27;--op-scale&#x27;,String(scale));
    stage.style.setProperty(&#x27;--op-x&#x27;,((width-bw*scale)/2-16)+&#x27;px&#x27;);
    stage.style.setProperty(&#x27;--op-y&#x27;,((height-bh*scale)/2-15)+&#x27;px&#x27;);
+   if(choice.dataset.effect===&#x27;merge&#x27;){
+    const x=((width-bw*scale)/2+26*scale)*800/width,y=(height/2-8)*420/height;
+    const n=value=&gt;Number(value.toFixed(1));
+    stage.querySelector(&#x27;.merge-left&#x27;).setAttribute(&#x27;d&#x27;,`M-40 420C${n(x*.45)} 420 ${n(x-105)} ${n(y+115)} ${n(x-8)} ${n(y+24)}`);
+    stage.querySelector(&#x27;.merge-right&#x27;).setAttribute(&#x27;d&#x27;,`M840 420C${n(620+x*.15)} 420 ${n(x+110)} ${n(y+115)} ${n(x+8)} ${n(y+24)}`);
+    stage.querySelector(&#x27;.merge-hair&#x27;).setAttribute(&#x27;d&#x27;,`M-40 438C${n(x*.45)} 438 ${n(x-120)} ${n(y+115)} ${n(x-20)} ${n(y+25)}M840 438C${n(620+x*.15)} 438 ${n(x+125)} ${n(y+115)} ${n(x+20)} ${n(y+25)}`);
+   }
    void stage.offsetWidth;stage.classList.add(&#x27;op-play&#x27;);button.textContent=&#x27;もう一度&#x27;;
    timer=setTimeout(()=&gt;{stage.classList.remove(&#x27;op-play&#x27;);button.textContent=&#x27;再生&#x27;;},2100);
   });
