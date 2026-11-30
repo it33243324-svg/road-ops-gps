@@ -1,0 +1,173 @@
+{
+  "date": "2026-11-30",
+  "verifiedCorrections": [
+    {
+      "road": "chugoku",
+      "name": "神代川橋",
+      "change": "replace mismatched path; preserve representative point; remove mismatched official metadata",
+      "osmWay": 545640192,
+      "source": "https://www.openstreetmap.org/way/545640192",
+      "wayVersion": 16,
+      "oldPath": [
+        [
+          34.9721056,
+          133.3676055
+        ],
+        [
+          34.9722386,
+          133.3679805
+        ],
+        [
+          34.9724519,
+          133.3685111
+        ],
+        [
+          34.9727465,
+          133.3691202
+        ],
+        [
+          34.9728769,
+          133.3693591
+        ]
+      ],
+      "newPath": [
+        [
+          34.9749652,
+          133.3716559
+        ],
+        [
+          34.9747629,
+          133.3715456
+        ],
+        [
+          34.974585,
+          133.371435
+        ],
+        [
+          34.9743696,
+          133.3712835
+        ]
+      ],
+      "point": [
+        34.9746619,
+        133.3714828
+      ],
+      "discardedUnmatchedOfficialPoint": [
+        34.97262565169705,
+        133.3693027496338
+      ]
+    },
+    {
+      "road": "chugoku",
+      "name": "西川橋",
+      "change": "replace mismatched path; preserve representative point; remove mismatched official metadata",
+      "osmWay": 136249502,
+      "source": "https://www.openstreetmap.org/way/136249502",
+      "wayVersion": 30,
+      "oldPath": [
+        [
+          35.0034245,
+          133.4036539
+        ],
+        [
+          35.0035335,
+          133.4037825
+        ],
+        [
+          35.0037421,
+          133.4040097
+        ],
+        [
+          35.004025,
+          133.4042972
+        ],
+        [
+          35.0042864,
+          133.404545
+        ]
+      ],
+      "newPath": [
+        [
+          35.000391,
+          133.4000365
+        ],
+        [
+          35.0000967,
+          133.3998029
+        ],
+        [
+          34.9995485,
+          133.3993659
+        ],
+        [
+          34.9992147,
+          133.3990825
+        ],
+        [
+          34.9989442,
+          133.3988368
+        ],
+        [
+          34.9987713,
+          133.398655
+        ]
+      ],
+      "point": [
+        34.9995625,
+        133.3993771
+      ],
+      "discardedUnmatchedOfficialPoint": [
+        35.00405797552834,
+        133.4044075012207
+      ]
+    },
+    {
+      "road": "hiroshima",
+      "name": "宮郷トンネル",
+      "change": "merge existing up/down bore records; preserve every portal and representative coordinate",
+      "osmWays": [
+        28167704,
+        27087690
+      ],
+      "alias": "広島自動車道;宮郷トンネル"
+    }
+  ],
+  "deferred": [
+    {
+      "road": "sanyo",
+      "names": [
+        "中庄トンネル",
+        "金田トンネル"
+      ],
+      "issue": "Both stored bores use up direction. Their nearest supported mainline KP is 149.9, at a large lateral distance; branch/mainline assignment needs independent verification. No guessed portal direction change."
+    },
+    {
+      "road": "chugoku",
+      "name": "椿山トンネル",
+      "issue": "Two OSM bores differ substantially in length/alignment. Both currently remain named 椿山トンネル in OSM. Independent portal survey/ledger validation is required before changing their positions."
+    }
+  ],
+  "kpPolicy": "Preserve all 8682 records and the 14 verified ledger controls; geometry-length discrepancies alone are not new control points.",
+  "kpGeometryAudit": {
+    "sanyo": {
+      "count": 3799,
+      "maxDistanceToStoredMainlineM": 12.69,
+      "over1m": 1
+    },
+    "chugoku": {
+      "count": 4694,
+      "maxDistanceToStoredMainlineM": 0.071,
+      "over1m": 0
+    },
+    "hiroshima": {
+      "count": 173,
+      "maxDistanceToStoredMainlineM": 0.064,
+      "over1m": 0
+    },
+    "hiroshima_iwakuni": {
+      "count": 16,
+      "maxDistanceToStoredMainlineM": 0.052,
+      "over1m": 0
+    }
+  }
+}

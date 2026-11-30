@@ -21,7 +21,13 @@ for row in official['rows']:
  point=ll(line.interpolate(.5,normalized=True));existing=next((e for e in old['routes'][key] if e['type']=='bridge' and clean(e['name'])==clean(name) and math.dist(xy(e['point']),xy(point))*111000<1000),None)
  details={'reading':prop.get('施設名よみ',''),'lengthM':prop.get('橋長（ｍ）',''),'widthM':prop.get('幅員（ｍ）',''),'officialRoadName':road,'manager':prop.get('管理者名',''),'officialPoint':row['point'],'matchingDistanceM':round(dist)}
  if existing:
-  existing.setdefault('path',way['geometry']);existing['structureDetails']=details;continue
+  # An official point can be quantized or refer to another nearby span. A
+  # same-name record within 1km is not proof that its explicitly named OSM way
+  # is the nearest bridge to that point. Never attach a different way's path
+  # or inspection metadata to the already identified structure.
+  if way['id'] not in existing.get('osmWays',[]):
+   unmatched.append({'road':key,'name':name,'reason':'existing named OSM geometry differs from nearest inspection bridge','existingOsmWays':existing.get('osmWays',[]),'candidateOsmWay':way['id']});continue
+  existing['path']=way['geometry'];existing['structureDetails']=details;continue
  # Do not rename an existing bridge at the same segment without resolving the name difference.
  if any(way['id'] in e.get('osmWays',[]) for e in old['routes'][key] if e['type']=='bridge'):continue
  e={'name':name,'type':'bridge','point':point,'path':way['geometry'],'osmWays':[way['id']],'source':'OpenStreetMap motorway bridge geometry; MLIT/Q地図 2024 facility name','structureDetails':details};old['routes'][key].append(e);added.append({'road':key,'name':name,'point':point,'matchingDistanceM':round(dist)})
