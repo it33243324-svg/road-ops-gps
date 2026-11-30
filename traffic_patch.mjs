@@ -234,3 +234,15 @@ html=html.replace('</style>',`
 #m.map-compact-controls .location-panel{left:calc(80px + env(safe-area-inset-left,0px));max-width:calc(100% - 92px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}#m.map-compact-controls .location-road-stack{min-width:0;flex-shrink:1}#m.map-compact-controls .location-summary{gap:8px;font-size:16px}#m.map-compact-controls .location-main{gap:5px}#m.map-compact-controls #locationDirection.is-known{font-size:16px}
 </style>`);
 fs.writeFileSync(file,html);
+
+// Keep the brand compact and put road-color chips inside the upper map area.
+html=fs.readFileSync(file,'utf8').replace('</style>',`
+.kpmap-brand-header{padding-top:12px;padding-bottom:12px}
+#m .map-road-legend{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));z-index:800;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;width:max-content;max-width:calc(100% - 84px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));box-sizing:border-box;margin:0;padding:0;overflow:visible;pointer-events:auto}
+#m .map-road-legend .chip{background:#fffffff0;border-color:#d8e1e7;color:#3e586a;padding:4px 6px;font-size:11px;line-height:1.3;box-shadow:0 1px 4px #23405a14;cursor:pointer}
+#m .map-road-legend .chip i{width:12px;height:3px;margin-right:4px}
+#m.map-fullscreen .map-fullscreen-action{top:calc(var(--kpmap-legend-height,32px) + 22px + env(safe-area-inset-top,0px))}
+#m.map-fullscreen .map-tracking-status{top:calc(var(--kpmap-legend-height,32px) + 137px + env(safe-area-inset-top,0px))}
+@media(max-width:600px){.kpmap-brand-header{padding-top:10px;padding-bottom:10px}}
+</style>`);
+fs.writeFileSync(file,html);

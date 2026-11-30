@@ -127,6 +127,24 @@
   distanceScale.getContainer().setAttribute('role','group');
   distanceScale.getContainer().setAttribute('aria-label','地図の縮尺');
 
+  // Move the existing interactive road legend into the map so it also stays
+  // available in fullscreen. Preserve the chip handlers and route selection.
+  const roadLegend=document.getElementById('legend');
+  if(roadLegend){
+    roadLegend.classList.add('map-road-legend');
+    roadLegend.setAttribute('aria-label','道路の色分け');
+    container.appendChild(roadLegend);
+    L.DomEvent.disableClickPropagation(roadLegend);
+    L.DomEvent.disableScrollPropagation(roadLegend);
+    const syncLegendSpace=()=>container.style.setProperty('--kpmap-legend-height',roadLegend.getBoundingClientRect().height+'px');
+    map.on('resize',syncLegendSpace);
+    syncLegendSpace();
+    if(typeof ResizeObserver!=='undefined'){
+      const observer=new ResizeObserver(syncLegendSpace);observer.observe(roadLegend);
+      map.on('unload',()=>observer.disconnect());
+    }
+  }
+
   status = L.DomUtil.create('div', 'map-tracking-status', container);
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');

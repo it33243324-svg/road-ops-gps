@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),policy=require('../omitted-label-dots.js'),create=require('./app-harness.cjs');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // Verify exact screen-distance separation, including negative world cells.
-for(const z of [7,9,10,11,12,12.4]){
+for(const z of [7,9,10,11,12,12.4,12.6]){
  const gap=policy.minimumGap(z),index=policy.spacingIndex(gap),accepted=[];
  for(let i=0;i<1800;i++){
   const p={x:(i*73)%901-450,y:(i*31)%701-350};
@@ -14,14 +14,14 @@ for(const z of [7,9,10,11,12,12.4]){
  w.L.Browser.any3d=true;
  const p=D.sanyo.marks.find(x=>x[0]===296),layers=()=>Object.values(m._layers).filter(x=>x.options?.kpmapDotKind);
  const projections=line=>m.project(line.getLatLng(),m.getZoom());
- for(const z of [9,10,11,12,12.4,12.5,13,15,17]){
+ for(const z of [9,10,11,12,12.4,12.5,12.6,12.7,13,15,17]){
   m.setView(p.slice(1),z,{animate:false});await wait(100);const state=w.KPMAPOmittedLabelDots.getState(),dots=layers();
-  assert.equal(state.zoom,z,'Exercise the exact requested reference scale');
-  assert.equal(state.thinned,z<=12.4,'The supplied 12.4 reference scale is included');
+  assert(Math.abs(state.zoom-z)<1e-8,'Exercise the requested fractional reference scale');
+  assert.equal(state.thinned,z<=12.6,'Include the requested 12.6 scale and wider views');
   assert(dots.every(x=>x.getRadius()===2.5&&x.options.fillColor==='#ffffff'&&x.options.color==='#596b7b'&&!x.options.interactive));
   const shown=new Set(w.eval('[...kpMarkers.values()]').map(x=>{const p=x.getLatLng();return p.lat+':'+p.lng}));
   assert(dots.filter(x=>x.options.kpmapDotKind==='kp').every(x=>{const p=x.getLatLng();return !shown.has(p.lat+':'+p.lng)}),'No dot duplicates a displayed KP anchor');
-  if(z<=12.4){assert(dots.length<state.candidates,'Wide views reduce the number of points');const points=dots.map(projections);for(let i=0;i<points.length;i++)for(let j=0;j<i;j++)assert(points[i].distanceTo(points[j])>=state.minimumGap-1e-7);}
+  if(z<=12.6){assert(dots.length<state.candidates,'Wide views reduce the number of points');const points=dots.map(projections);for(let i=0;i<points.length;i++)for(let j=0;j<i;j++)assert(points[i].distanceTo(points[j])>=state.minimumGap-1e-7);}
   else assert.equal(dots.length,state.candidates,'Closer scales retain every omitted anchor');
   if(z>=14)assert.equal(state.detailCount,0);if(z>=17)assert.equal(state.kpCount,0);
  }
