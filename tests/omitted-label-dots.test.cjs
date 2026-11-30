@@ -10,10 +10,13 @@ for(const z of [7,9,10,11,12,12.4]){
  }
 }
 (async()=>{const a=await create('dist',{width:390,height:844}),w=a.window,m=a.map,D=w.eval('D');
+ // Exercise actual fractional zoom values in the DOM test environment.
+ w.L.Browser.any3d=true;
  const p=D.sanyo.marks.find(x=>x[0]===296),layers=()=>Object.values(m._layers).filter(x=>x.options?.kpmapDotKind);
  const projections=line=>m.project(line.getLatLng(),m.getZoom());
  for(const z of [9,10,11,12,12.4,12.5,13,15,17]){
   m.setView(p.slice(1),z,{animate:false});await wait(100);const state=w.KPMAPOmittedLabelDots.getState(),dots=layers();
+  assert.equal(state.zoom,z,'Exercise the exact requested reference scale');
   assert.equal(state.thinned,z<=12.4,'The supplied 12.4 reference scale is included');
   assert(dots.every(x=>x.getRadius()===2.5&&x.options.fillColor==='#ffffff'&&x.options.color==='#596b7b'&&!x.options.interactive));
   const shown=new Set(w.eval('[...kpMarkers.values()]').map(x=>{const p=x.getLatLng();return p.lat+':'+p.lng}));
