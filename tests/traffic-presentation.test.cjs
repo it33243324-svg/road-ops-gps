@@ -28,7 +28,7 @@ for(const [fields,expected] of [
  [{category:'jam',categoryLabel:'渋滞',detail:'3km'},'渋滞 / 3km'],
  [{category:'snowTires',categoryLabel:'冬用タイヤ規制'},'冬用タイヤ規制'],
  [{category:'laneRestriction',categoryLabel:'車線規制',reason:'工事',detail:'登坂車線規制'},'工事車線規制 / 登坂車線規制'],
-]) assert.deepEqual(p.popupLines({...popupEvent,...fields}),[expected,'山陽道 上り','沼田PA→武田山トンネル入口']);
+]) assert.deepEqual(p.popupLines({...popupEvent,...fields}),[expected,'山陽道 上り','沼田PA→武田山TN入口']);
 assert.equal(p.popupLines({...popupEvent,direction:'下り：山口方面',categoryLabel:'落下物'})[1],'山陽道 下り');
 assert.equal(p.popupLines({...popupEvent,direction:'',categoryLabel:'落下物'})[1],'山陽道','Never infer an unknown direction');
 console.log('PASS: priority sections sorted by distance, pane ranking, radius and occurrence-time semantics');

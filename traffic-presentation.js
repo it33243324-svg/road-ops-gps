@@ -45,7 +45,8 @@
     const minutes = Math.max(0, Math.floor((now - time) / 60000));
     return minutes < 1 ? '発生から1分未満' : '発生から' + minutes + '分';
   }
-  const readable = value => String(value || '').normalize('NFKC').trim();
+  // Abbreviate popup text only; retain the original tunnel names in the feed/list.
+  const readable = value => String(value || '').normalize('NFKC').trim().replace(/トンネル/g, 'TN');
   function popupLines(event) {
     const label = readable(event.categoryLabel).replace(/^(故障車|落下物)あり$/, '$1');
     const reason = readable(event.reason).replace(/による$/, '');
