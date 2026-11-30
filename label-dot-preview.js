@@ -24,5 +24,5 @@
  panel.querySelectorAll('[data-dot]').forEach(button=>button.addEventListener('click',()=>{theme=button.dataset.dot;for(const b of panel.querySelectorAll('[data-dot]'))b.setAttribute('aria-pressed',String(b===button));schedule();}));
  for(const input of panel.querySelectorAll('input,select'))input.addEventListener('change',schedule);
  routeSelect.addEventListener('change',()=>{r.value=routeSelect.value;drawSelected(false);const marks=D[r.value].marks,mark=marks.find(m=>m[0]===296)||marks[Math.floor(marks.length/2)];map.setView([mark[1],mark[2]],15,{animate:false});map.fire('zoomend');schedule();});
- const mark=D.sanyo.marks.find(m=>m[0]===296);r.value='sanyo';drawSelected(false);map.setView([mark[1],mark[2]],15,{animate:false});schedule();
+ const mark=D.sanyo.marks.find(m=>m[0]===296);r.value='sanyo';drawSelected(false);const focus=()=>{map.setView([mark[1],mark[2]],15,{animate:false});schedule();};requestAnimationFrame(()=>{if(map._animatingZoom)map.once('zoomend',()=>requestAnimationFrame(focus));else focus();});
 })();
