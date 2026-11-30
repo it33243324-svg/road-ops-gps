@@ -28,15 +28,10 @@
 @keyframes jam-color{0%,100%{background:#fff000;color:#17220b;border-color:#723714}50%{background:#ed6b20;color:#fff;border-color:#fff}}
 @media(prefers-reduced-motion:reduce){.traffic-pin.jam,.jam::before{animation:none!important}.jam::before{display:none}.traffic-pin.jam{box-shadow:0 0 0 2px #fff000,0 0 0 4px #f06c2040}}
 
-/* Selected traffic-label previews 4 + 8: white sheen and gentle floating.
-   Keep zoom scaling on the sign and animate a separate wrapper. */
-.traffic-icon-motion,.traffic-icon-float{position:relative;display:block;width:100%;height:100%}
-.traffic-icon-float{animation:kpmap-traffic-float 3s ease-in-out infinite}
-.traffic-icon-motion::before{content:"";position:absolute;left:12%;right:12%;bottom:-5px;height:4px;border-radius:50%;background:var(--traffic-effect-color,#a6b51f);filter:blur(2px);opacity:.25;pointer-events:none;animation:kpmap-traffic-shadow 3s ease-in-out infinite}
+/* Selected traffic-label preview 4 only. A wider white band stays visible
+   on small yellow signs; the marker itself remains stationary. */
 .traffic-icon-gloss{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:2}
-.traffic-icon-sheen{position:absolute;left:-24px;top:-8px;width:12px;height:50px;background:linear-gradient(90deg,transparent,#ffffffa8,transparent);pointer-events:none;animation:kpmap-traffic-sheen 3.6s ease-in-out infinite}
-@keyframes kpmap-traffic-float{0%,100%{transform:translateY(0)}50%{transform:translateY(var(--traffic-float-rise,-4px))}}
-@keyframes kpmap-traffic-shadow{0%,100%{transform:scaleX(1);opacity:.25}50%{transform:scaleX(.7);opacity:.12}}
-@keyframes kpmap-traffic-sheen{0%,18%{opacity:0;transform:translateX(0) skewX(-22deg)}28%{opacity:.9}57%{opacity:.9;transform:translateX(78px) skewX(-22deg)}64%,100%{opacity:0;transform:translateX(78px) skewX(-22deg)}}
-.kpmap-traffic-motion-paused .traffic-icon-float,.kpmap-traffic-motion-paused .traffic-icon-motion::before,.kpmap-traffic-motion-paused .traffic-icon-sheen{animation-play-state:paused}
-@media(prefers-reduced-motion:reduce){.traffic-icon-float,.traffic-icon-motion::before,.traffic-icon-sheen{animation:none!important}.traffic-icon-gloss{display:none}}
+.traffic-icon-sheen{position:absolute;left:-30px;top:-8px;width:20px;height:50px;background:linear-gradient(90deg,transparent,#ffffff55 22%,#fffffff2 50%,#ffffff55 78%,transparent);pointer-events:none;animation:kpmap-traffic-sheen 3s ease-in-out infinite}
+@keyframes kpmap-traffic-sheen{0%,8%{opacity:0;transform:translateX(0) skewX(-22deg)}15%{opacity:1}62%{opacity:1;transform:translateX(82px) skewX(-22deg)}70%,100%{opacity:0;transform:translateX(82px) skewX(-22deg)}}
+.kpmap-traffic-motion-paused .traffic-icon-sheen{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.traffic-icon-sheen{animation:none!important}.traffic-icon-gloss{display:none}}

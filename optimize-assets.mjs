@@ -23,9 +23,9 @@ console.log('Shipped four-road runtime catalogue:', fs.statSync('dist/traffic-la
 // the /assets/ cache policy. Keep legacy files for diagnostics and preview pages.
 fs.rmSync('dist/assets/cache', { recursive: true, force: true });
 fs.mkdirSync('dist/assets/cache', { recursive: true });
-const versioned = (name, content) => {
+const versioned = (name, content, extension = 'js') => {
   const hash = crypto.createHash('sha256').update(content).digest('hex').slice(0, 16);
-  const url = '/assets/cache/' + name + '.' + hash + '.js';
+  const url = '/assets/cache/' + name + '.' + hash + '.' + extension;
   fs.writeFileSync('dist' + url, content);
   return url;
 };
@@ -41,6 +41,13 @@ html = html.replace(/<script src="(\/[^"?]+\.js)"><\/script>/g, (tag, url) => {
   const file = path.join('dist', url);
   if (!fs.existsSync(file)) throw Error('Missing runtime script: ' + url);
   return '<script src="' + versioned(path.basename(url, '.js'), fs.readFileSync(file)) + '"></script>';
+});
+// Give effect styles a new address whenever they change, just like scripts.
+// A phone must not combine a newly deployed icon with an older cached style.
+html = html.replace(/<link rel="stylesheet" href="(\/[^"?]+\.css)">/g, (tag, url) => {
+  const file = path.join('dist', url);
+  if (!fs.existsSync(file)) throw Error('Missing runtime stylesheet: ' + url);
+  return '<link rel="stylesheet" href="' + versioned(path.basename(url, '.css'), fs.readFileSync(file), 'css') + '">';
 });
 // Fetch independent scripts alongside Leaflet; execute them in their original
 // synchronous order so initialization and global references remain unchanged.

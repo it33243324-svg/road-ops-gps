@@ -10,6 +10,14 @@ for(const url of scripts){
   assert(html.includes('<link rel="preload" as="script" href="'+url+'">'),'Versioned data should be fetched before parser reaches its execution point');
 }
 const names=scripts.map(url=>path.basename(url).split('.')[0]);
+const styles=[...html.matchAll(/<link rel="stylesheet" href="(\/[^" ]+)"/g)].map(m=>m[1]);
+assert(styles.length>0,'Local effect stylesheets must be checked as well');
+for(const url of styles){
+ assert(url.startsWith('/assets/cache/'),'A changed effect stylesheet must receive a fresh cache address');
+ const content=fs.readFileSync(path.join('dist',url));
+ const hash=crypto.createHash('sha256').update(content).digest('hex').slice(0,16);
+ assert(url.endsWith('.'+hash+'.css'),'Stylesheet cache address must match its contents and CSS extension');
+}
 assert(names.indexOf('map-spatial')<names.indexOf('location-client'));
 assert(names.indexOf('routes-data')<names.indexOf('traffic-client'));
 assert(names.indexOf('traffic-landmarks')<names.indexOf('traffic-client'));
