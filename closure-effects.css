@@ -31,7 +31,7 @@
 /* Selected traffic-label preview 4 only. A wider white band stays visible
    on small yellow signs; the marker itself remains stationary. */
 .traffic-icon-gloss{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:2}
-.traffic-icon-sheen{position:absolute;left:-30px;top:-8px;width:20px;height:50px;background:linear-gradient(90deg,transparent,#ffffff55 22%,#fffffff2 50%,#ffffff55 78%,transparent);pointer-events:none;animation:kpmap-traffic-sheen 3s ease-in-out infinite}
-@keyframes kpmap-traffic-sheen{0%,8%{opacity:0;transform:translateX(0) skewX(-22deg)}15%{opacity:1}62%{opacity:1;transform:translateX(82px) skewX(-22deg)}70%,100%{opacity:0;transform:translateX(82px) skewX(-22deg)}}
+.traffic-icon-sheen{position:absolute;left:-34px;top:-12px;width:28px;height:56px;background:linear-gradient(90deg,transparent,#ffffffa6 14%,#fffffffa 32%,#fff 50%,#fffffffa 68%,#ffffffa6 86%,transparent);pointer-events:none;animation:kpmap-traffic-sheen 2.4s linear infinite}
+@keyframes kpmap-traffic-sheen{0%{opacity:0;transform:translateX(0) skewX(-22deg)}8%{opacity:1}88%{opacity:1;transform:translateX(90px) skewX(-22deg)}100%{opacity:0;transform:translateX(90px) skewX(-22deg)}}
 .kpmap-traffic-motion-paused .traffic-icon-sheen{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.traffic-icon-sheen{animation:none!important}.traffic-icon-gloss{display:none}}
