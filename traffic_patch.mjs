@@ -222,3 +222,15 @@ fs.writeFileSync(file,html);
 html=html.replace('</body>', '<script src="/render-visibility.js"></script></body>');
 fs.copyFileSync('render-visibility.js','dist/render-visibility.js');
 fs.writeFileSync(file,html);
+
+// Map zoom readout and compact metric scale bar. Keep the scale below the
+// location card, including safe-area padding in fullscreen on phones.
+html=fs.readFileSync(file,'utf8');
+html=html.replace('</style>',`
+.map-zoom-readout{width:48px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:4px 2px;border:1px solid #d2dfe8;border-radius:8px;background:#fffffff0;color:#4d697d;box-shadow:0 1px 5px #23405a16;pointer-events:none;user-select:none}
+.map-zoom-readout>span{font-size:8px;line-height:10px;font-weight:700}.map-zoom-value{display:block;font:800 12px/14px system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#24465f}
+#m .leaflet-control-scale{margin:0 calc(10px + env(safe-area-inset-right,0px)) calc(2px + env(safe-area-inset-bottom,0px)) 0;pointer-events:none}#m .leaflet-control-scale-line{box-sizing:border-box;border:2px solid #526b7d;border-top:none;background:#ffffffed;color:#29465b;padding:0 4px 1px;font:700 10px/12px system-ui,sans-serif;text-align:center;text-shadow:0 1px #fff;box-shadow:0 1px 3px #1f3d5117}
+#m.map-compact-controls .map-tools{gap:4px}#m.map-compact-controls .map-tool{height:44px}#m.map-compact-controls .map-zoom-readout{padding:2px}
+#m.map-compact-controls .location-panel{left:calc(80px + env(safe-area-inset-left,0px));max-width:calc(100% - 92px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}#m.map-compact-controls .location-road-stack{min-width:0;flex-shrink:1}#m.map-compact-controls .location-summary{gap:8px;font-size:16px}#m.map-compact-controls .location-main{gap:5px}#m.map-compact-controls #locationDirection.is-known{font-size:16px}
+</style>`);
+fs.writeFileSync(file,html);

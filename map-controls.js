@@ -8,7 +8,7 @@
   const shrink = '<path d="M3 8h5V3m8 0v5h5M8 21v-5H3m13 5v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
   const followIcon = '<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2"/><path d="m12 5 5 13-5-3-5 3z" fill="currentColor"/>';
   const compassIcon = '<path d="m12 3 5 15-5-3-5 3z" fill="currentColor"/>';
-  let fullButton, followButton, headingButton, status;
+  let fullButton, followButton, headingButton, status, zoomReadout, zoomValue;
   const pressed = (button, on) => {
     button.classList.toggle('is-active', on);
     button.setAttribute('aria-pressed', String(on));
@@ -101,11 +101,32 @@
         syncState(); KPMAPLocation.request(true); applyView();
       }
     });
+    zoomReadout=L.DomUtil.create('div','map-zoom-readout',group);
+    zoomReadout.setAttribute('role','group');
+    zoomReadout.setAttribute('aria-label','地図の拡大率');
+    zoomReadout.title='地図の拡大率（ズームレベル）';
+    L.DomUtil.create('span','',zoomReadout).textContent='ズーム';
+    zoomValue=L.DomUtil.create('output','map-zoom-value',zoomReadout);
+    zoomValue.setAttribute('aria-label','ズームレベル');
+    zoomValue.setAttribute('aria-live','off');
     L.DomEvent.disableClickPropagation(group);
     L.DomEvent.disableScrollPropagation(group);
     return group;
   };
   controls.addTo(map);
+  function syncZoom(){
+    const zoom=map.getZoom();if(!Number.isFinite(zoom))return;
+    const value=zoom.toFixed(1);if(zoomValue.textContent!==value)zoomValue.textContent=value;
+  }
+  function syncControlLayout(){container.classList.toggle('map-compact-controls',map.getSize().y<460);}
+  map.on('zoom zoomend',syncZoom);map.on('resize',syncControlLayout);
+  syncZoom();syncControlLayout();
+  // Leaflet derives metric distance at the map center; settle after movement
+  // to avoid extra layout updates during phone pinch/drag gestures.
+  const distanceScale=L.control.scale({position:'bottomright',metric:true,imperial:false,maxWidth:100,updateWhenIdle:true}).addTo(map);
+  distanceScale.getContainer().setAttribute('role','group');
+  distanceScale.getContainer().setAttribute('aria-label','地図の縮尺');
+
   status = L.DomUtil.create('div', 'map-tracking-status', container);
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
