@@ -3,7 +3,7 @@ const {JSDOM}=require('jsdom');
 const source=fs.readFileSync('startup-animation.js','utf8');
 const bootstrap=fs.readFileSync('startup-cover.js','utf8'),coverCss=fs.readFileSync('startup-cover.css','utf8');
 function create(options={}){
- const dom=new JSDOM('<!doctype html><html><head><style>'+coverCss+'body{background:#fff}.kpmap-brand{display:flex;width:233px;height:46px}</style></head><body><header class="kpmap-brand-header"><div class="kpmap-brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5 5 43"/></svg><span>KPMAP</span></div></header><button id="mapAction">現在地</button></body></html>',{runScripts:'outside-only',pretendToBeVisual:true});
+ const dom=new JSDOM('<!doctype html><html><head><style>'+coverCss+'body{background:#fff}.kpmap-brand{display:flex;width:233px;height:46px}.kpmap-brand span{font:950 42px/1.1 system-ui,sans-serif;letter-spacing:-1.3px;color:transparent;background-image:linear-gradient(110deg,#f38a25 20%,#e43c68 40%,#ffc47c 50%,#f38a25 60%);background-size:250% 100%;background-position:100% 0}</style></head><body><header class="kpmap-brand-header"><div class="kpmap-brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5 5 43M37 5l6 38M24 5v6m0 6v6m0 6v6m0 6v2"/></svg><span>KPMAP</span></div></header><button id="mapAction">現在地</button></body></html>',{runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window,d=w.document,timers=new Map(),motionListeners=new Set();let id=0,hidden=!!options.hidden;
  Object.defineProperty(w,'innerWidth',{value:options.width||390});
  Object.defineProperty(w,'innerHeight',{value:options.height||844});
@@ -15,6 +15,11 @@ function create(options={}){
  const clonedGradient={animationName:'kpmap-brand-shine',currentTime:0,pause(){this.paused=true;}};
  if(options.gradient)w.HTMLElement.prototype.getAnimations=function(){return [{animationName:'kpmap-startup-word',currentTime:0},this.closest('.kpmap-startup')?clonedGradient:{animationName:'kpmap-brand-shine',currentTime:731,playState:'paused'}];};
  brand.getBoundingClientRect=()=>({left:28,top:5,width:options.zero?0:233,height:46});
+ if(options.measured){
+  brand.querySelector('span').getBoundingClientRect=()=>({left:84,top:4.9,width:177,height:46.2});
+  const starts=[0,32,65,110,145],widths=[32,33,45,35,32];
+  d.createRange=()=>{let index=0;return {setStart(node,offset){index=offset;},setEnd(){},getBoundingClientRect(){return {left:84+starts[index],top:11,width:widths[index],height:38};},detach(){}};};
+ }
  if(!options.noBootstrap){
   w.eval(bootstrap);
   const handoff=w.KPMAPStartupCover.handoff;
@@ -39,14 +44,22 @@ for(const options of [{reduced:true},{hidden:true},{zero:true}]){
 }
 for(const width of [320,390,600,601,1280,1920]){
  const app=create({width}),{w,d,brand}=app,overlay=d.querySelector('.kpmap-startup');
- assert(overlay);assert.equal(overlay.dataset.duration,'2000');
+ assert(overlay);assert.equal(overlay.dataset.duration,'2000');assert.equal(overlay.dataset.effect,'outline');
  assert.equal(w.KPMAPStartupAnimation.duration,2000);
  assert.equal(w.getComputedStyle(overlay).pointerEvents,'none','The map remains interactive underneath');
  assert.equal(w.getComputedStyle(brand).visibility,'hidden');
  assert.equal(overlay.getAttribute('aria-hidden'),'true');
- assert.equal(d.querySelectorAll('.kpmap-startup-route path').length,2,'Base road and moving light share the selected trace');
+ assert.equal(d.querySelectorAll('.kpmap-startup-route path').length,1,'Selected outline entrance uses one quiet road stroke');
+ assert.equal(d.querySelector('.kpmap-startup-road').getAttribute('d'),'M-30 285C165 285 215 270 312 270H830');
+ assert.equal(d.querySelector('.kpmap-startup-light'),null,'Do not retain the old traveling trace');
  assert.equal(overlay.querySelectorAll('.kpmap-brand').length,1);
- assert.equal(overlay.querySelector('.kpmap-brand').textContent,'KPMAP');
+ assert.equal(overlay.querySelector('.kpmap-brand>span').textContent,'KPMAP','Keep the original single-span clone for a precise header landing');
+ const glyphs=[...overlay.querySelectorAll('.kpmap-startup-glyph')];
+ assert.equal(glyphs.map(glyph=>glyph.dataset.letter).join(''),'KPMAP');
+ assert(glyphs.every((glyph,index)=>glyph.tagName==='I'&&glyph.style.getPropertyValue('--letter')===String(index)),'Temporary glyphs must avoid the global brand span styles');
+ assert.equal(overlay.querySelector('.kpmap-startup-mark-edge').getAttribute('d'),'M11 5 5 43M37 5l6 38');
+ assert.equal(overlay.querySelector('.kpmap-startup-mark-center').getAttribute('d'),'M24 5v6m0 6v6m0 6v6m0 6v2');
+ assert.equal(brand.querySelectorAll('i').length,0,'The actual header never receives temporary glyphs');
  assert(!overlay.textContent.includes('高速道路の現在地と交通情報'));
  assert.equal(overlay.style.getPropertyValue('--startup-target-x'),'28px');
  assert.equal(overlay.style.getPropertyValue('--startup-target-y'),'5px');
@@ -77,6 +90,15 @@ for(const name of ['pointerdown','touchstart','keydown','wheel','resize','pagehi
 for(const name of ['hide','reduce'])for(const bootOnly of [false,true]){const app=create({bootOnly});app[name]();assertDone(app);if(bootOnly){app.w.eval(source);assertDone(app);}app.close();}
 const fallback=create();assert.equal([...fallback.timers.values()][0].ms,2150);[...fallback.timers.values()][0].fn();assertDone(fallback);fallback.close();
 const gradient=create({gradient:true});assert.equal(gradient.clonedGradient.currentTime,731,'Preserve the original gradient phase at docking');assert.equal(gradient.clonedGradient.paused,true,'Preserve a paused gradient as well');gradient.w.KPMAPStartupCover.cancel();gradient.w.dispatchEvent(new gradient.w.Event('pagehide'));assertDone(gradient);gradient.close();
+const measured=create({measured:true}),layer=measured.d.querySelector('.kpmap-startup-letters'),measuredGlyphs=[...layer.children];
+assert.equal(layer.style.left,'56px');assert(Math.abs(Number.parseFloat(layer.style.top)+.1)<1e-8,'Use the original word line box, not the different Range ink bounds');
+assert.equal(layer.style.fontSize,'42px');assert.equal(layer.style.lineHeight,'1.1');assert.equal(layer.style.letterSpacing,'-1.3px');
+assert.deepEqual(measuredGlyphs.map(glyph=>Number.parseFloat(glyph.style.left)),[0,32,65,110,145],'Preserve kerning from real text positions');
+assert.deepEqual(measuredGlyphs.map(glyph=>Number.parseFloat(glyph.style.width)),[32,33,45,35,32]);
+assert(measuredGlyphs.every(glyph=>glyph.style.getPropertyValue('--fill-width')==='442.5px'),'All letters sample one continuous full-word gradient');
+assert.deepEqual(measuredGlyphs.map(glyph=>Number.parseFloat(glyph.style.backgroundPositionX)),[-265.5,-297.5,-330.5,-375.5,-410.5]);
+assert.equal(measured.d.querySelector('.kpmap-startup-logo .kpmap-brand>span').children.length,0,'Retain untouched wordmark text underneath the temporary effect');
+measured.w.dispatchEvent(new measured.w.Event('pagehide'));assertDone(measured);measured.close();
 const stalled=create({bootOnly:true});assert(stalled.d.documentElement.classList.contains('kpmap-startup-pending'));assert.equal([...stalled.timers.values()][0].ms,6000);[...stalled.timers.values()][0].fn();assertDone(stalled);stalled.w.eval(source);assertDone(stalled);stalled.close();
 // The cover must already be active as the parser enters BODY, before an
 // external script has any chance to download and before the site's first paint.
@@ -92,4 +114,4 @@ if(!process.argv.includes('--source-only')){
  assert(html.includes(bootstrap)&&html.includes(coverCss),'Built bootstrap and style match reviewed source');
  assert(!/<html[^>]*class=["'][^"']*kpmap-startup-pending/.test(html),'Do not pre-hide a JS-disabled page');
 }
-console.log('PASS: first-body-paint cover, no-JS/reduced-motion/hidden recovery, stalled-script deadline, large responsive logo,2s trace handoff, cleanup and once-per-load guard');
+console.log('PASS: first-body-paint cover, no-JS/reduced-motion/hidden recovery, stalled-script deadline, responsive outline/fill logo, measured glyphs and continuous gradient, 2s handoff, cleanup and once-per-load guard');
