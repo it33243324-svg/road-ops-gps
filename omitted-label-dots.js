@@ -1,7 +1,7 @@
 // Keep the selected 5px white dots at omitted label anchors. At the supplied
 // reference scale and wider, thin original points without moving coordinates.
 (() => {
-  const THIN_ZOOM=12.6;
+  const THIN_ZOOM=13.2;
   const kpInterval=z=>z>=12?.5:z>=11?1:z>=10?2:5;
   const minimumGap=z=>12+Math.max(0,12-z)*2;
   function spacingIndex(gap){

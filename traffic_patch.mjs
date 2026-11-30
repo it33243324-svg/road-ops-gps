@@ -191,7 +191,7 @@ fs.copyFileSync('header-preview.html','dist/header-preview.html');
 // Selected wide Sunset brand above the road selector.
 html=fs.readFileSync(file,'utf8');
 html=html.replace('</style>',".kpmap-brand-header{position:relative;box-sizing:border-box;padding:24px 28px;margin:0 0 18px;background:#fffaf6;border:1px solid #f2e2d5;border-radius:12px;overflow:hidden}.kpmap-brand{display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;color:#f38a25}.kpmap-brand svg{width:46px;height:46px;flex:none}.kpmap-brand span{font:950 42px/1.1 system-ui,sans-serif;letter-spacing:-1.3px;color:transparent;background:linear-gradient(110deg,#f38a25 20%,#e43c68 40%,#ffc47c 50%,#f38a25 60%);background-size:250% 100%;background-clip:text;-webkit-background-clip:text;animation:kpmap-brand-shine 8s ease-in-out infinite alternate}.kpmap-brand-header p{margin:8px 0 0 56px;font:400 11px/1.5 system-ui,sans-serif;color:#718293;letter-spacing:.1em}.kpmap-brand-header small{position:absolute;right:22px;top:16px;font:400 8px/1.5 system-ui,sans-serif;letter-spacing:.1em;color:#8f9dab}@keyframes kpmap-brand-shine{0%,25%{background-position:100% 0}75%,100%{background-position:0 0}}@media(max-width:600px){.kpmap-brand-header{padding:22px 18px;margin-bottom:14px}.kpmap-brand span{font-size:37px}.kpmap-brand-header p{font-size:10px}.kpmap-brand-header small{right:14px;top:12px;font-size:7px}}@media(prefers-reduced-motion:reduce){.kpmap-brand span{animation:none}}"+'</style>');
-html=html.replace('</body>',"<script>(()=>{const panel=document.querySelector(\".p\");if(panel&&!document.querySelector(\".kpmap-brand-header\"))panel.insertAdjacentHTML(\"afterbegin\",\"<header class=\\\"kpmap-brand-header\\\" aria-label=\\\"KPMAP\\\"><div class=\\\"kpmap-brand\\\"><svg viewBox=\\\"0 0 48 48\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2.6\\\" stroke-linecap=\\\"round\\\" aria-hidden=\\\"true\\\"><path d=\\\"M11 5 5 43M37 5l6 38M24 5v6m0 6v6m0 6v6m0 6v2\\\"/></svg><span>KPMAP</span></div><p>高速道路の現在地と交通情報</p><small>CHUGOKU AREA</small></header>\");})();</script>"+'</body>');
+html=html.replace('</body>',"<script>(()=>{const panel=document.querySelector(\".p\");if(panel&&!document.querySelector(\".kpmap-brand-header\"))panel.insertAdjacentHTML(\"afterbegin\",\"<header class=\\\"kpmap-brand-header\\\" aria-label=\\\"KPMAP\\\"><div class=\\\"kpmap-brand\\\"><svg viewBox=\\\"0 0 48 48\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2.6\\\" stroke-linecap=\\\"round\\\" aria-hidden=\\\"true\\\"><path d=\\\"M11 5 5 43M37 5l6 38M24 5v6m0 6v6m0 6v6m0 6v2\\\"/></svg><span>KPMAP</span></div></header>\");})();</script>"+'</body>');
 fs.writeFileSync(file,html);
 
 // Smooth reversible logo loop and compact desktop toolbar.
@@ -237,12 +237,12 @@ fs.writeFileSync(file,html);
 
 // Keep the brand compact and put road-color chips inside the upper map area.
 html=fs.readFileSync(file,'utf8').replace('</style>',`
-.kpmap-brand-header{padding-top:12px;padding-bottom:12px}
+.p>.kpmap-brand-header{padding-top:4px;padding-bottom:4px;margin-bottom:6px}
 #m .map-road-legend{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));z-index:800;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;width:max-content;max-width:calc(100% - 84px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));box-sizing:border-box;margin:0;padding:0;overflow:visible;pointer-events:auto}
 #m .map-road-legend .chip{background:#fffffff0;border-color:#d8e1e7;color:#3e586a;padding:4px 6px;font-size:11px;line-height:1.3;box-shadow:0 1px 4px #23405a14;cursor:pointer}
 #m .map-road-legend .chip i{width:12px;height:3px;margin-right:4px}
 #m.map-fullscreen .map-fullscreen-action{top:calc(var(--kpmap-legend-height,32px) + 22px + env(safe-area-inset-top,0px))}
 #m.map-fullscreen .map-tracking-status{top:calc(var(--kpmap-legend-height,32px) + 137px + env(safe-area-inset-top,0px))}
-@media(max-width:600px){.kpmap-brand-header{padding-top:10px;padding-bottom:10px}}
+
 </style>`);
 fs.writeFileSync(file,html);
