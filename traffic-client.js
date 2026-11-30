@@ -169,11 +169,13 @@
       const sign = signFor(event);
       const visualScale=scale*(sign.closure||event.category==='jam'?1.2:1);
       const markerSize=Math.round((sign.closure?36:32)*visualScale);
+      const effectColor = sign.snowTires ? (event.road === '山陽道' ? '#99b122' : '#1679ce') :
+        sign.closure ? '#e53935' : event.category === 'jam' ? '#f06c20' : sign.warning ? '#ee4b36' : '#a6b51f';
       const icon = L.divIcon({
         className: 'traffic-event-marker', iconSize: [markerSize, markerSize], iconAnchor: [markerSize / 2, markerSize / 2],
-          html: '<span class="traffic-pin' + (sign.warning ? ' warning' : '') + (sign.closure ? ' closure effect-color effect-wave' : event.category === 'jam' ? ' jam' : '') + (sign.snowTires ? ' snow-tires' + (event.road === '山陽道' ? ' snow-sanyo' : '') : '') +
+          html: '<span class="traffic-icon-motion" style="--traffic-float-rise:' + (-4 * visualScale) + 'px;--traffic-effect-color:' + effectColor + '"><span class="traffic-icon-float"><span class="traffic-pin' + (sign.warning ? ' warning' : '') + (sign.closure ? ' closure effect-color effect-wave' : event.category === 'jam' ? ' jam' : '') + (sign.snowTires ? ' snow-tires' + (event.road === '山陽道' ? ' snow-sanyo' : '') : '') +
           '" style="transform:scale(' + visualScale + ');transform-origin:top left" role="img" aria-label="' +
-          escapeHtml(event.categoryLabel + (events.length > 1 ? '・交通情報' + events.length + '件' : '')) + '">' + (sign.closure?'<span class="closure-symbol">'+sign.html+'</span>':sign.html) + '</span>' + (events.length > 1 ? '<span class="traffic-cluster-count">' + events.length + '</span>' : '') + (events.some(e=>newTracker.isNew(e))?'<span class="traffic-map-new">NEW</span>':'')
+          escapeHtml(event.categoryLabel + (events.length > 1 ? '・交通情報' + events.length + '件' : '')) + '">' + (sign.closure?'<span class="closure-symbol">'+sign.html+'</span>':sign.html) + '<span class="traffic-icon-gloss" aria-hidden="true"><span class="traffic-icon-sheen"></span></span></span>' + (events.length > 1 ? '<span class="traffic-cluster-count">' + events.length + '</span>' : '') + (events.some(e=>newTracker.isNew(e))?'<span class="traffic-map-new">NEW</span>':'') + '</span></span>'
       });
       const marker = L.marker(event.mapPoint, { pane, icon, zIndexOffset: 5000, keyboard: true,
         title: event.road + ' ' + event.categoryLabel + ' ' + event.title + (events.length > 1 ? '（交通情報' + events.length + '件）' : '') });
@@ -349,7 +351,9 @@
     });
   }, 60000);
   document.addEventListener('visibilitychange', () => {
+    document.documentElement.classList.toggle('kpmap-traffic-motion-paused', document.hidden);
     if (!document.hidden && Date.now() - lastSuccessfulFetch >= 30000) load();
   });
+  document.documentElement.classList.toggle('kpmap-traffic-motion-paused', document.hidden);
   window.addEventListener('online', load);
 })();
