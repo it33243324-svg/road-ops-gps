@@ -255,3 +255,5 @@ html=fs.readFileSync(file,'utf8');
 html=html.replace('</head>','<style id="kpmap-startup-cover-style">'+fs.readFileSync('startup-cover.css','utf8')+'</style><script id="kpmap-startup-cover">'+fs.readFileSync('startup-cover.js','utf8')+'</script></head>');
 html=html.replace('</body>','<script src="/startup-animation.js"></script></body>');
 fs.writeFileSync(file,html);
+
+fs.copyFileSync('snowflake-preview.html','dist/snowflake-preview.html');
