@@ -96,9 +96,9 @@
   const directionLabel = value => String(value || '').split(/[：:]/)[0].trim();
 
   function popupHtml(event) {
-    return newHtml(event)+'<strong>' + escapeHtml(event.road) + '</strong><br>' + escapeHtml(event.title) +
-      '<br>' + [event.categoryLabel, directionLabel(event.direction), event.reason, event.detail].filter(Boolean).map(escapeHtml).join(' ・ ') +
-      (event.mapLocationNote ? '<br><small>' + escapeHtml(event.mapLocationNote) + '</small>' : '') + ageHtml(event);
+    const [summary, road, location] = KPMAPTrafficPresentation.popupLines(event);
+    return '<strong>' + newHtml(event) + escapeHtml(summary) + '</strong><br>' +
+      escapeHtml(road) + '<br>' + escapeHtml(location);
   }
   const isRestriction = event => ['oneLane', 'laneRestriction', 'underRegulation'].includes(event.category) ||
     (event.category !== 'closed' && /工事|作業/.test(event.reason || ''));

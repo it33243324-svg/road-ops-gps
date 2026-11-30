@@ -12,6 +12,23 @@ assert.equal(p.eventAge(undefined),'');
 assert.equal(p.eventAge('10:00'),'');
 assert.equal(p.eventAge('2026-10-03T01:00:00Z',Date.parse('2026-10-03T01:07:00Z')),'発生から7分');
 assert.equal(p.eventAge('2026-10-03T02:00:00Z',Date.parse('2026-10-03T01:07:00Z')),'');
+const popupEvent={road:'山陽道',direction:'上り:神戸方面',title:'沼田PA→武田山ﾄﾝﾈﾙ入口'};
+for(const [fields,expected] of [
+ [{category:'laneRestriction',categoryLabel:'車線規制',reason:'工事',detail:'走行車線規制'},'工事車線規制/走行'],
+ [{category:'laneRestriction',categoryLabel:'車線規制',reason:'工事',detail:'追越車線規制'},'工事車線規制/追越'],
+ [{category:'laneRestriction',categoryLabel:'車線規制',reason:'工事',detail:''},'工事車線規制'],
+ [{category:'laneRestriction',categoryLabel:'車線規制',reason:'作業',detail:'対面通行'},'作業による車線規制 / 対面通行'],
+ [{category:'underRegulation',categoryLabel:'規制中',reason:'工事',detail:'規制中'},'工事規制'],
+ [{category:'underRegulation',categoryLabel:'規制中',reason:'工事',detail:'追越車線規制'},'工事車線規制/追越'],
+ [{category:'broken',categoryLabel:'故障車あり',detail:'故障車あり'},'故障車'],
+ [{category:'falling',categoryLabel:'落下物あり',detail:'落下物あり'},'落下物'],
+ [{category:'closed',categoryLabel:'通行止',reason:'事故',detail:'通行止め'},'事故による通行止め'],
+ [{category:'jam',categoryLabel:'渋滞',detail:'3km'},'渋滞 / 3km'],
+ [{category:'snowTires',categoryLabel:'冬用タイヤ規制'},'冬用タイヤ規制'],
+ [{category:'laneRestriction',categoryLabel:'車線規制',reason:'工事',detail:'登坂車線規制'},'工事車線規制 / 登坂車線規制'],
+]) assert.deepEqual(p.popupLines({...popupEvent,...fields}),[expected,'山陽道 上り','沼田PA→武田山トンネル入口']);
+assert.equal(p.popupLines({...popupEvent,direction:'下り：山口方面',categoryLabel:'落下物'})[1],'山陽道 下り');
+assert.equal(p.popupLines({...popupEvent,direction:'',categoryLabel:'落下物'})[1],'山陽道','Never infer an unknown direction');
 console.log('PASS: priority sections sorted by distance, pane ranking, radius and occurrence-time semantics');
 
 assert(p.isClosure({category:'ramp',detail:'入口閉鎖'}));assert(!p.isClosure({category:'ramp',detail:'車線規制'}));assert.equal(p.mapRank({category:'ramp',detail:'出口閉鎖',reason:'工事'}),0);

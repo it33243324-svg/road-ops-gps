@@ -45,7 +45,41 @@
     const minutes = Math.max(0, Math.floor((now - time) / 60000));
     return minutes < 1 ? '発生から1分未満' : '発生から' + minutes + '分';
   }
-  const api = { distanceKm, isRegulation, isClosure, mapRank, nearbyGroups, screenGroups, eventAge };
+  const readable = value => String(value || '').normalize('NFKC').trim();
+  function popupLines(event) {
+    const label = readable(event.categoryLabel).replace(/^(故障車|落下物)あり$/, '$1');
+    const reason = readable(event.reason).replace(/による$/, '');
+    const detail = readable(event.detail).replace(/^(故障車|落下物)あり$/, '$1');
+    const laneRestriction = event.category === 'laneRestriction' || /車線規制/.test(label + ' ' + detail);
+    let summary;
+    if (isClosure(event)) {
+      summary = reason ? reason + 'による通行止め' : '通行止め';
+    } else if (laneRestriction) {
+      const cause = ['accident', 'broken', 'falling'].includes(event.category) ? label : reason;
+      summary = cause === '工事' ? '工事車線規制' : cause ? cause + 'による車線規制' : '車線規制';
+      // A lane suffix requires explicit lane information; never guess from the road.
+      const lanes = [];
+      if (/走行(?:車線|レーン)|^走行$/.test(detail)) lanes.push('走行');
+      if (/追越(?:し)?(?:車線|レーン)|^追越し?$/.test(detail)) lanes.push('追越');
+      if (lanes.length) summary += '/' + lanes.join('・');
+    } else if (event.category === 'underRegulation' && reason) {
+      summary = reason + '規制';
+    } else {
+      summary = reason && !label.includes(reason) ? reason + 'による' + label : label;
+    }
+    // Keep useful specifics (length, contraflow, climbing lane, etc.) while
+    // removing repeated category wording and the lane already shown above.
+    let extra = detail;
+    if (laneRestriction && !isClosure(event)) {
+      extra = extra.replace(/(?:走行|追越し?)(?:車線|レーン)規制/g, '').replace(/^車線規制$/, '');
+    }
+    extra = extra.replace(/^[\s・/、,]+|[\s・/、,]+$/g, '');
+    if (extra && extra !== '規制中' && !summary.includes(extra)) summary += ' / ' + extra;
+    const rawDirection = readable(event.direction);
+    const direction = /^上り/.test(rawDirection) ? '上り' : /^下り/.test(rawDirection) ? '下り' : '';
+    return [summary || '交通情報', [readable(event.road), direction].filter(Boolean).join(' '), readable(event.title)];
+  }
+  const api = { distanceKm, isRegulation, isClosure, mapRank, nearbyGroups, screenGroups, eventAge, popupLines };
   root.KPMAPTrafficPresentation = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
