@@ -42,7 +42,13 @@
   }
   let frame=0,moving=false,zooming=false,state=null;
   function draw(){
-    const zoom=map.getZoom(),plan=planFor(zoom),bounds=map.getBounds().pad(.2),wanted=new Set();
+    const zoom=map.getZoom();
+    if(zoom<10-1e-8){
+      layer.clearLayers();dots.clear();
+      state={zoom,diameter:5,hidden:true,thinned:false,kpCount:0,detailCount:0,candidates:0,minimumGap:0};
+      return;
+    }
+    const plan=planFor(zoom),bounds=map.getBounds().pad(.2),wanted=new Set();
     const shown=new Set([...kpMarkers.values()].map(marker=>{const p=marker.getLatLng();return pointKey(p.lat,p.lng);}));
     let kpCount=0,detailCount=0,candidates=0;
     function add(point,key,kind,id){
@@ -65,7 +71,7 @@
       add([mark[1],mark[2]],key,'kp','kp:'+key+':'+mark[0]);kpCount++;
     }
     for(const [id,marker]of dots)if(!wanted.has(id)){layer.removeLayer(marker);dots.delete(id);}
-    state={zoom,diameter:5,thinned:!!plan,kpCount,detailCount,candidates,minimumGap:plan?minimumGap(zoom):0};
+    state={zoom,diameter:5,hidden:false,thinned:!!plan,kpCount,detailCount,candidates,minimumGap:plan?minimumGap(zoom):0};
   }
   function schedule(){if(frame||moving||zooming)return;frame=requestAnimationFrame(()=>{frame=0;if(!moving&&!zooming)draw();});}
   function cancel(){if(frame){cancelAnimationFrame(frame);frame=0;}}

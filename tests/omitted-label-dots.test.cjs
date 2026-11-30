@@ -14,10 +14,13 @@ for(const z of [7,9,10,11,12,12.4,12.6,13.2]){
  w.L.Browser.any3d=true;
  const p=D.sanyo.marks.find(x=>x[0]===296),layers=()=>Object.values(m._layers).filter(x=>x.options?.kpmapDotKind);
  const projections=line=>m.project(line.getLatLng(),m.getZoom());
- for(const z of [9,10,11,12,12.4,12.6,12.7,13,13.2,13.3,15,17]){
+ for(const z of [10,9.9,9,10,11,12,12.4,12.6,12.7,13,13.2,13.3,15,17]){
   m.setView(p.slice(1),z,{animate:false});await wait(100);const state=w.KPMAPOmittedLabelDots.getState(),dots=layers();
   assert(Math.abs(state.zoom-z)<1e-8,'Exercise the requested fractional reference scale');
-  assert.equal(state.thinned,z<=13.2,'Include the requested 13.2 scale and wider views');
+  assert.equal(state.hidden,z<10,'Hide dots strictly below zoom 10');
+  assert.equal(state.thinned,z>=10&&z<=13.2,'Thin visible dots through zoom 13.2');
+  if(z<10){assert.equal(dots.length,0,'Remove both KP and TN/bridge dots when zooming out below 10');continue;}
+  if(z===10)assert(dots.length>0,'Restore dots at zoom 10 after returning from a wider view');
   assert(dots.every(x=>x.getRadius()===2.5&&x.options.fillColor==='#ffffff'&&x.options.color==='#596b7b'&&!x.options.interactive));
   const shown=new Set(w.eval('[...kpMarkers.values()]').map(x=>{const p=x.getLatLng();return p.lat+':'+p.lng}));
   assert(dots.filter(x=>x.options.kpmapDotKind==='kp').every(x=>{const p=x.getLatLng();return !shown.has(p.lat+':'+p.lng)}),'No dot duplicates a displayed KP anchor');
