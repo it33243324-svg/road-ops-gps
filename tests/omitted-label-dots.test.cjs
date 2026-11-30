@@ -21,7 +21,7 @@ for(const z of [7,9,10,11,12,12.4,12.6,13.2]){
   assert.equal(state.thinned,z>=10&&z<=13.2,'Thin visible dots through zoom 13.2');
   if(z<10){assert.equal(dots.length,0,'Remove both KP and TN/bridge dots when zooming out below 10');continue;}
   if(z===10)assert(dots.length>0,'Restore dots at zoom 10 after returning from a wider view');
-  assert(dots.every(x=>x.getRadius()===2.5&&x.options.fillColor==='#ffffff'&&x.options.color==='#596b7b'&&!x.options.interactive));
+  assert(dots.every(x=>x.getRadius()===2.5&&x.options.fillColor==='#ffffff'&&x.options.color==='#596b7b'&&x.options.interactive===(x.options.kpmapDotKind==='kp')));
   const shown=new Set(w.eval('[...kpMarkers.values()]').map(x=>{const p=x.getLatLng();return p.lat+':'+p.lng}));
   assert(dots.filter(x=>x.options.kpmapDotKind==='kp').every(x=>{const p=x.getLatLng();return !shown.has(p.lat+':'+p.lng)}),'No dot duplicates a displayed KP anchor');
   if(z<=13.2){assert(dots.length<state.candidates,'Wide views reduce the number of points');const points=dots.map(projections);for(let i=0;i<points.length;i++)for(let j=0;j<i;j++)assert(points[i].distanceTo(points[j])>=state.minimumGap-1e-7);}
@@ -31,6 +31,39 @@ for(const z of [7,9,10,11,12,12.4,12.6,13.2]){
  m.setView(p.slice(1),12.4,{animate:false});await wait(100);const before=new Set(layers().map(x=>{const p=x.getLatLng();return p.lat+':'+p.lng}));
  m.panBy([20,0],{animate:false});await wait(100);const overlap=layers().filter(x=>before.has(x.getLatLng().lat+':'+x.getLatLng().lng));assert(overlap.length>0);m.setBearing(47);await wait(100);
  const after=new Set(layers().map(x=>{const p=x.getLatLng();return p.lat+':'+p.lng}));assert(overlap.every(x=>after.has(x.getLatLng().lat+':'+x.getLatLng().lng)),'Rotation keeps retained world anchors stable');
- m.setView(p.slice(1),15,{animate:false});await wait(100);const dot=layers().find(x=>x.options.kpmapDotKind==='kp');assert(dot);const pos=dot.getLatLng(),mark=D.sanyo.marks.find(x=>x[1]===pos.lat&&x[2]===pos.lng);if(mark){w.__dotMark=mark;w.eval('pickKp(window.__dotMark[1],window.__dotMark[2],window.__dotMark[0],null)');await wait(100);assert(!layers().some(x=>x.getLatLng().equals(pos)),'Selecting a hidden KP replaces its dot with the label');}
+ // Exercise actual Canvas DOM hit testing, including expanded hit areas in
+ // dense views where Leaflet would otherwise pick a later neighbouring dot.
+ let mapClicks=0;m.on('click',()=>mapClicks++);
+ async function clickDot(dot,offset=0){
+  const pos=dot.getLatLng(),point=m.latLngToContainerPoint(pos),canvas=m.getPane('omittedLabelDotPane').querySelector('canvas'),rect=m.getContainer().getBoundingClientRect();
+  assert.equal(canvas.style.pointerEvents,'auto','Canvas must override its pass-through pane for real input');
+  canvas.dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:rect.left+point.x+offset,clientY:rect.top+point.y}));
+  await wait(100);
+  const picked=w.eval('pickedKp'),mark=dot.options.kpmapDotMark;
+  assert.equal(picked[2],mark[0],'Choose the nearest dot, not a neighbour with an overlapping hit area');
+  assert.equal(picked[0],pos.lat);assert.equal(picked[1],pos.lng);
+  assert(!layers().some(x=>x.options.kpmapDotKind==='kp'&&x.getLatLng().equals(pos)),'The chosen dot is replaced by its KP label');
+  const label=w.document.querySelector('.kplabel.picked');assert(label);
+  assert.equal(label.closest('.leaflet-pane'),m.getPane('selectedKpPane'));
+  assert.equal(w.document.querySelector('#gmap').disabled,false);
+  assert(w.document.querySelector('.map-fullscreen-action span').textContent.includes(mark[0].toFixed(1)),'Fullscreen selection tracks successive dot clicks');
+  assert.equal(mapClicks,0,'Dot selection does not bubble into an unrelated map click');
+  return pos;
+ }
+ function visibleKpDots(){return layers().filter(x=>x.options.kpmapDotKind==='kp').filter(x=>{const point=m.latLngToContainerPoint(x.getLatLng());return point.x>20&&point.y>20&&point.x<a.width-20&&point.y<a.height*.7-20;});}
+ m.setBearing(0);m.setView(p.slice(1),13.2,{animate:false});await wait(100);
+ const first=visibleKpDots()[0];assert(first);const old=await clickDot(first,3);
+ const second=visibleKpDots()[0];assert(second);await clickDot(second);
+ assert(layers().some(x=>x.options.kpmapDotKind==='kp'&&x.getLatLng().equals(old)),'A previous hidden KP returns to its dot after selecting another');
+ m.setView(p.slice(1),13.3,{animate:false});await wait(100);
+ const dense=visibleKpDots(),near=dense.find(dot=>dense.some(other=>other!==dot&&m.latLngToContainerPoint(other.getLatLng()).distanceTo(m.latLngToContainerPoint(dot.getLatLng()))<18));
+ assert(near,'Test overlapping tap targets in the dense view');await clickDot(near);
+ m.setBearing(47);await wait(100);assert(visibleKpDots().length);await clickDot(visibleKpDots()[0]);
+ // A dot selection pauses GPS following without moving or zooming the map.
+ w.document.querySelectorAll('.map-tool')[1].click();await wait(30);
+ assert.equal(w.document.querySelectorAll('.map-tool')[1].getAttribute('aria-pressed'),'true');
+ const zoom=m.getZoom(),center=m.getCenter();await clickDot(visibleKpDots()[0]);
+ assert.equal(w.document.querySelectorAll('.map-tool')[1].getAttribute('aria-pressed'),'false');
+ assert.equal(m.getZoom(),zoom);assert(m.getCenter().equals(center));
  assert.deepEqual(a.errors,[]);a.close();console.log('PASS: 5px white dots, inclusive scale threshold, exact wide-scale separation, no close-scale thinning, stable pan/rotation, label recovery and KP selection');
 })().catch(e=>{console.error(e);process.exit(1)});

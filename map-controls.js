@@ -198,6 +198,7 @@
     return panel;
   };
   fullAction.addTo(map);
+  window.addEventListener('kpmap-kp-selected',syncSelected);
   new MutationObserver(syncSelected).observe(gmap, { attributes: true, attributeFilter: ['disabled'] });
   map.on('click', () => requestAnimationFrame(syncSelected));
   q.addEventListener('input', () => requestAnimationFrame(syncSelected));

@@ -16,7 +16,8 @@
   if(typeof module!=='undefined'&&module.exports){module.exports={THIN_ZOOM,kpInterval,minimumGap,spacingIndex};return;}
   map.createPane('omittedLabelDotPane');
   const pane=map.getPane('omittedLabelDotPane');pane.style.zIndex='430';pane.style.pointerEvents='none';
-  const renderer=L.canvas({pane:'omittedLabelDotPane',padding:.3}),layer=L.layerGroup().addTo(map),dots=new Map();
+  // Keep the visible dot at 5px while giving taps a slightly wider hit area.
+  const renderer=L.canvas({pane:'omittedLabelDotPane',padding:.3,tolerance:6}),layer=L.layerGroup().addTo(map),dots=new Map();
   const routes=Object.entries(D),plans=new Map();
   const features=routes.flatMap(([key])=>{
     const seen=new Map();
@@ -41,6 +42,25 @@
     return plan;
   }
   let frame=0,moving=false,zooming=false,state=null;
+  function selectDot(event){
+    // Canvas hit areas can overlap. Choose the nearest visible KP anchor,
+    // rather than whichever neighbouring marker Leaflet painted last.
+    // Leaflet reports a tiny circle's centre as containerPoint; recover the
+    // actual pointer position so an overlapping neighbour cannot steal a tap.
+    const point=event.originalEvent?map.mouseEventToContainerPoint(event.originalEvent):event.containerPoint||map.latLngToContainerPoint(event.latlng);
+    let nearest=null,best=10;
+    for(const marker of dots.values()){
+      if(marker.options.kpmapDotKind!=='kp')continue;
+      const distance=point.distanceTo(map.latLngToContainerPoint(marker.getLatLng()));
+      if(distance<best){best=distance;nearest=marker;}
+    }
+    if(!nearest)return;
+    window.dispatchEvent(new CustomEvent('kpmap-browse-map'));
+    const mark=nearest.options.kpmapDotMark;
+    pickKp(mark[1],mark[2],mark[0],null);
+    window.dispatchEvent(new CustomEvent('kpmap-kp-selected'));
+    schedule();
+  }
   function draw(){
     const zoom=map.getZoom();
     if(zoom<10-1e-8){
@@ -51,11 +71,15 @@
     const plan=planFor(zoom),bounds=map.getBounds().pad(.2),wanted=new Set();
     const shown=new Set([...kpMarkers.values()].map(marker=>{const p=marker.getLatLng();return pointKey(p.lat,p.lng);}));
     let kpCount=0,detailCount=0,candidates=0;
-    function add(point,key,kind,id){
+    function add(point,key,kind,id,mark){
       wanted.add(id);if(dots.has(id))return;
       const marker=L.circleMarker(point,{pane:'omittedLabelDotPane',renderer,radius:2.5,weight:1,
-        color:'#596b7b',fillColor:'#ffffff',fillOpacity:1,opacity:1,interactive:false,
-        kpmapDotKind:kind,kpmapDotSource:key}).addTo(layer);
+        color:'#596b7b',fillColor:'#ffffff',fillOpacity:1,opacity:1,interactive:kind==='kp',bubblingMouseEvents:false,
+        kpmapDotKind:kind,kpmapDotSource:key,kpmapDotMark:mark}).addTo(layer);
+      if(kind==='kp'){
+        marker.on('click',selectDot);
+        pane.querySelector('canvas').style.pointerEvents='auto';
+      }
       dots.set(id,marker);
     }
     // Details have priority in the thinning plan; labels themselves retain
@@ -68,7 +92,7 @@
     for(const [key,route]of routes)for(const mark of route.marks){
       if(!bounds.contains([mark[1],mark[2]])||shown.has(pointKey(mark[1],mark[2])))continue;candidates++;
       if(plan&&!plan.kp.has(mark))continue;
-      add([mark[1],mark[2]],key,'kp','kp:'+key+':'+mark[0]);kpCount++;
+      add([mark[1],mark[2]],key,'kp','kp:'+key+':'+mark[0],mark);kpCount++;
     }
     for(const [id,marker]of dots)if(!wanted.has(id)){layer.removeLayer(marker);dots.delete(id);}
     state={zoom,diameter:5,hidden:false,thinned:!!plan,kpCount,detailCount,candidates,minimumGap:plan?minimumGap(zoom):0};

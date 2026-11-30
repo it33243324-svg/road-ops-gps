@@ -246,3 +246,8 @@ html=fs.readFileSync(file,'utf8').replace('</style>',`
 
 </style>`);
 fs.writeFileSync(file,html);
+
+// Selected startup animation 3: independent of map/GPS/feed initialization.
+fs.copyFileSync('startup-animation.js','dist/startup-animation.js');
+html=fs.readFileSync(file,'utf8').replace('</body>','<script src="/startup-animation.js"></script></body>');
+fs.writeFileSync(file,html);
