@@ -21,6 +21,7 @@ const styles = [
   '.traffic-empty{padding:12px;color:#bdd0d6}.traffic-error{color:#ff9c9c}',
   '.traffic-pin{width:32px;height:32px;box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:center;background:#fff000;border:2px solid #283000;border-radius:6px;box-shadow:0 0 0 2px #fff000;color:#101910;font-size:25px;font-weight:950;line-height:1;filter:drop-shadow(0 2px 3px #00101877)}',
   '.traffic-pin svg{width:25px;height:25px}.traffic-pin.warning{border:3px solid #ff4938;color:#f23d26}.traffic-pin.multi{width:36px;height:36px}.traffic-cluster-symbol svg{width:23px;height:23px}.traffic-cluster-count{position:absolute;right:-8px;bottom:-8px;border-radius:10px;padding:3px 5px;background:#18343d;color:white;border:2px solid white;font-size:11px;line-height:1}',
+  '.traffic-pin.snow-tires{background:#1679ce;border:2px solid #fff;border-radius:5px;box-shadow:none;color:#fff;filter:drop-shadow(0 2px 2px #17354b40)}.traffic-pin.snow-tires.snow-sanyo{background:#99b122}.traffic-pin.snow-tires svg{width:24px;height:24px}',
   '.traffic-key{display:flex;gap:12px;flex-wrap:wrap;padding:7px 10px;border-top:1px solid #29434d;color:#c4d7df;font-size:11px}.traffic-key span{display:inline-flex;align-items:center;gap:5px}.traffic-key-line{width:23px;height:6px;border-radius:2px;background:#8aca00}.traffic-key-sign{background:#fff000;color:#161c0b;padding:1px 4px;border:1px solid #242900;border-radius:3px;font-style:normal;font-weight:900}.traffic-key-sign.warning{color:#ff4938;border:2px solid #ff4938}',
   '@media(max-width:600px){#m{height:65vh;min-height:320px}.location-panel{padding:12px}.location-values{gap:7px}.location-value{padding:9px}.location-note{font-size:13px}.traffic-list{max-height:34vh}.traffic-head{gap:6px}.traffic-meta{flex-basis:100%}}'
 ].join('');
@@ -43,7 +44,7 @@ fs.copyFileSync('map-spatial.js', 'dist/map-spatial.js');
 fs.copyFileSync('location-ui.js', 'dist/location-ui.js');
 for (const script of ['traffic-presentation.js', 'location-quality.js', 'map-controls.js', 'map-rotation-compat.js']) fs.copyFileSync(script, 'dist/' + script);
 fs.mkdirSync('dist/vendor', { recursive: true });
-for (const file of ['leaflet-rotate-0.3.0.js', 'leaflet-rotate-LICENSE.txt']) fs.copyFileSync('vendor/' + file, 'dist/vendor/' + file);
+for (const file of ['leaflet-rotate-0.3.0.js', 'leaflet-rotate-LICENSE.txt', 'lucide-LICENSE.txt']) fs.copyFileSync('vendor/' + file, 'dist/vendor/' + file);
 const leafletScript = '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>';
 if (!html.includes(leafletScript)) throw new Error('Leaflet script anchor missing');
 html = html.replace(leafletScript, leafletScript + '<script src="/vendor/leaflet-rotate-0.3.0.js"></script><script src="/map-rotation-compat.js"></script><script src="/road-projection.js"></script>');
@@ -152,10 +153,10 @@ fs.writeFileSync(file,html);
 // Progressive detail labels, next facilities, and ten-minute new-event flags.
 html=fs.readFileSync(file,'utf8');
 html=html.replace('<script src="/traffic-client.js">','<script src="/traffic-new.js"></script><script src="/traffic-client.js">');
-html=html.replace('</body>','<script src="/map-details.js"></script><script src="/omitted-label-dots.js"></script><script src="/next-facilities.js"></script><script src="/distance-rings.js"></script></body>');
+html=html.replace('</body>','<script src="/map-details.js"></script><script src="/omitted-label-dots.js"></script><script src="/next-facilities.js"></script></body>');
 html=html.replace('</style>', '.distance-ring-tag{font:600 10px/16px system-ui;color:#52778e;text-align:center;text-shadow:0 0 3px white,0 0 3px white;pointer-events:none}.detail-label{position:absolute;transform:translate(-50%,8px);white-space:nowrap;background:#ffffffdc;color:#64717d;border:1px solid #d4dce2;border-radius:4px;padding:2px 4px;font:600 12px/1.2 system-ui;box-shadow:0 1px 3px #24435a15;pointer-events:none}.next-facilities{margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:8px 10px;border:1px solid #d8e2eb;border-radius:9px;background:#fff;color:#536b7d;font-size:11px;max-width:520px}.next-facilities strong{color:#28465c;font-size:12px}.next-facility-item{padding:4px 7px;background:#f4f8fb;border-radius:5px;color:#2b4e66;font-weight:750}.traffic-new{display:inline-block;vertical-align:middle;margin-right:5px;padding:2px 5px;border-radius:4px;background:#e53e4b;color:#fff;font:bold 10px/1.2 system-ui}.traffic-map-new{position:absolute;left:50%;top:-20px;transform:translateX(-50%);padding:2px 4px;border-radius:4px;background:#e53e4b;color:#fff;font:bold 9px/1 system-ui;pointer-events:none;box-shadow:0 1px 3px #a12a3544}@media(max-width:600px){.next-facilities{width:100%;max-width:none;margin-left:0;box-sizing:border-box}}'+'</style>');
 fs.writeFileSync(file,html);
-for(const script of ['traffic-new.js','map-details.js','omitted-label-dots.js','next-facilities.js','distance-rings.js','road-label-overlap.js'])fs.copyFileSync(script,'dist/'+script);
+for(const script of ['traffic-new.js','map-details.js','omitted-label-dots.js','next-facilities.js','road-label-overlap.js'])fs.copyFileSync(script,'dist/'+script);
 
 fs.copyFileSync('map-feature-preview.html','dist/map-feature-preview.html');
 

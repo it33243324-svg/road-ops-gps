@@ -124,8 +124,9 @@ async function main(){
  const tools=[...doc.querySelectorAll('.map-tool')];assert.equal(tools.length,3);
  assert(tools[0].title.includes('全画面')&&tools[1].title.includes('追いかけ')&&tools[2].title.includes('進行方向'));
  gps(34.4557,132.721,1,180);
- assert.deepEqual(Object.values(map._layers).filter(x=>x.options?.pane==='distanceRingPane'&&x.getRadius).map(x=>x.getRadius()),[5000,10000],'Distance rings use exact meter radii');
- assert.equal(map.getPane('distanceRingPane').parentElement,map.getPane('overlayPane').parentElement,'Range rings rotate with geographic overlays');
+ assert.equal(map.getPane('distanceRingPane'),undefined,'Do not create the removed 5km/10km distance rings');
+ assert.equal(doc.querySelectorAll('.distance-ring-tag,.distance-compass-tag').length,0,'Do not show distance or compass labels around the location');
+ assert(doc.querySelector('.location-direction-arrow'),'Keep the current-location icon');
  assert(!/E2|E74/.test(doc.querySelector('#locationRoad').textContent),'Road overlay omits route codes');
  assert.equal(w.KPMAPLocation.getLatest().heading,null,'Walking must not determine direction');
  const nearbyText=doc.querySelector('#trafficCount').textContent;
@@ -163,10 +164,8 @@ async function main(){
  const center=map.latLngToContainerPoint(map.getCenter());
  const east=map.latLngToContainerPoint([map.getCenter().lat,map.getCenter().lng+.001]);
  assert(east.y<center.y&&Math.abs(east.x-center.x)<4,'East should render at the top');
- const northMarker=Object.values(map._layers).find(x=>x.getElement?.()?.classList.contains('distance-compass-tag')&&x.getElement().textContent==='N');
- assert(northMarker,'All four compass labels exist');
- const north=map.latLngToContainerPoint(northMarker.getLatLng());assert(north.x<center.x&&Math.abs(north.y-center.y)<15,'N follows geographic north to the left when driving east');
- assert.equal(Object.values(map._layers).find(x=>x.options?.pane==='distanceRingPane'&&x.getRadius).options.color,'#c94a58');
+ assert.equal(doc.querySelectorAll('.distance-ring-tag,.distance-compass-tag').length,0,'Removed range labels must stay absent while rotating');
+ assert(doc.querySelector('.location-direction-arrow'),'Current-location icon survives driving and rotation');
  const kp=doc.querySelector('.kplabel');kp.click();
  assert(w.eval('pickedKp')&&doc.querySelector('#gmap').disabled===false,'KP click and Google Map action must survive rotation');
  assert.equal(doc.querySelector('.kplabel.picked').closest('.leaflet-pane'),map.getPane('selectedKpPane'),'Selected KP must move above other overlays');
