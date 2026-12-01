@@ -13,9 +13,13 @@ same road, stopping at the first and last recorded KP. Selection always uses a
 real 0.1-KP record, preserves zoom and goes through the existing KP picker.
 Only releasing the ruler or tapping it navigates the map; dragging reuses the
 tick group. Only whole KP values have printed numbers; half KP and 0.1 KP
-retain four tick strengths. The centered road/KP readout sits above the dark
-selection handle. IC/SIC/JCT/PA/SA names share the next-facility projection cache
-and stable rows, without stems; TN/bridge and traffic events are omitted.
+retain four tick strengths. The centered road/KP readout sits above a large,
+plain rounded red handle. Focus feedback stays on that handle without framing
+the entire slider. The road-colour track is thicker and strengthens during input.
+IC/SIC/JCT/PA/SA names share the next-facility projection cache
+and stable rows, without stems; their labels use blue/teal/purple/green/amber
+accents. Combined PA/SIC and SA/SIC labels keep their service-area colour.
+TN/bridge and traffic events are omitted.
 Map attribution sits inside the lower right of the map beside the scale, so
 it remains visible in fullscreen without a separate row above the slider.
 

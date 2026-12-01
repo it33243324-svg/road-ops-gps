@@ -74,7 +74,7 @@
     if(data.facilities===null){
       const projected=root.KPMAPNextFacilities?.facilityProjections(data.route)||[];
       const names=new Set();
-      data.facilities=projected.filter(x=>['IC','SIC','JCT','PA','SA'].includes(x.facility.type)).map(x=>({name:x.facility.name,kp:x.projection.kp})).filter(x=>{
+      data.facilities=projected.filter(x=>['IC','SIC','JCT','PA','SA'].includes(x.facility.type)).map(x=>({name:x.facility.name,type:x.facility.type,kp:x.projection.kp})).filter(x=>{
         const id=x.name+':'+round(x.kp);if(names.has(id))return false;names.add(id);return true;
       }).sort((a,b)=>a.kp-b.kp);
     }
@@ -113,7 +113,7 @@
     for(let i=lo;i<=hi;i++){
       if(!active.ticks.has(i))continue;
       const x=(anchor+span-i/10)*pixels,whole=i%10===0,half=i%5===0,kind=whole?3:half?2:i%2===0?1:0;
-      paths[kind]+='M'+x.toFixed(2)+' 32v'+[3,5,8,11][kind];
+      paths[kind]+='M'+x.toFixed(2)+' 35v'+[3,4.5,7,10][kind];
       if(whole){
         const text=String(i/10),node=make('text',{x,y:55,'text-anchor':'middle',class:'kr-number'},text);
         numericLabels.push({node,x,halfWidth:((text.match(/[0-9]/g)||[]).length*6.6+(text.includes('.')?3.3:0))/2,visible:null});
@@ -129,7 +129,9 @@
       // Stable rows are computed for the entire road, so labels do not jump
       // between rows as a neighbour enters the visible window.
       const labelWidth=f.width,boxX=view.fitted?Math.max(3,Math.min(width-labelWidth-3,x+f.offset)):x+f.offset,y=f.lane?15:0;
-      const label=make('g',{'aria-hidden':'true'});
+      const name=f.name.normalize('NFKC').toUpperCase();
+      const tone=name.includes('SA')?'sa':name.includes('PA')?'pa':f.type.toLowerCase();
+      const label=make('g',{'aria-hidden':'true',class:'kr-facility kr-facility-'+tone,'data-type':f.type});
       label.appendChild(make('title',{},f.name+' '+f.kp.toFixed(1)+' KP'));
       label.appendChild(make('rect',{x:boxX,y,width:labelWidth,height:14,rx:4,class:'kr-facility-bg'}));
       label.appendChild(make('text',{x:boxX+labelWidth/2,y:y+10.7,'text-anchor':'middle',class:'kr-facility-text'},f.name));

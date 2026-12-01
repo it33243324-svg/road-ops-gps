@@ -51,6 +51,9 @@ for(const width of [320,390,1280]){
   assert.equal(panel.querySelectorAll('.kr-tick').length,4);
   const names=[...panel.querySelectorAll('.kr-facility-text')].map(n=>n.textContent);
   assert(names.some(n=>n.includes('JCT'))&&names.some(n=>n.includes('IC')));
+  assert(panel.querySelector('.kr-facility-jct'),'JCT labels retain their purple identity');
+  assert(panel.querySelector('.kr-facility-pa'),'A PA/SIC uses the service-area green identity');
+  assert(panel.querySelectorAll('.kr-facility[data-type]').length===names.length,'Facility types survive projection/layout for consistent colour');
   assert(!names.some(n=>/TN|トンネル|橋/.test(n)));assert.equal(panel.querySelectorAll('.traffic-event-marker,.traffic-pin').length,0);
   const label=panel.querySelector('.kr-number'),zoom=map.getZoom();
   range.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true,cancelable:true}));await wait(90);
@@ -110,6 +113,6 @@ for(const width of [320,390,1280]){
  }
  const css=fs.readFileSync('kp-ruler.css','utf8');
  assert(css.includes('prefers-reduced-motion'));assert(css.includes('touch-action:pan-y'));assert(!css.includes('infinite'));
- assert(css.includes('height:58px'));assert(css.includes('--kr-handle:#20384b'));assert(css.includes('left:50%'));
+ assert(css.includes('height:58px'));assert(css.includes('left:50%'));
  console.log('PASS: reversed axis/gestures/keyboard; phone ±5 and PC ±7; fitted 1.5km road; integer labels; no facility stems; shared credit/scale row; real data; GPS/error states; tick reuse; release-only navigation; header/map sync; endpoints.');
 })().catch(error=>{console.error(error);process.exit(1);});
