@@ -56,6 +56,9 @@ page refreshes if the last successful fetch is at least 30 seconds old; coming b
 online also refreshes. Mobile browsers can suspend hidden tabs or locked screens;
 this is not a background service or push-notification implementation.
 
+Small white dots for omitted labels are hidden below zoom 15. At zoom 15
+and above, omitted KP anchors remain selectable and recover their KP label.
+
 ## Background map recovery
 
 Failed tile images are retried after 1.2 s, then 4 s; a pending request gets 15 s

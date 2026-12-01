@@ -1,7 +1,7 @@
 // Keep the selected 5px white dots at omitted label anchors. At the supplied
 // reference scale and wider, thin original points without moving coordinates.
 (() => {
-  const THIN_ZOOM=13.2;
+  const THIN_ZOOM=13.2,MIN_DOT_ZOOM=15;
   const kpInterval=z=>z>=12?.5:z>=11?1:z>=10?2:5;
   const minimumGap=z=>12+Math.max(0,12-z)*2;
   function spacingIndex(gap){
@@ -13,7 +13,7 @@
       const key=x+':'+y;if(!cells.has(key))cells.set(key,[]);cells.get(key).push(point);return true;
     }};
   }
-  if(typeof module!=='undefined'&&module.exports){module.exports={THIN_ZOOM,kpInterval,minimumGap,spacingIndex};return;}
+  if(typeof module!=='undefined'&&module.exports){module.exports={THIN_ZOOM,MIN_DOT_ZOOM,kpInterval,minimumGap,spacingIndex};return;}
   map.createPane('omittedLabelDotPane');
   const pane=map.getPane('omittedLabelDotPane');pane.style.zIndex='430';pane.style.pointerEvents='none';
   // Keep the visible dot at 5px while giving taps a slightly wider hit area.
@@ -62,7 +62,7 @@
   }
   function draw(){
     const zoom=map.getZoom();
-    if(zoom<10-1e-8){
+    if(zoom<MIN_DOT_ZOOM-1e-8){
       layer.clearLayers();dots.clear();
       state={zoom,diameter:5,hidden:true,thinned:false,kpCount:0,detailCount:0,candidates:0,minimumGap:0};
       return;

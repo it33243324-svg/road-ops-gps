@@ -14,13 +14,13 @@ for(const z of [7,9,10,11,12,12.4,12.6,13.2]){
  w.L.Browser.any3d=true;
  const p=D.sanyo.marks.find(x=>x[0]===296),layers=()=>Object.values(m._layers).filter(x=>x.options?.kpmapDotKind);
  const projections=line=>m.project(line.getLatLng(),m.getZoom());
- for(const z of [10,9.9,9,10,11,12,12.4,12.6,12.7,13,13.2,13.3,15,17]){
+ for(const z of [10,9.9,9,10,11,12,12.4,12.6,12.7,13,13.2,13.3,14,14.9,15,15.1,14.9,15,17]){
   m.setView(p.slice(1),z,{animate:false});await wait(100);const state=w.KPMAPOmittedLabelDots.getState(),dots=layers();
   assert(Math.abs(state.zoom-z)<1e-8,'Exercise the requested fractional reference scale');
-  assert.equal(state.hidden,z<10,'Hide dots strictly below zoom 10');
-  assert.equal(state.thinned,z>=10&&z<=13.2,'Thin visible dots through zoom 13.2');
-  if(z<10){assert.equal(dots.length,0,'Remove both KP and TN/bridge dots when zooming out below 10');continue;}
-  if(z===10)assert(dots.length>0,'Restore dots at zoom 10 after returning from a wider view');
+  assert.equal(state.hidden,z<15,'Hide dots strictly below zoom 15');
+  assert.equal(state.thinned,false,'No wide-scale thinning pass is needed while those scales are hidden');
+  if(z<15){assert.equal(dots.length,0,'Remove all small dots below zoom 15');assert.equal(state.candidates,0,'Skip route scans while small dots are hidden');continue;}
+  if(z===15)assert(dots.length>0,'Restore omitted KP dots at zoom 15 after returning from a wider view');
   assert(dots.every(x=>x.getRadius()===2.5&&x.options.fillColor==='#ffffff'&&x.options.color==='#596b7b'&&x.options.interactive===(x.options.kpmapDotKind==='kp')));
   const shown=new Set(w.eval('[...kpMarkers.values()]').map(x=>{const p=x.getLatLng();return p.lat+':'+p.lng}));
   assert(dots.filter(x=>x.options.kpmapDotKind==='kp').every(x=>{const p=x.getLatLng();return !shown.has(p.lat+':'+p.lng)}),'No dot duplicates a displayed KP anchor');
@@ -28,7 +28,7 @@ for(const z of [7,9,10,11,12,12.4,12.6,13.2]){
   else assert.equal(dots.length,state.candidates,'Closer scales retain every omitted anchor');
   if(z>=14)assert.equal(state.detailCount,0);if(z>=17)assert.equal(state.kpCount,0);
  }
- m.setView(p.slice(1),12.4,{animate:false});await wait(100);const before=new Set(layers().map(x=>{const p=x.getLatLng();return p.lat+':'+p.lng}));
+ m.setView(p.slice(1),15.1,{animate:false});await wait(100);const before=new Set(layers().map(x=>{const p=x.getLatLng();return p.lat+':'+p.lng}));
  m.panBy([20,0],{animate:false});await wait(100);const overlap=layers().filter(x=>before.has(x.getLatLng().lat+':'+x.getLatLng().lng));assert(overlap.length>0);m.setBearing(47);await wait(100);
  const after=new Set(layers().map(x=>{const p=x.getLatLng();return p.lat+':'+p.lng}));assert(overlap.every(x=>after.has(x.getLatLng().lat+':'+x.getLatLng().lng)),'Rotation keeps retained world anchors stable');
  // Exercise actual Canvas DOM hit testing, including expanded hit areas in
@@ -51,13 +51,12 @@ for(const z of [7,9,10,11,12,12.4,12.6,13.2]){
   return pos;
  }
  function visibleKpDots(){return layers().filter(x=>x.options.kpmapDotKind==='kp').filter(x=>{const point=m.latLngToContainerPoint(x.getLatLng());return point.x>20&&point.y>20&&point.x<a.width-20&&point.y<a.height*.7-20;});}
- m.setBearing(0);m.setView(p.slice(1),13.2,{animate:false});await wait(100);
+ m.setBearing(0);m.setView(p.slice(1),15,{animate:false});await wait(100);
  const first=visibleKpDots()[0];assert(first);const old=await clickDot(first,3);
  const second=visibleKpDots()[0];assert(second);await clickDot(second);
  assert(layers().some(x=>x.options.kpmapDotKind==='kp'&&x.getLatLng().equals(old)),'A previous hidden KP returns to its dot after selecting another');
- m.setView(p.slice(1),13.3,{animate:false});await wait(100);
- const dense=visibleKpDots(),near=dense.find(dot=>dense.some(other=>other!==dot&&m.latLngToContainerPoint(other.getLatLng()).distanceTo(m.latLngToContainerPoint(dot.getLatLng()))<18));
- assert(near,'Test overlapping tap targets in the dense view');await clickDot(near);
+ m.setView(p.slice(1),15.1,{animate:false});await wait(100);
+ const dense=visibleKpDots();assert(dense.length>0,'Omitted KP dots remain selectable above zoom 15');await clickDot(dense[0],3);
  m.setBearing(47);await wait(100);assert(visibleKpDots().length);await clickDot(visibleKpDots()[0]);
  // A dot selection pauses GPS following without moving or zooming the map.
  w.document.querySelectorAll('.map-tool')[1].click();await wait(30);
@@ -65,5 +64,5 @@ for(const z of [7,9,10,11,12,12.4,12.6,13.2]){
  const zoom=m.getZoom(),center=m.getCenter();await clickDot(visibleKpDots()[0]);
  assert.equal(w.document.querySelectorAll('.map-tool')[1].getAttribute('aria-pressed'),'false');
  assert.equal(m.getZoom(),zoom);assert(m.getCenter().equals(center));
- assert.deepEqual(a.errors,[]);a.close();console.log('PASS: 5px white dots, inclusive scale threshold, exact wide-scale separation, no close-scale thinning, stable pan/rotation, label recovery and KP selection');
+ assert.deepEqual(a.errors,[]);a.close();console.log('PASS: 5px white dots only at zoom 15 and above, fractional boundary, skipped hidden-scale scans, stable pan/rotation, label recovery and KP selection');
 })().catch(e=>{console.error(e);process.exit(1)});
