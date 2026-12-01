@@ -1,5 +1,27 @@
 # Map controls and traffic display
 
+## KP ruler
+
+The compact, full-width ruler sits directly above the traffic-information section.
+It defaults to the selected KP; view widths up to 700 px show ±5 KP and wider
+views show ±10 KP. Swipes and horizontal wheel gestures reveal the rest of the
+same road, stopping at the first and last recorded KP. Selection always uses a
+real 0.1-KP record, preserves zoom and goes through the existing KP picker.
+Only releasing the ruler or tapping it navigates the map; dragging reuses the
+tick group. Whole and half KP values occupy separate rows, with four tick
+strengths. IC/SIC/JCT/PA/SA names share the next-facility projection cache and
+stable, non-overlapping rows; TN/bridge and traffic events are omitted.
+
+An external KP selection updates the selected reference. Ruler selections retain
+that reference until another external selection or a reference-mode switch.
+GPS mode uses a road match within 0.5 km, expires after 60 seconds without a fix,
+and shows an unavailable state on GPS errors rather than substituting a selected
+KP. New fixes update the reference without recentering a user exploring elsewhere.
+The reset button returns to the active reference. Arrow keys move 0.1 KP (0.5
+with Shift), Page Up/Down move 1 KP, and Home/End choose the recorded endpoints.
+Settling, a brief sheen and a selection halo run only on interaction; reduced
+motion and hidden/offscreen state suppress animation.
+
 The traffic list keeps the 20 km default and all existing radius choices. Incidents
 and other traffic information appear in the upper section; construction and traffic
 regulation appear in the lower section. Each section sorts by distance from the

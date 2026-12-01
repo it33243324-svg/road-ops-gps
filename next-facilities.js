@@ -30,7 +30,7 @@
       if(match){const kind=group.includes('PA')?'PA・SA':'IC';const existing=results.find(x=>x.facility===match.facility);if(existing)existing.kinds.push(kind);else results.push({...match,kinds:[kind]});}
     }return results;
   }
-  root.KPMAPNextFacilities={projectKp,next};
+  root.KPMAPNextFacilities={projectKp,next,facilityProjections};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.KPMAPNextFacilities;
   if(typeof document==='undefined')return;
   const panel=document.createElement('aside');panel.className='next-facilities';panel.setAttribute('aria-label','進行方向の次のIC・PA');panel.innerHTML='<strong>次のIC・PA</strong><span>現在地・進行方向を確認すると表示</span>';

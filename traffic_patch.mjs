@@ -256,3 +256,11 @@ html=fs.readFileSync(file,'utf8');
 html=html.replace('</head>','<style id="kpmap-startup-cover-style">'+fs.readFileSync('startup-cover.css','utf8')+'</style><script id="kpmap-startup-cover">'+fs.readFileSync('startup-cover.js','utf8')+'</script></head>');
 html=html.replace('</body>','<script src="/startup-animation.js"></script></body>');
 fs.writeFileSync(file,html);
+
+// One shared facility projection cache supplies both the next-facility panel
+// and the compact KP ruler. Versioning below also covers these new assets.
+fs.copyFileSync('kp-ruler.js','dist/kp-ruler.js');
+fs.copyFileSync('kp-ruler.css','dist/kp-ruler.css');
+html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href="/kp-ruler.css"></head>');
+html=html.replace('</body>','<script src="/kp-ruler.js"></script></body>');
+fs.writeFileSync(file,html);
