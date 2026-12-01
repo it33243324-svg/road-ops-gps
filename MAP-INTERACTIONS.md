@@ -11,7 +11,9 @@ at each end. That fitted axis stays still while the selection handle moves.
 Swipes and horizontal wheel gestures reveal the rest of the
 same road, stopping at the first and last recorded KP. Selection always uses a
 real 0.1-KP record, preserves zoom and goes through the existing KP picker.
-Only releasing the ruler or tapping it navigates the map; dragging reuses the
+Only releasing the ruler or tapping it navigates the map. Nearby destinations
+animate; jumps beyond the viewport go directly to the destination to avoid
+requesting tiles for the entire path. Dragging reuses the
 tick group. Only whole KP values have printed numbers; half KP and 0.1 KP
 retain four tick strengths. Integer KP numbers are 15 px and facility names
 are 14 px in two 23 px rows. The road/KP readout sits below the rail in a pale
@@ -53,6 +55,18 @@ Traffic refreshes every minute while the page is visible. Returning to the
 page refreshes if the last successful fetch is at least 30 seconds old; coming back
 online also refreshes. Mobile browsers can suspend hidden tabs or locked screens;
 this is not a background service or push-notification implementation.
+
+## Background map recovery
+
+Failed tile images are retried after 1.2 s, then 4 s; a pending request gets 15 s
+before replacement. Each coordinate gets at most two automatic retries while
+retained. Only visible tiles at the current tile zoom are retried; successful
+images, geometry, provider and cache URLs stay unchanged. Movement, hidden tabs
+and offline state pause recovery. Returning online renews the retry budget.
+One timer exists only while a visible request needs recovery; no idle polling,
+whole-layer redraw or loading overlay is added. Leaflet 1.9.4 grid internals are
+used only to remove those failed coordinates and refill the grid. Layer removal
+and map teardown clear recovery listeners and timers.
 
 ## Controls (below zoom and the existing red location button)
 

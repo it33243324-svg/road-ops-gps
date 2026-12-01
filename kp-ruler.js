@@ -204,7 +204,12 @@
     try{
       root.dispatchEvent(new CustomEvent('kpmap-browse-map'));
       pickKp(mark[1],mark[2],mark[0],null,active.key);
-      map.stop().panTo([mark[1],mark[2]],{animate:canAnimate(),duration:.35,easeLinearity:.25});
+      const destination=[mark[1],mark[2]];
+      map.stop();
+      const size=map.getSize(),offset=map.latLngToContainerPoint(destination).subtract(size.divideBy(2));
+      // Do not animate through every intermediate tile on a distant jump.
+      const nearby=size.contains([Math.abs(offset.x),Math.abs(offset.y)]);
+      map.panTo(destination,{animate:canAnimate()&&nearby,duration:.35,easeLinearity:.25});
     }finally{ownSelection=false;}
     pulse();announce();
   }
