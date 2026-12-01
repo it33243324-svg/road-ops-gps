@@ -20,7 +20,7 @@
   function layoutFacilities(rows,pixels){
     const ends=[-Infinity,-Infinity];
     return rows.slice().sort((a,b)=>b.kp-a.kp).map(f=>{
-      const width=Array.from(f.name).reduce((n,ch)=>n+(/[\x20-\x7e]/.test(ch)?8:14),0)+16;
+      const width=Array.from(f.name).reduce((n,ch)=>n+(/[\x20-\x7e]/.test(ch)?9.5:17),0)+18;
       const anchor=-f.kp*pixels,wanted=anchor-width/2;
       const lane=wanted>=ends[0]+7?0:wanted>=ends[1]+7?1:ends[0]<=ends[1]?0:1;
       const left=Math.max(wanted,ends[lane]+7);ends[lane]=left+width;
@@ -129,8 +129,9 @@
       const x=(anchor+span-i/10)*pixels,whole=i%10===0,half=i%5===0,kind=whole?3:half?2:i%2===0?1:0;
       paths[kind]+='M'+x.toFixed(2)+' 103v'+[4,7,11,15][kind];
       if(whole){
-        const text=String(i/10),node=make('text',{x,y:74,'text-anchor':'middle',class:'kr-number'},text);
-        numericLabels.push({node,x,halfWidth:((text.match(/[0-9]/g)||[]).length*9+(text.includes('.')?4.5:0))/2,visible:null});
+        const kp=i/10,emphasis=kp%10===0?'ten':kp%5===0?'five':'unit',fontSize=emphasis==='ten'?20:emphasis==='five'?17:14;
+        const text=String(kp),node=make('text',{x,y:84,'text-anchor':'middle',class:'kr-number kr-number-'+emphasis},text);
+        numericLabels.push({node,x,halfWidth:((text.match(/[0-9]/g)||[]).length*fontSize*.62+(text.includes('.')?fontSize*.31:0))/2,visible:null});
         group.appendChild(node);
       }
     }
@@ -145,8 +146,8 @@
       const tone=name.includes('SA')?'sa':name.includes('PA')?'pa':f.type.toLowerCase();
       const label=make('g',{'aria-hidden':'true',class:'kr-facility kr-facility-'+tone,'data-type':f.type});
       label.appendChild(make('title',{},f.name+' '+f.kp.toFixed(1)+' KP'));
-      label.appendChild(make('rect',{x:0,y:0,width:f.width,height:23,rx:5,class:'kr-facility-bg'}));
-      label.appendChild(make('text',{x:f.width/2,y:16,'text-anchor':'middle',class:'kr-facility-text'},f.name));
+      label.appendChild(make('rect',{x:0,y:0,width:f.width,height:28,rx:6,class:'kr-facility-bg'}));
+      label.appendChild(make('text',{x:f.width/2,y:20,'text-anchor':'middle',class:'kr-facility-text'},f.name));
       facilityLayer.appendChild(label);facilityNodes.push({facility:f,node:label});
     }
     const fragment=doc.createDocumentFragment();
@@ -187,7 +188,7 @@
     for(const entry of facilityNodes){
       const f=positions.get(entry.facility.name+':'+entry.facility.kp);
       entry.node.style.visibility=f?'visible':'hidden';
-      if(f)entry.node.setAttribute('transform','translate('+f.x.toFixed(2)+' '+(f.lane?31:4)+')');
+      if(f)entry.node.setAttribute('transform','translate('+f.x.toFixed(2)+' '+(f.lane?4:34)+')');
     }
     const value=round(center).toFixed(1);
     if(value!==lastValue){output.textContent=value;range.value=value;range.setAttribute('aria-valuetext',active.route.name+' '+value+' KP');lastValue=value;}

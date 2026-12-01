@@ -15,8 +15,11 @@ Only releasing the ruler or tapping it navigates the map. Nearby destinations
 animate; jumps beyond the viewport go directly to the destination to avoid
 requesting tiles for the entire path. Dragging reuses the
 tick group. Only whole KP values have printed numbers; half KP and 0.1 KP
-retain four tick strengths. Integer KP numbers are 15 px and facility names
-are 14 px in two 23 px rows. The road/KP readout sits below the rail in a pale
+retain four tick strengths. Integer KP numbers use three levels: 20 px/boldest for multiples of 10,
+17 px/bold for multiples of 5, and 14 px for the other integers. Facility names
+are 17 px in two 28 px rows; the default row sits closer to the rail, with a
+second row above it when names conflict. Bottom padding inside the frame is
+reduced to 9 px and the gap before traffic information to 4 px. The road/KP readout sits below the rail in a pale
 red callout joined to the large red handle by a red neck and pointer. They move
 and scale as one selection object; at fitted-road endpoints the callout stays
 inside the viewport while its pointer remains aligned with the actual KP.
