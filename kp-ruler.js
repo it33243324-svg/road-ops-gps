@@ -20,14 +20,29 @@
   function layoutFacilities(rows,pixels){
     const ends=[-Infinity,-Infinity];
     return rows.slice().sort((a,b)=>b.kp-a.kp).map(f=>{
-      const width=Array.from(f.name).reduce((n,ch)=>n+(/[\x20-\x7e]/.test(ch)?6.5:11),0)+12;
+      const width=Array.from(f.name).reduce((n,ch)=>n+(/[\x20-\x7e]/.test(ch)?8:14),0)+16;
       const anchor=-f.kp*pixels,wanted=anchor-width/2;
-      const lane=wanted>=ends[0]+4?0:wanted>=ends[1]+4?1:ends[0]<=ends[1]?0:1;
-      const left=Math.max(wanted,ends[lane]+4);ends[lane]=left+width;
+      const lane=wanted>=ends[0]+7?0:wanted>=ends[1]+7?1:ends[0]<=ends[1]?0:1;
+      const left=Math.max(wanted,ends[lane]+7);ends[lane]=left+width;
       return {...f,width,lane,offset:left-anchor};
     });
   }
-  const api={nearestMark,round,layoutFacilities,viewFor};
+  function selectionPosition(cursorX,width){
+    const half=Math.min(94,(width-16)/2),x=Math.max(half+8,Math.min(width-half-8,cursorX));
+    return {x,offset:cursorX-x};
+  }
+  function visibleFacilities(layout,high,pixels,width){
+    const visible=layout.map(f=>({...f,anchor:(high-f.kp)*pixels})).filter(f=>f.anchor>=0&&f.anchor<=width);
+    for(const lane of [0,1]){
+      const rows=visible.filter(f=>f.lane===lane).sort((a,b)=>a.anchor-b.anchor);
+      let edge=3;
+      for(const f of rows){f.x=Math.max(edge,Math.min(width-f.width-3,f.anchor+f.offset));edge=f.x+f.width+7;}
+      edge=width-3;
+      for(let i=rows.length-1;i>=0;i--){const f=rows[i];f.x=Math.min(f.x,edge-f.width);edge=f.x-7;}
+    }
+    return visible;
+  }
+  const api={nearestMark,round,layoutFacilities,visibleFacilities,selectionPosition,viewFor};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(!root.document)return;
   const doc=root.document,traffic=doc.querySelector('section.traffic');
@@ -41,15 +56,15 @@
   };
   const panel=doc.createElement('section');
   panel.id='kpmapKpRuler';panel.className='kpmap-kp-ruler';panel.setAttribute('aria-label','周辺KPのスライダー');
-  panel.innerHTML='<div class="kr-toolbar"><label class="kr-mode-label"><span class="kr-sr-only">スライダーの基準</span><span class="kr-mode-display" aria-hidden="true">選択KP</span><select class="kr-mode"><option value="selected">現在選択中のKP基準</option><option value="gps">現在地のKP基準</option></select></label><div class="kr-readout"><span class="kr-road"></span><span class="kr-value"><output>—</output><small>KP</small></span></div><button class="kr-reset" type="button" aria-label="基準KPへ戻る" title="基準KPへ戻る">基準へ</button></div><div class="kr-plot"><svg class="kr-scale" aria-hidden="true"></svg><input class="kr-range" type="range" step="0.1" aria-label="周辺のKPを選択" aria-describedby="kpRulerHelp"><span class="kr-guide"></span><span class="kr-halo"></span><span class="kr-handle"></span><span class="kr-flare"></span><span class="kr-empty">KPを選ぶと周辺の目盛りを表示します</span></div><span id="kpRulerHelp" class="kr-sr-only">目盛りを左右にスライド、またはタップして選択します。右が小さいKP、左が大きいKPです。左右の矢印キーは0.1KP、Shiftと矢印キーは0.5KP移動します。短い道路は全区間を表示し、操作バーを動かして選択します。</span><span class="kr-status kr-sr-only" role="status" aria-live="polite"></span>';
+  panel.innerHTML='<div class="kr-plot"><svg class="kr-scale" aria-hidden="true"></svg><input class="kr-range" type="range" step="0.1" aria-label="周辺のKPを選択" aria-describedby="kpRulerHelp"><div class="kr-selection" aria-hidden="true"><span class="kr-halo"></span><span class="kr-handle"></span><span class="kr-neck"></span><div class="kr-readout"><span class="kr-road"></span><span class="kr-value"><output>—</output><small>KP</small></span></div></div><span class="kr-flare"></span><span class="kr-empty">KPを選ぶと周辺の目盛りを表示します</span></div><span id="kpRulerHelp" class="kr-sr-only">赤い操作バーと下のKP表示は現在の選択を表します。目盛りを左右にスライド、またはタップして選択します。右が小さいKP、左が大きいKPです。左右の矢印キーは0.1KP、Shiftと矢印キーは0.5KP移動します。短い道路は全区間を表示し、操作バーを動かして選択します。</span><span class="kr-status kr-sr-only" role="status" aria-live="polite"></span>';
   traffic.before(panel);
   const plot=panel.querySelector('.kr-plot'),svg=panel.querySelector('.kr-scale'),range=panel.querySelector('.kr-range');
-  const roadName=panel.querySelector('.kr-road'),output=panel.querySelector('output'),modeSelect=panel.querySelector('.kr-mode');
-  const reset=panel.querySelector('.kr-reset'),empty=panel.querySelector('.kr-empty'),status=panel.querySelector('.kr-status');
-  let mode='selected',selectedBase=null,gps=null,gpsFailed=false,active=null,center=0,width=0,span=7,view=null;
+  const roadName=panel.querySelector('.kr-road'),output=panel.querySelector('output'),readout=panel.querySelector('.kr-readout');
+  const empty=panel.querySelector('.kr-empty'),status=panel.querySelector('.kr-status');
+  let selectedBase=null,active=null,center=0,width=0,span=7,view=null;
   let drag=null,frame=0,motion=0,animationTarget=null,ownSelection=false,inView=true,disposed=false;
-  let renderKey='',movingGroup=null,numericLabels=[],referenceLine=null,referenceDot=null,track=null,lastValue='';
-  let gpsExpiry=0,wheelTimer=0,pulseTimer=0,effects=[];
+  let renderKey='',movingGroup=null,numericLabels=[],facilityNodes=[],track=null,lastValue='';
+  let wheelTimer=0,pulseTimer=0,effects=[];
   const reduce=root.matchMedia?.('(prefers-reduced-motion: reduce)');
   const canAnimate=()=>!reduce?.matches&&!doc.hidden&&inView;
   // Keep attribution on the map, sharing its bottom row with the scale.
@@ -85,8 +100,7 @@
     const data=record(r.value),mark=data&&nearestMark(data.marks,pickedKp[2]);
     return mark&&Math.abs(mark[0]-pickedKp[2])<1e-6&&Math.abs(mark[1]-pickedKp[0])<1e-6&&Math.abs(mark[2]-pickedKp[1])<1e-6?{key:r.value,kp:mark[0]}:null;
   }
-  const freshGps=()=>gps&&Date.now()-gps.timestamp<=60000?gps:null;
-  const basis=()=>mode==='gps'?freshGps():selectedBase;
+  const basis=()=>selectedBase;
   function clamp(value){return active?Math.max(active.min,Math.min(active.max,value)):value;}
   function cancelMotion(){
     if(motion)root.cancelAnimationFrame(motion);
@@ -113,10 +127,10 @@
     for(let i=lo;i<=hi;i++){
       if(!active.ticks.has(i))continue;
       const x=(anchor+span-i/10)*pixels,whole=i%10===0,half=i%5===0,kind=whole?3:half?2:i%2===0?1:0;
-      paths[kind]+='M'+x.toFixed(2)+' 35v'+[3,4.5,7,10][kind];
+      paths[kind]+='M'+x.toFixed(2)+' 103v'+[4,7,11,15][kind];
       if(whole){
-        const text=String(i/10),node=make('text',{x,y:55,'text-anchor':'middle',class:'kr-number'},text);
-        numericLabels.push({node,x,halfWidth:((text.match(/[0-9]/g)||[]).length*6.6+(text.includes('.')?3.3:0))/2,visible:null});
+        const text=String(i/10),node=make('text',{x,y:74,'text-anchor':'middle',class:'kr-number'},text);
+        numericLabels.push({node,x,halfWidth:((text.match(/[0-9]/g)||[]).length*9+(text.includes('.')?4.5:0))/2,visible:null});
         group.appendChild(node);
       }
     }
@@ -124,48 +138,42 @@
     if(active.facilityLayoutScale!==pixels){
       active.facilityLayout=layoutFacilities(facilityRows(active),pixels);active.facilityLayoutScale=pixels;
     }
+    const facilityLayer=make('g');facilityNodes=[];
     for(const f of active.facilityLayout){
-      const x=(anchor+span-f.kp)*pixels;if(x<-120||x>width+120)continue;
-      // Stable rows are computed for the entire road, so labels do not jump
-      // between rows as a neighbour enters the visible window.
-      const labelWidth=f.width,boxX=view.fitted?Math.max(3,Math.min(width-labelWidth-3,x+f.offset)):x+f.offset,y=f.lane?15:0;
+      const x=(anchor+span-f.kp)*pixels;if(x<-pixels-160||x>width+pixels+160)continue;
       const name=f.name.normalize('NFKC').toUpperCase();
       const tone=name.includes('SA')?'sa':name.includes('PA')?'pa':f.type.toLowerCase();
       const label=make('g',{'aria-hidden':'true',class:'kr-facility kr-facility-'+tone,'data-type':f.type});
       label.appendChild(make('title',{},f.name+' '+f.kp.toFixed(1)+' KP'));
-      label.appendChild(make('rect',{x:boxX,y,width:labelWidth,height:14,rx:4,class:'kr-facility-bg'}));
-      label.appendChild(make('text',{x:boxX+labelWidth/2,y:y+10.7,'text-anchor':'middle',class:'kr-facility-text'},f.name));
-      group.appendChild(label);
+      label.appendChild(make('rect',{x:0,y:0,width:f.width,height:23,rx:5,class:'kr-facility-bg'}));
+      label.appendChild(make('text',{x:f.width/2,y:16,'text-anchor':'middle',class:'kr-facility-text'},f.name));
+      facilityLayer.appendChild(label);facilityNodes.push({facility:f,node:label});
     }
     const fragment=doc.createDocumentFragment();
-    track=make('line',{y1:32,y2:32,class:'kr-track'});fragment.appendChild(track);
-    fragment.appendChild(group);movingGroup=group;
-    referenceLine=make('line',{y1:28,y2:42,class:'kr-reference'});
-    referenceDot=make('circle',{cy:32,r:3,class:'kr-reference-dot'});
-    fragment.append(referenceLine,referenceDot);svg.replaceChildren(fragment);
+    track=make('line',{y1:96,y2:96,class:'kr-track'});fragment.appendChild(track);
+    fragment.append(group,facilityLayer);movingGroup=group;svg.replaceChildren(fragment);
   }
   function draw(){
     if(disposed)return;
     width=plot.clientWidth||map.getSize().x;span=width<=700?5:7;
-    const modeText=width<=700?(mode==='gps'?'現在地KP':'選択KP'):modeSelect.options[modeSelect.selectedIndex].textContent;
-    const modeDisplay=panel.querySelector('.kr-mode-display');
-    if(modeDisplay.textContent!==modeText)modeDisplay.textContent=modeText;
     const ref=basis(),data=ref&&record(ref.key),waiting=!data;
     panel.classList.toggle('is-unavailable',waiting);
-    range.disabled=waiting;reset.disabled=waiting;
+    range.disabled=waiting;
     panel.style.setProperty('--kr-road',(data||record(r.value))?.route.color||'#2385ff');
     roadName.textContent=(data||record(r.value))?.route.name||'';
     if(waiting){
       active=null;view=null;output.textContent='—';lastValue='';svg.replaceChildren();renderKey='';
-      empty.textContent=mode==='gps'?(gpsFailed?'現在地のKPを取得できません':'現在地のKPを取得すると表示します'):'KPを選ぶと周辺の目盛りを表示します';
+      empty.textContent='KPを選ぶと周辺の目盛りを表示します';
       return;
     }
     active=data;center=clamp(center);
     view=viewFor(active,center,width);span=view.span;
     panel.classList.toggle('is-fitted',view.fitted);
-    panel.style.setProperty('--kr-cursor-x',view.cursorX.toFixed(2)+'px');
+    const selection=selectionPosition(view.cursorX,width);
+    panel.style.setProperty('--kr-selection-x',selection.x.toFixed(2)+'px');
+    panel.style.setProperty('--kr-tip-offset',selection.offset.toFixed(2)+'px');
     const anchor=view.fitted?view.viewCenter:Math.floor(center),key=[active.key,width,span,anchor].join(':');
-    svg.setAttribute('viewBox','0 0 '+width+' 58');
+    svg.setAttribute('viewBox','0 0 '+width+' 122');
     if(key!==renderKey)rebuild(anchor);
     const pixels=view.pixels,shift=(view.viewCenter-anchor)*pixels;
     movingGroup.setAttribute('transform','translate('+shift.toFixed(3)+' 0)');
@@ -174,23 +182,24 @@
       if(visible!==label.visible){label.node.style.visibility=visible?'visible':'hidden';label.visible=visible;}
     }
     track.setAttribute('x1',Math.max(0,(view.high-active.max)*pixels));track.setAttribute('x2',Math.min(width,(view.high-active.min)*pixels));
-    const refX=(view.high-ref.kp)*pixels,refVisible=refX>=0&&refX<=width;
-    referenceLine.setAttribute('x1',refX);referenceLine.setAttribute('x2',refX);referenceDot.setAttribute('cx',refX);
-    referenceLine.style.visibility=referenceDot.style.visibility=refVisible?'visible':'hidden';
-    panel.classList.toggle('is-gps',mode==='gps');
+    const facilities=visibleFacilities(active.facilityLayout,view.high,pixels,width);
+    const positions=new Map(facilities.map(f=>[f.name+':'+f.kp,f]));
+    for(const entry of facilityNodes){
+      const f=positions.get(entry.facility.name+':'+entry.facility.kp);
+      entry.node.style.visibility=f?'visible':'hidden';
+      if(f)entry.node.setAttribute('transform','translate('+f.x.toFixed(2)+' '+(f.lane?31:4)+')');
+    }
     const value=round(center).toFixed(1);
     if(value!==lastValue){output.textContent=value;range.value=value;range.setAttribute('aria-valuetext',active.route.name+' '+value+' KP');lastValue=value;}
     range.min=String(active.min);range.max=String(active.max);range.value=value;
-    reset.title='基準 '+ref.kp.toFixed(1)+' KPへ戻る';
     panel.dataset.road=active.key;panel.dataset.selectedKp=value;panel.dataset.baseKp=String(ref.kp);panel.dataset.span=String(span);
   }
   function schedule(){if(!frame&&!disposed)frame=root.requestAnimationFrame(()=>{frame=0;draw();});}
   function commit(){
     if(!active||!basis())return;
     const mark=nearestMark(active.marks,center);if(!mark)return;
-    center=mark[0];draw();
-    // Use the same selection path as KP labels/dots. The emitted selection
-    // event must not reset this ruler's exploration anchor to every new tick.
+    center=mark[0];selectedBase={key:active.key,kp:mark[0]};draw();
+    // Share the existing map/header selection path without a feedback animation.
     ownSelection=true;
     try{
       root.dispatchEvent(new CustomEvent('kpmap-browse-map'));
@@ -231,7 +240,8 @@
     if(range.disabled||event.button!==0)return;
     cancelMotion();clearTimeout(wheelTimer);stopEffects();
     range.focus({preventScroll:true});range.setPointerCapture?.(event.pointerId);
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY,start:center,width,left:plot.getBoundingClientRect().left,pixels:view.pixels,high:view.high,fitted:view.fitted,distance:0,vertical:false};
+    const box=readout.getBoundingClientRect(),fromReadout=event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom;
+    drag={fromReadout,id:event.pointerId,x:event.clientX,y:event.clientY,start:center,width,left:plot.getBoundingClientRect().left,pixels:view.pixels,high:view.high,fitted:view.fitted,distance:0,vertical:false};
     event.preventDefault();
   });
   range.addEventListener('pointermove',event=>{
@@ -240,14 +250,14 @@
     if(Math.abs(dy)>Math.abs(dx)+8&&Math.abs(dx)<8){drag.vertical=true;return;}
     if(drag.vertical)return;
     drag.distance=Math.max(drag.distance,Math.abs(dx));
-    if(drag.distance>3){panel.classList.add('is-dragging');center=clamp(drag.fitted?drag.high-(event.clientX-drag.left)/drag.pixels:drag.start+dx/drag.pixels);schedule();}
+    if(drag.distance>3){panel.classList.add('is-dragging');center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels:drag.high-(event.clientX-drag.left)/drag.pixels):drag.start+dx/drag.pixels);schedule();}
   });
   range.addEventListener('pointerup',event=>{
     if(!drag||event.pointerId!==drag.id)return;
     const done=drag;drag=null;panel.classList.remove('is-dragging');
     if(range.hasPointerCapture?.(event.pointerId))range.releasePointerCapture(event.pointerId);
     if(done.vertical){center=done.start;draw();return;}
-    const target=done.distance<4?done.high-(event.clientX-done.left)/done.pixels:center;
+    const target=done.distance<4?(done.fromReadout?done.start:done.high-(event.clientX-done.left)/done.pixels):center;
     moveTo(target,{select:true});event.preventDefault();
   });
   range.addEventListener('pointercancel',cancelDrag);
@@ -267,43 +277,18 @@
     event.preventDefault();cancelMotion();center=clamp(center-amount/view.pixels);schedule();
     clearTimeout(wheelTimer);wheelTimer=root.setTimeout(()=>moveTo(center,{select:true}),130);
   },{passive:false});
-  modeSelect.addEventListener('change',()=>{
-    mode=modeSelect.value;clearTimeout(wheelTimer);cancelMotion();
-    panel.querySelector('.kr-mode-display').textContent=mode==='gps'?'現在地KP':'選択KP';
-    if(mode==='selected')selectedBase=readSelection();
-    adoptBasis();
-    if(mode==='gps'&&!freshGps())root.KPMAPLocation?.request(false);
-  });
-  reset.addEventListener('click',()=>{const ref=basis();if(ref)moveTo(ref.kp,{select:true});});
   function selectionChanged(){
     if(ownSelection)return;
     selectedBase=readSelection();
-    if(mode==='selected')adoptBasis();
+    adoptBasis();
   }
   root.addEventListener('kpmap-kp-selected',selectionChanged);
   q.addEventListener('input',selectionChanged);
   r.addEventListener('change',selectionChanged);
   doc.getElementById('legend')?.addEventListener('click',event=>{if(event.target.closest('.chip'))selectionChanged();});
-  root.addEventListener('kpmap-road-location',event=>{
-    const d=event.detail||{},data=record(d.routeKey);
-    const previous=gps;
-    const mark=data&&Number.isFinite(d.kp)&&Number.isFinite(d.roadDistance)&&d.roadDistance<=.5&&nearestMark(data.marks,d.kp);
-    clearTimeout(gpsExpiry);
-    gps=mark?{key:data.key,kp:mark[0],timestamp:Date.now()}:null;gpsFailed=!gps;
-    if(gps)gpsExpiry=root.setTimeout(()=>{if(mode==='gps')adoptBasis(false);},60010);
-    if(mode!=='gps')return;
-    // Follow the reference only while the user is still at it. GPS fixes may
-    // update the red reference marker without undoing manual exploration.
-    if(!drag&&(!previous||!active||previous.key!==gps?.key||Math.abs(center-previous.kp)<.151))adoptBasis();
-    else if(!gps)adoptBasis(false);else schedule();
-  });
-  root.addEventListener('kpmap-location-error',()=>{
-    gps=null;gpsFailed=true;clearTimeout(gpsExpiry);
-    if(mode==='gps'){cancelMotion();adoptBasis(false);}
-  });
   doc.addEventListener('visibilitychange',()=>{
     if(doc.hidden){cancelDrag();const target=animationTarget;cancelMotion();stopEffects();clearTimeout(wheelTimer);if(target){center=target.value;draw();if(target.select)commit();}}
-    else{if(mode==='gps'&&!freshGps())adoptBasis(false);else schedule();}
+    else schedule();
   });
   const observer=root.ResizeObserver?new root.ResizeObserver(schedule):null;
   if(observer)observer.observe(plot);else root.addEventListener('resize',schedule);
@@ -312,10 +297,10 @@
     if(!inView&&motion){const target=animationTarget;cancelMotion();if(target){center=target.value;draw();if(target.select)commit();}}
   }):null;
   visibility?.observe(panel);
-  map.on('unload',()=>{disposed=true;cancelMotion();stopEffects();clearTimeout(gpsExpiry);clearTimeout(wheelTimer);if(frame)root.cancelAnimationFrame(frame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();});
+  map.on('unload',()=>{disposed=true;cancelMotion();stopEffects();clearTimeout(wheelTimer);if(frame)root.cancelAnimationFrame(frame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();});
   selectedBase=readSelection();
   if(selectedBase){active=record(selectedBase.key);center=selectedBase.kp;}
-  api.getState=()=>({mode,roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,fitted:!!view?.fitted,available:!!active,dragging:!!drag});
+  api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,fitted:!!view?.fitted,available:!!active,dragging:!!drag});
   root.KPMAPKpRuler=api;
   draw();
 })(typeof window!=='undefined'?window:globalThis);

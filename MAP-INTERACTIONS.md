@@ -2,9 +2,9 @@
 
 ## KP slider
 
-The compact slider sits directly below the map and above traffic information,
+The slider sits directly below the map and above traffic information,
 with a small inset from the page edges. Smaller KP values are on the right.
-It defaults to the selected KP; view widths up to 700 px show ±5 KP and wider
+It uses only the selected KP; view widths up to 700 px show ±5 KP and wider
 views show ±7 KP. A shorter road, including the 0–1.5 KP Hiroshima–Iwakuni
 dataset, fits its complete recorded extent to the available width with 16 px
 at each end. That fitted axis stays still while the selection handle moves.
@@ -13,9 +13,13 @@ same road, stopping at the first and last recorded KP. Selection always uses a
 real 0.1-KP record, preserves zoom and goes through the existing KP picker.
 Only releasing the ruler or tapping it navigates the map; dragging reuses the
 tick group. Only whole KP values have printed numbers; half KP and 0.1 KP
-retain four tick strengths. The centered road/KP readout sits above a large,
-plain rounded red handle. Focus feedback stays on that handle without framing
-the entire slider. The road-colour track is thicker and strengthens during input.
+retain four tick strengths. Integer KP numbers are 15 px and facility names
+are 14 px in two 23 px rows. The road/KP readout sits below the rail in a pale
+red callout joined to the large red handle by a red neck and pointer. They move
+and scale as one selection object; at fitted-road endpoints the callout stays
+inside the viewport while its pointer remains aligned with the actual KP.
+The callout can also be dragged; tapping it retains the current KP. Focus
+feedback stays on this selection object without framing the entire slider. The road-colour track is thicker and strengthens during input.
 IC/SIC/JCT/PA/SA names share the next-facility projection cache
 and stable rows, without stems; their labels use blue/teal/purple/green/amber
 accents. Combined PA/SIC and SA/SIC labels keep their service-area colour.
@@ -23,12 +27,9 @@ TN/bridge and traffic events are omitted.
 Map attribution sits inside the lower right of the map beside the scale, so
 it remains visible in fullscreen without a separate row above the slider.
 
-An external KP selection updates the selected reference. Ruler selections retain
-that reference until another external selection or a reference-mode switch.
-GPS mode uses a road match within 0.5 km, expires after 60 seconds without a fix,
-and shows an unavailable state on GPS errors rather than substituting a selected
-KP. New fixes update the reference without recentering a user exploring elsewhere.
-The reset button returns to the active reference. Arrow keys move 0.1 KP (0.5
+External KP selections and ruler selections both update the selected reference.
+The slider has no reference selector, GPS reference mode or reset button; GPS
+controls elsewhere on the map are unchanged. Arrow keys move 0.1 KP (0.5
 with Shift), Page Up/Down move 1 KP, and Home/End choose the recorded endpoints.
 Settling, a brief sheen and a selection halo run only on interaction; reduced
 motion and hidden/offscreen state suppress animation.
