@@ -1,16 +1,23 @@
 # Map controls and traffic display
 
-## KP ruler
+## KP slider
 
-The compact, full-width ruler sits directly above the traffic-information section.
+The compact slider sits directly below the map and above traffic information,
+with a small inset from the page edges. Smaller KP values are on the right.
 It defaults to the selected KP; view widths up to 700 px show ±5 KP and wider
-views show ±10 KP. Swipes and horizontal wheel gestures reveal the rest of the
+views show ±7 KP. A shorter road, including the 0–1.5 KP Hiroshima–Iwakuni
+dataset, fits its complete recorded extent to the available width with 16 px
+at each end. That fitted axis stays still while the selection handle moves.
+Swipes and horizontal wheel gestures reveal the rest of the
 same road, stopping at the first and last recorded KP. Selection always uses a
 real 0.1-KP record, preserves zoom and goes through the existing KP picker.
 Only releasing the ruler or tapping it navigates the map; dragging reuses the
-tick group. Whole and half KP values occupy separate rows, with four tick
-strengths. IC/SIC/JCT/PA/SA names share the next-facility projection cache and
-stable, non-overlapping rows; TN/bridge and traffic events are omitted.
+tick group. Only whole KP values have printed numbers; half KP and 0.1 KP
+retain four tick strengths. The centered road/KP readout sits above the dark
+selection handle. IC/SIC/JCT/PA/SA names share the next-facility projection cache
+and stable rows, without stems; TN/bridge and traffic events are omitted.
+Map attribution sits inside the lower right of the map beside the scale, so
+it remains visible in fullscreen without a separate row above the slider.
 
 An external KP selection updates the selected reference. Ruler selections retain
 that reference until another external selection or a reference-mode switch.

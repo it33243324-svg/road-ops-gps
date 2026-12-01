@@ -1,6 +1,15 @@
 (function(root){
   'use strict';
   const round=value=>Math.round(value*10)/10;
+  function viewFor(data,value,width){
+    const normalSpan=width<=700?5:7,length=data.max-data.min;
+    const fitted=length<normalSpan*2;
+    const pixels=fitted?(Math.max(1,width-32)/Math.max(.1,length)):width/(normalSpan*2);
+    const span=fitted?width/(pixels*2):normalSpan;
+    const viewCenter=fitted?(data.min+data.max)/2:value;
+    const high=viewCenter+span;
+    return {fitted,pixels,span,viewCenter,high,cursorX:(high-value)*pixels};
+  }
   function nearestMark(marks,value){
     if(!marks?.length||!Number.isFinite(value))return null;
     let lo=0,hi=marks.length;
@@ -10,15 +19,15 @@
   }
   function layoutFacilities(rows,pixels){
     const ends=[-Infinity,-Infinity];
-    return rows.slice().sort((a,b)=>a.kp-b.kp).map(f=>{
+    return rows.slice().sort((a,b)=>b.kp-a.kp).map(f=>{
       const width=Array.from(f.name).reduce((n,ch)=>n+(/[\x20-\x7e]/.test(ch)?6.5:11),0)+12;
-      const anchor=f.kp*pixels,wanted=anchor-width/2;
+      const anchor=-f.kp*pixels,wanted=anchor-width/2;
       const lane=wanted>=ends[0]+4?0:wanted>=ends[1]+4?1:ends[0]<=ends[1]?0:1;
       const left=Math.max(wanted,ends[lane]+4);ends[lane]=left+width;
       return {...f,width,lane,offset:left-anchor};
     });
   }
-  const api={nearestMark,round,layoutFacilities};
+  const api={nearestMark,round,layoutFacilities,viewFor};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(!root.document)return;
   const doc=root.document,traffic=doc.querySelector('section.traffic');
@@ -31,18 +40,28 @@
     return node;
   };
   const panel=doc.createElement('section');
-  panel.id='kpmapKpRuler';panel.className='kpmap-kp-ruler';panel.setAttribute('aria-label','周辺KPの目盛り');
-  panel.innerHTML='<div class="kr-toolbar"><div class="kr-readout"><span class="kr-road"></span><span class="kr-value"><output>—</output><small>KP</small></span></div><label class="kr-mode-label"><span class="kr-sr-only">目盛りの基準</span><select class="kr-mode"><option value="selected">現在選択中のKP基準</option><option value="gps">現在地のKP基準</option></select></label><button class="kr-reset" type="button" aria-label="基準KPへ戻る" title="基準KPへ戻る">基準へ</button></div><div class="kr-plot"><svg class="kr-scale" aria-hidden="true"></svg><input class="kr-range" type="range" step="0.1" aria-label="周辺のKPを選択" aria-describedby="kpRulerHelp"><span class="kr-guide"></span><span class="kr-halo"></span><span class="kr-handle"></span><span class="kr-flare"></span><span class="kr-empty">KPを選ぶと周辺の目盛りを表示します</span></div><span id="kpRulerHelp" class="kr-sr-only">目盛りを左右にスライド、またはタップして選択します。矢印キーは0.1KP、Shiftと矢印キーは0.5KP、Page UpとPage Downは1KP移動します。</span><span class="kr-status kr-sr-only" role="status" aria-live="polite"></span>';
+  panel.id='kpmapKpRuler';panel.className='kpmap-kp-ruler';panel.setAttribute('aria-label','周辺KPのスライダー');
+  panel.innerHTML='<div class="kr-toolbar"><label class="kr-mode-label"><span class="kr-sr-only">スライダーの基準</span><span class="kr-mode-display" aria-hidden="true">選択KP</span><select class="kr-mode"><option value="selected">現在選択中のKP基準</option><option value="gps">現在地のKP基準</option></select></label><div class="kr-readout"><span class="kr-road"></span><span class="kr-value"><output>—</output><small>KP</small></span></div><button class="kr-reset" type="button" aria-label="基準KPへ戻る" title="基準KPへ戻る">基準へ</button></div><div class="kr-plot"><svg class="kr-scale" aria-hidden="true"></svg><input class="kr-range" type="range" step="0.1" aria-label="周辺のKPを選択" aria-describedby="kpRulerHelp"><span class="kr-guide"></span><span class="kr-halo"></span><span class="kr-handle"></span><span class="kr-flare"></span><span class="kr-empty">KPを選ぶと周辺の目盛りを表示します</span></div><span id="kpRulerHelp" class="kr-sr-only">目盛りを左右にスライド、またはタップして選択します。右が小さいKP、左が大きいKPです。左右の矢印キーは0.1KP、Shiftと矢印キーは0.5KP移動します。短い道路は全区間を表示し、操作バーを動かして選択します。</span><span class="kr-status kr-sr-only" role="status" aria-live="polite"></span>';
   traffic.before(panel);
   const plot=panel.querySelector('.kr-plot'),svg=panel.querySelector('.kr-scale'),range=panel.querySelector('.kr-range');
   const roadName=panel.querySelector('.kr-road'),output=panel.querySelector('output'),modeSelect=panel.querySelector('.kr-mode');
   const reset=panel.querySelector('.kr-reset'),empty=panel.querySelector('.kr-empty'),status=panel.querySelector('.kr-status');
-  let mode='selected',selectedBase=null,gps=null,gpsFailed=false,active=null,center=0,width=0,span=10;
+  let mode='selected',selectedBase=null,gps=null,gpsFailed=false,active=null,center=0,width=0,span=7,view=null;
   let drag=null,frame=0,motion=0,animationTarget=null,ownSelection=false,inView=true,disposed=false;
   let renderKey='',movingGroup=null,numericLabels=[],referenceLine=null,referenceDot=null,track=null,lastValue='';
   let gpsExpiry=0,wheelTimer=0,pulseTimer=0,effects=[];
   const reduce=root.matchMedia?.('(prefers-reduced-motion: reduce)');
   const canAnimate=()=>!reduce?.matches&&!doc.hidden&&inView;
+  // Keep attribution on the map, sharing its bottom row with the scale.
+  const mapElement=map.getContainer(),credit=map.attributionControl?.getContainer();
+  let creditObserver=null;
+  if(credit){
+    credit.classList.add('kpmap-inline-credit');mapElement.appendChild(credit);
+    doc.querySelector('.kpmap-map-credit')?.remove();mapElement.classList.add('kpmap-credit-inside');
+    const measureCredit=()=>mapElement.style.setProperty('--kpmap-credit-width',Math.ceil(credit.getBoundingClientRect().width||155)+'px');
+    measureCredit();map.on('resize',measureCredit);
+    if(root.ResizeObserver){creditObserver=new root.ResizeObserver(measureCredit);creditObserver.observe(credit);}
+  }
   function record(key){
     const route=D[key];if(!route?.marks?.length)return null;
     if(!cache.has(key)){
@@ -87,16 +106,16 @@
   function announce(){if(active)status.textContent=active.route.name+' '+round(center).toFixed(1)+' KPを選択しました';}
   function rebuild(anchor){
     renderKey=[active.key,width,span,anchor].join(':');
-    const pixels=width/(span*2),left=anchor-span,group=make('g'),paths=['','','',''];
+    const pixels=view.pixels,left=anchor-span,group=make('g'),paths=['','','',''];
     numericLabels=[];
     const lo=Math.max(Math.ceil(active.min*10-1e-7),Math.floor((left-1)*10));
     const hi=Math.min(Math.floor(active.max*10+1e-7),Math.ceil((anchor+span+1)*10));
     for(let i=lo;i<=hi;i++){
       if(!active.ticks.has(i))continue;
-      const x=(i/10-left)*pixels,whole=i%10===0,half=i%5===0,kind=whole?3:half?2:i%2===0?1:0;
-      paths[kind]+='M'+x.toFixed(2)+' 46v'+[4,7,11,15][kind];
-      if(half){
-        const text=whole?String(i/10):(i/10).toFixed(1),node=make('text',{x,y:whole?73:89,'text-anchor':'middle',class:whole?'kr-number':'kr-half-number'},text);
+      const x=(anchor+span-i/10)*pixels,whole=i%10===0,half=i%5===0,kind=whole?3:half?2:i%2===0?1:0;
+      paths[kind]+='M'+x.toFixed(2)+' 32v'+[3,5,8,11][kind];
+      if(whole){
+        const text=String(i/10),node=make('text',{x,y:55,'text-anchor':'middle',class:'kr-number'},text);
         numericLabels.push({node,x,halfWidth:((text.match(/[0-9]/g)||[]).length*6.6+(text.includes('.')?3.3:0))/2,visible:null});
         group.appendChild(node);
       }
@@ -106,50 +125,54 @@
       active.facilityLayout=layoutFacilities(facilityRows(active),pixels);active.facilityLayoutScale=pixels;
     }
     for(const f of active.facilityLayout){
-      const x=(f.kp-left)*pixels;if(x<-120||x>width+120)continue;
+      const x=(anchor+span-f.kp)*pixels;if(x<-120||x>width+120)continue;
       // Stable rows are computed for the entire road, so labels do not jump
-      // between rows as a neighbour enters the visible window. Leaders keep
-      // each true KP anchor even when a crowded name needs a small offset.
-      const labelWidth=f.width,boxX=x+f.offset,y=f.lane?20:1;
-      group.appendChild(make('line',{x1:Math.max(boxX+3,Math.min(boxX+labelWidth-3,x)),x2:x,y1:y+17,y2:43,class:'kr-facility-stem'}));
+      // between rows as a neighbour enters the visible window.
+      const labelWidth=f.width,boxX=view.fitted?Math.max(3,Math.min(width-labelWidth-3,x+f.offset)):x+f.offset,y=f.lane?15:0;
       const label=make('g',{'aria-hidden':'true'});
       label.appendChild(make('title',{},f.name+' '+f.kp.toFixed(1)+' KP'));
-      label.appendChild(make('rect',{x:boxX,y,width:labelWidth,height:17,rx:4,class:'kr-facility-bg'}));
-      label.appendChild(make('text',{x:boxX+labelWidth/2,y:y+12,'text-anchor':'middle',class:'kr-facility-text'},f.name));
+      label.appendChild(make('rect',{x:boxX,y,width:labelWidth,height:14,rx:4,class:'kr-facility-bg'}));
+      label.appendChild(make('text',{x:boxX+labelWidth/2,y:y+10.7,'text-anchor':'middle',class:'kr-facility-text'},f.name));
       group.appendChild(label);
     }
     const fragment=doc.createDocumentFragment();
-    track=make('line',{y1:46,y2:46,class:'kr-track'});fragment.appendChild(track);
+    track=make('line',{y1:32,y2:32,class:'kr-track'});fragment.appendChild(track);
     fragment.appendChild(group);movingGroup=group;
-    referenceLine=make('line',{y1:34,y2:59,class:'kr-reference'});
-    referenceDot=make('circle',{cy:46,r:3.5,class:'kr-reference-dot'});
+    referenceLine=make('line',{y1:28,y2:42,class:'kr-reference'});
+    referenceDot=make('circle',{cy:32,r:3,class:'kr-reference-dot'});
     fragment.append(referenceLine,referenceDot);svg.replaceChildren(fragment);
   }
   function draw(){
     if(disposed)return;
-    width=plot.clientWidth||map.getSize().x;span=width<=700?5:10;
+    width=plot.clientWidth||map.getSize().x;span=width<=700?5:7;
+    const modeText=width<=700?(mode==='gps'?'現在地KP':'選択KP'):modeSelect.options[modeSelect.selectedIndex].textContent;
+    const modeDisplay=panel.querySelector('.kr-mode-display');
+    if(modeDisplay.textContent!==modeText)modeDisplay.textContent=modeText;
     const ref=basis(),data=ref&&record(ref.key),waiting=!data;
     panel.classList.toggle('is-unavailable',waiting);
     range.disabled=waiting;reset.disabled=waiting;
     panel.style.setProperty('--kr-road',(data||record(r.value))?.route.color||'#2385ff');
     roadName.textContent=(data||record(r.value))?.route.name||'';
     if(waiting){
-      active=null;output.textContent='—';lastValue='';svg.replaceChildren();renderKey='';
+      active=null;view=null;output.textContent='—';lastValue='';svg.replaceChildren();renderKey='';
       empty.textContent=mode==='gps'?(gpsFailed?'現在地のKPを取得できません':'現在地のKPを取得すると表示します'):'KPを選ぶと周辺の目盛りを表示します';
       return;
     }
     active=data;center=clamp(center);
-    const anchor=Math.floor(center),key=[active.key,width,span,anchor].join(':');
-    svg.setAttribute('viewBox','0 0 '+width+' 94');
+    view=viewFor(active,center,width);span=view.span;
+    panel.classList.toggle('is-fitted',view.fitted);
+    panel.style.setProperty('--kr-cursor-x',view.cursorX.toFixed(2)+'px');
+    const anchor=view.fitted?view.viewCenter:Math.floor(center),key=[active.key,width,span,anchor].join(':');
+    svg.setAttribute('viewBox','0 0 '+width+' 58');
     if(key!==renderKey)rebuild(anchor);
-    const pixels=width/(span*2),shift=(anchor-center)*pixels,left=center-span;
+    const pixels=view.pixels,shift=(view.viewCenter-anchor)*pixels;
     movingGroup.setAttribute('transform','translate('+shift.toFixed(3)+' 0)');
     for(const label of numericLabels){
       const x=label.x+shift,visible=x>label.halfWidth+3&&x<width-label.halfWidth-3;
       if(visible!==label.visible){label.node.style.visibility=visible?'visible':'hidden';label.visible=visible;}
     }
-    track.setAttribute('x1',Math.max(0,(active.min-left)*pixels));track.setAttribute('x2',Math.min(width,(active.max-left)*pixels));
-    const refX=(ref.kp-left)*pixels,refVisible=refX>=0&&refX<=width;
+    track.setAttribute('x1',Math.max(0,(view.high-active.max)*pixels));track.setAttribute('x2',Math.min(width,(view.high-active.min)*pixels));
+    const refX=(view.high-ref.kp)*pixels,refVisible=refX>=0&&refX<=width;
     referenceLine.setAttribute('x1',refX);referenceLine.setAttribute('x2',refX);referenceDot.setAttribute('cx',refX);
     referenceLine.style.visibility=referenceDot.style.visibility=refVisible?'visible':'hidden';
     panel.classList.toggle('is-gps',mode==='gps');
@@ -206,7 +229,7 @@
     if(range.disabled||event.button!==0)return;
     cancelMotion();clearTimeout(wheelTimer);stopEffects();
     range.focus({preventScroll:true});range.setPointerCapture?.(event.pointerId);
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY,start:center,width,left:plot.getBoundingClientRect().left,distance:0,vertical:false};
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,start:center,width,left:plot.getBoundingClientRect().left,pixels:view.pixels,high:view.high,fitted:view.fitted,distance:0,vertical:false};
     event.preventDefault();
   });
   range.addEventListener('pointermove',event=>{
@@ -215,21 +238,21 @@
     if(Math.abs(dy)>Math.abs(dx)+8&&Math.abs(dx)<8){drag.vertical=true;return;}
     if(drag.vertical)return;
     drag.distance=Math.max(drag.distance,Math.abs(dx));
-    if(drag.distance>3){panel.classList.add('is-dragging');center=clamp(drag.start-dx/drag.width*span*2);schedule();}
+    if(drag.distance>3){panel.classList.add('is-dragging');center=clamp(drag.fitted?drag.high-(event.clientX-drag.left)/drag.pixels:drag.start+dx/drag.pixels);schedule();}
   });
   range.addEventListener('pointerup',event=>{
     if(!drag||event.pointerId!==drag.id)return;
     const done=drag;drag=null;panel.classList.remove('is-dragging');
     if(range.hasPointerCapture?.(event.pointerId))range.releasePointerCapture(event.pointerId);
     if(done.vertical){center=done.start;draw();return;}
-    const target=done.distance<4?done.start+((event.clientX-done.left)/done.width-.5)*span*2:center;
+    const target=done.distance<4?done.high-(event.clientX-done.left)/done.pixels:center;
     moveTo(target,{select:true});event.preventDefault();
   });
   range.addEventListener('pointercancel',cancelDrag);
   range.addEventListener('lostpointercapture',cancelDrag);
   range.addEventListener('keydown',event=>{
     if(!active)return;
-    const step=event.shiftKey ? .5 : .1,delta={ArrowRight:step,ArrowUp:step,ArrowLeft:-step,ArrowDown:-step,PageUp:1,PageDown:-1};
+    const step=event.shiftKey ? .5 : .1,delta={ArrowRight:-step,ArrowUp:step,ArrowLeft:step,ArrowDown:-step,PageUp:1,PageDown:-1};
     if(event.key in delta){event.preventDefault();moveTo(center+delta[event.key],{select:true,smooth:false});}
     else if(event.key==='Home'){event.preventDefault();moveTo(active.min,{select:true});}
     else if(event.key==='End'){event.preventDefault();moveTo(active.max,{select:true});}
@@ -239,11 +262,12 @@
   range.addEventListener('wheel',event=>{
     if(!active||drag||Math.abs(event.deltaX)<Math.abs(event.deltaY)&&!event.shiftKey)return;
     const amount=event.deltaX||event.deltaY;if(!amount)return;
-    event.preventDefault();cancelMotion();center=clamp(center+amount/width*span*2);schedule();
+    event.preventDefault();cancelMotion();center=clamp(center-amount/view.pixels);schedule();
     clearTimeout(wheelTimer);wheelTimer=root.setTimeout(()=>moveTo(center,{select:true}),130);
   },{passive:false});
   modeSelect.addEventListener('change',()=>{
     mode=modeSelect.value;clearTimeout(wheelTimer);cancelMotion();
+    panel.querySelector('.kr-mode-display').textContent=mode==='gps'?'現在地KP':'選択KP';
     if(mode==='selected')selectedBase=readSelection();
     adoptBasis();
     if(mode==='gps'&&!freshGps())root.KPMAPLocation?.request(false);
@@ -286,10 +310,10 @@
     if(!inView&&motion){const target=animationTarget;cancelMotion();if(target){center=target.value;draw();if(target.select)commit();}}
   }):null;
   visibility?.observe(panel);
-  map.on('unload',()=>{disposed=true;cancelMotion();stopEffects();clearTimeout(gpsExpiry);clearTimeout(wheelTimer);if(frame)root.cancelAnimationFrame(frame);observer?.disconnect();visibility?.disconnect();});
+  map.on('unload',()=>{disposed=true;cancelMotion();stopEffects();clearTimeout(gpsExpiry);clearTimeout(wheelTimer);if(frame)root.cancelAnimationFrame(frame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();});
   selectedBase=readSelection();
   if(selectedBase){active=record(selectedBase.key);center=selectedBase.kp;}
-  api.getState=()=>({mode,roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,available:!!active,dragging:!!drag});
+  api.getState=()=>({mode,roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,fitted:!!view?.fitted,available:!!active,dragging:!!drag});
   root.KPMAPKpRuler=api;
   draw();
 })(typeof window!=='undefined'?window:globalThis);
