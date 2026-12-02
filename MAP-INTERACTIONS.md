@@ -29,6 +29,10 @@ IC/SIC/JCT/PA/SA names share the next-facility projection cache
 and stable rows, without stems; their labels use blue/teal/purple/green/amber
 accents. Combined PA/SIC and SA/SIC labels keep their service-area colour.
 TN/bridge and traffic events are omitted.
+The upper next-IC/PA panel is temporarily hidden by the build-time
+`showNextFacilitiesPanel = false` switch in `traffic_patch.mjs`. Its code and
+shared facility projection cache remain available; set the switch to true and
+rebuild to restore its previous display.
 Map attribution sits inside the lower right of the map beside the scale, so
 it remains visible in fullscreen without a separate row above the slider.
 
