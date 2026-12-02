@@ -1,5 +1,38 @@
 # Map controls and traffic display
 
+## PIN regulation aid
+
+The PIN action is immediately after Google Map, including fullscreen. It opens
+a nonmodal draggable window in the upper right of the map on desktop, or a
+centered modal on viewports up to 700 px. Native dialogs are preferred; the
+fallback locks background siblings with inert and restores their prior state,
+focus and page scrolling on close or resize. Escape closes PIN first.
+
+Each road has a separate in-memory plan. Reload starts with blank KP inputs;
+taper distance alone defaults to 300 m, with 200 m and custom choices.
+Taper end is read-only. Direction comes from taper start to end, falling back
+to stand start to taper start while the end is blank. Increasing KP is 下り on
+the four supported roads, as in the existing current-location rules. Unknown
+direction remains 未判定. Taper end adds/subtracts meters/1000; regulation
+distance is the absolute difference between end and taper start.
+
+Five full-name labels and numbered pins share the three section colors with
+the ruler. Fractional KP uses adjacent recorded 0.1-KP anchors; gaps and values
+outside the route are rejected. Points snap to the existing road geometry
+within 150 m, and section paths reuse the existing road interval helper.
+Invalid ordering or an overlong taper suppresses section lines. Individual
+recorded points can still be inspected. The 18 px colored strokes with white
+edges overlay the normal road line while traffic icons remain in their panes.
+
+Closing PIN preserves its map/ruler display. Point labels navigate to the
+exact calculated point and highlight the corresponding field without changing
+the normal map KP selection. If there is no normal selection, the ruler can
+use the first plan point as its reference; regular slider gestures still
+commit through the existing recorded-KP picker. Plan labels use extra rows
+above the existing facility/number bands and do not abbreviate the five names.
+Map labels reuse their DOM and update on animation frames only after changes.
+There are no polling timers or additional network requests for PIN.
+
 ## KP slider
 
 The slider sits directly below the map and above traffic information,

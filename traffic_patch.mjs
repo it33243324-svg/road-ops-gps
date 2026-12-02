@@ -269,6 +269,8 @@ fs.writeFileSync(file,html);
 // and the compact KP ruler. Versioning below also covers these new assets.
 fs.copyFileSync('kp-ruler.js','dist/kp-ruler.js');
 fs.copyFileSync('kp-ruler.css','dist/kp-ruler.css');
+for(const asset of ['pin-plan-core.js','pin-plan.js','pin-plan.css'])fs.copyFileSync(asset,'dist/'+asset);
 html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href="/kp-ruler.css"></head>');
-html=html.replace('</body>','<script src="/kp-ruler.js"></script></body>');
+html=html.replace('</head>','<link rel="stylesheet" href="/pin-plan.css"></head>');
+html=html.replace('</body>','<script src="/pin-plan-core.js"></script><script src="/kp-ruler.js"></script><script src="/pin-plan.js"></script></body>');
 fs.writeFileSync(file,html);

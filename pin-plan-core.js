@@ -1,0 +1,45 @@
+(function(root){
+  'use strict';
+  const names={phone:'非常電話',stand:'立標開始',start:'テーパー開始',finish:'テーパー終了',end:'エンド'};
+  const keys=Object.keys(names),round=n=>Math.round(n*1000)/1000;
+  const number=value=>value===null||value===undefined||String(value).trim()===''?null:Number.isFinite(Number(value))?round(Number(value)):null;
+  const format=n=>Number.isFinite(n)?String(round(n)):'';
+  function calculate(input,roadKey){
+    const values={};for(const key of ['phone','stand','start','end','distance'])values[key]=number(input[key]);
+    let direction=0;
+    for(const[a,b]of [['start','end'],['stand','start']]){
+      if(Number.isFinite(values[a])&&Number.isFinite(values[b])&&values[a]!==values[b]){direction=Math.sign(values[b]-values[a]);break;}
+    }
+    // All four supported routes use increasing KP for 下り, as in location-client.js.
+    const supported=['sanyo','chugoku','hiroshima','hiroshima_iwakuni'].includes(roadKey);
+    const finish=direction&&Number.isFinite(values.start)&&values.distance>=1?round(values.start+direction*values.distance/1000):null;
+    const total=Number.isFinite(values.start)&&Number.isFinite(values.end)?round(Math.abs(values.end-values.start)):null;
+    let error='';
+    if(!Number.isFinite(values.distance)||values.distance<1)error='テーパー距離を1m以上で入力してください';
+    else if(Number.isFinite(total)&&total===0)error='テーパー開始とエンドを別のKPにしてください';
+    else if(Number.isFinite(finish)&&Number.isFinite(values.end)&&(values.end-finish)*direction<-.000001)error='テーパー終了がエンドを越えています';
+    else if(direction&&Number.isFinite(values.stand)&&Number.isFinite(values.start)&&(values.start-values.stand)*direction<-.000001)error='立標開始とテーパー開始の順序を確認してください';
+    return {...values,finish,total,direction,error,directionText:supported&&direction?(direction===1?'下り':'上り'):'上下線未判定'};
+  }
+  function coordinate(route,kp){
+    const marks=route?.marks;if(!marks?.length||!Number.isFinite(kp)||kp<marks[0][0]||kp>marks[marks.length-1][0])return null;
+    let lo=0,hi=marks.length;while(lo<hi){const mid=(lo+hi)>>1;if(marks[mid][0]<kp)lo=mid+1;else hi=mid;}
+    const b=marks[Math.min(lo,marks.length-1)];if(Math.abs(b[0]-kp)<1e-8)return b.slice(1,3);
+    const a=marks[lo-1];if(!a||b[0]-a[0]>.150001)return null;
+    const t=(kp-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  }
+  function sections(plan){return[{type:'stand',name:'立標区間',from:plan.stand,to:plan.start},{type:'taper',name:'テーパー',from:plan.start,to:plan.finish},{type:'parallel',name:'平行部',from:plan.finish,to:plan.end}].filter(s=>Number.isFinite(s.from)&&Number.isFinite(s.to)&&s.from!==s.to);}
+  function packLabels(points,width){
+    const labelWidth=Math.min(128,width-16),lanes=width<440?3:width<720?2:1,gap=7;
+    const result=points.slice().sort((a,b)=>a.x-b.x).map((p,i)=>({...p,lane:i%lanes,width:labelWidth}));
+    for(let lane=0;lane<lanes;lane++){
+      const list=result.filter(p=>p.lane===lane);let edge=6;
+      for(const p of list){p.left=Math.max(edge,Math.min(width-labelWidth-6,p.x-labelWidth/2));edge=p.left+labelWidth+gap;}
+      edge=width-6;for(let i=list.length-1;i>=0;i--){const p=list[i];p.left=Math.min(p.left,edge-labelWidth);edge=p.left-gap;}
+    }
+    return {labels:result,space:result.length?lanes*53+8:0};
+  }
+  const api={names,keys,number,format,round,calculate,coordinate,sections,packLabels};
+  root.KPMAPPinPlanCore=api;
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(typeof window!=='undefined'?window:globalThis);
