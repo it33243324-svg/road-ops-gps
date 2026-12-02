@@ -8,7 +8,10 @@ centered modal on viewports up to 700 px. Native dialogs are preferred; the
 fallback locks background siblings with inert and restores their prior state,
 focus and page scrolling on close or resize. Escape closes PIN first.
 
-Each road has a separate in-memory plan. Reload starts with blank KP inputs;
+The PIN window has its own road selector, synchronized both ways with the
+main map road selector. The automatic up/down result stays beside it, with
+regulation distance on the following row. Each road has a separate in-memory
+plan that is restored when returning to that road. Reload starts with blank KP inputs;
 taper distance alone defaults to 300 m, with 200 m and custom choices.
 Taper end is read-only. Direction comes from taper start to end, falling back
 to stand start to taper start while the end is blank. Increasing KP is 下り on

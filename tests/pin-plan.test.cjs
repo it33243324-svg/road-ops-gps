@@ -27,6 +27,9 @@ for(const width of [320,390,440,700,736,1280]){
   running=app;
   Object.defineProperty(w,'innerWidth',{configurable:true,get:()=>app.width});
   const api=w.KPMAPPinPlan,dialog=doc.getElementById('kpmapPinWindow'),ruler=doc.getElementById('kpmapKpRuler');
+  const pinRoad=dialog.querySelector('.kp-pin-road-select');
+  assert.deepEqual(Array.from(pinRoad.options,o=>o.value),['sanyo','chugoku','hiroshima','hiroshima_iwakuni']);
+  assert.equal(pinRoad.value,'sanyo');
   const $=s=>dialog.querySelector(s),input=(key,value)=>{const el=$('[data-pin-value="'+key+'"]');el.value=String(value);el.dispatchEvent(new w.Event('input',{bubbles:true}));};
   const fill=values=>Object.entries(values).forEach(([key,value])=>input(key,value));
   assert(api);assert.deepEqual(app.errors,[]);assert(!dialog.open);assert.equal(doc.querySelector('#gmap').nextElementSibling.className,'kp-pin-launch');assert.equal(doc.querySelectorAll('.kp-pin-launch').length,2);
@@ -35,7 +38,7 @@ for(const width of [320,390,440,700,736,1280]){
   if(width<=700){assert(doc.querySelector('.kpmap-toolbar').closest('[inert]'));assert(doc.body.classList.contains('kp-pin-modal-open'));assert.equal(dialog.parentElement,doc.body,'Unsupported native dialogs still escape the clipped map');}
   else{assert(!doc.querySelector('[inert]'));assert.equal(dialog.parentElement,map.getContainer());map.panBy([12,0],{animate:false});assert(dialog.open,'Desktop browsing keeps PIN open');}
   fill(down);await wait(80);
-  assert.equal(api.getState().finish,295.1);assert.equal($('.kp-pin-road-direction').textContent,'山陽道　下り');assert.equal($('.kp-pin-total').textContent,'1km');assert($('[data-pin-value="finish"]').readOnly);
+  assert.equal(api.getState().finish,295.1);assert.equal($('.kp-pin-road-direction').textContent,'下り');assert.equal($('.kp-pin-total').textContent,'1km');assert($('[data-pin-value="finish"]').readOnly);
   assert.equal(doc.querySelectorAll('.kp-pin-map-anchor').length,5);assert.equal(doc.querySelectorAll('.kp-pin-map-label').length,5);assert.equal(ruler.querySelectorAll('.kr-pin-label').length,5);
   for(const label of Object.values(core.names)){assert([...doc.querySelectorAll('.kp-pin-map-label>span')].some(e=>e.textContent===label));assert([...ruler.querySelectorAll('.kr-pin-label>span')].some(e=>e.textContent===label));}
   assert.equal(ruler.querySelectorAll('.kr-pin-sections line').length,3);assert.equal(doc.querySelectorAll('.kp-pin-section').length,3);
@@ -49,12 +52,13 @@ for(const width of [320,390,440,700,736,1280]){
   input('start','');assert.equal($('[data-pin-value="finish"]').value,'');assert.equal($('.kp-pin-total').textContent,'—km');input('start',295.2);
   $('.kp-pin-done').click();await wait(50);assert(!dialog.open);assert(!doc.querySelector('[inert]'));assert(!doc.body.classList.contains('kp-pin-modal-open'));assert.equal(doc.querySelectorAll('.kp-pin-map-label').length,5,'Closing preserves pins');assert.equal(ruler.querySelectorAll('.kr-pin-label').length,5,'Closing preserves ruler display');
   const before=map.getCenter();ruler.querySelector('[data-pin-point="end"]').click();await wait(40);assert.equal(api.getState().active,'end');assert(map.latLngToContainerPoint(api.getState().points.find(p=>p.key==='end').point).distanceTo(map.getSize().divideBy(2))<1.5);assert.equal(w.eval('pickedKp'),null);
-  const select=doc.getElementById('r');select.value='hiroshima_iwakuni';select.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(40);assert.equal(api.getState().roadKey,'hiroshima_iwakuni');assert.equal(api.getState().points.length,0);assert.equal(api.getState().distance,300);
+  api.open();
+  const select=doc.getElementById('r');pinRoad.value='hiroshima_iwakuni';pinRoad.dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(select.value,'hiroshima_iwakuni','PIN road selection synchronizes the map road');assert(dialog.open,'Changing the road inside PIN keeps its window open');await wait(40);assert.equal(api.getState().roadKey,'hiroshima_iwakuni');assert.equal(api.getState().points.length,0);assert.equal(api.getState().distance,300);
   api.open();fill({phone:.1,stand:.2,start:.4,end:1.2});await wait(40);assert.equal(api.getState().finish,.7);assert.equal(api.getState().total,.8);assert.equal(ruler.querySelectorAll('.kr-pin-label').length,5);assert(w.KPMAPKpRuler.getState().fitted);
   const range=ruler.querySelector('.kr-range');api.close();range.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true,cancelable:true}));await wait(50);assert(w.eval('pickedKp'),'The original slider still commits a normal recorded KP');
-  select.value='sanyo';select.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(40);assert.equal(api.getState().start,295.2);assert.equal(api.getState().distance,250,'Returning to a road restores its own in-memory plan');
+  select.value='sanyo';select.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(40);assert.equal(pinRoad.value,'sanyo','The map road selector also synchronizes the PIN window');assert.equal(api.getState().start,295.2);assert.equal(api.getState().distance,250,'Returning to a road restores its own in-memory plan');
   api.open();app.width=width===390?1280:390;w.dispatchEvent(new w.Event('resize'));assert.equal(api.getState().modal,app.width<=700);assert.equal(doc.body.classList.contains('kp-pin-modal-open'),app.width<=700);
-  if(app.width<=700){const controls=[...dialog.querySelectorAll('button,input')].filter(e=>!e.closest('[hidden]'));controls.at(-1).focus();controls.at(-1).dispatchEvent(new w.KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));assert.equal(doc.activeElement,controls[0]);}
+  if(app.width<=700){const controls=[...dialog.querySelectorAll('button,input,select')].filter(e=>!e.closest('[hidden]'));controls.at(-1).focus();controls.at(-1).dispatchEvent(new w.KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));assert.equal(doc.activeElement,controls[0]);}
   dialog.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));assert(!dialog.open);assert(!doc.querySelector('[inert]'));
   api.open();map.remove();await wait(20);assert(!doc.getElementById('kpmapPinWindow'));assert(!doc.querySelector('.kp-pin-backdrop'));assert(!doc.body.classList.contains('kp-pin-modal-open'));
   assert.deepEqual(app.errors,[]);app.close();console.log('PASS PIN',width,': actual map/ruler, both directions, custom taper, full labels, correct geometry, modal restoration, per-road plans, selection independence and teardown');

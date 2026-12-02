@@ -15,7 +15,9 @@ body.kp-pin-modal-open{overflow:hidden}
 .kp-pin-title b{font-size:11px;letter-spacing:.1em;color:#fff;background:#254359;border-radius:4px;padding:3px 5px}
 .kp-pin-close{border:0!important;background:transparent!important;padding:0!important;width:34px;min-height:34px;font-size:23px!important;color:var(--pin-muted)!important;line-height:1!important}
 .kp-pin-summary{padding:9px 13px;background:var(--pin-soft);border-bottom:1px solid var(--pin-edge)}
-.kp-pin-road-direction{display:block;font-size:18px;font-weight:850;letter-spacing:.03em}
+.kp-pin-road-line{display:flex;align-items:center;gap:8px;min-width:0}
+.kp-pin-road-select{flex:1;min-width:0;max-width:100%;min-height:38px;margin:0;padding:6px 24px 6px 8px;border:1px solid #9bbcd8;border-radius:7px;background:var(--pin-paper);font:800 16px/1.4 system-ui,sans-serif}
+.kp-pin-road-direction{flex-shrink:0;display:block;font-size:15px;font-weight:850;letter-spacing:.02em;white-space:nowrap}
 .kp-pin-total-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:5px;font-size:12px;color:var(--pin-muted)}
 .kp-pin-total{font-size:25px;font-weight:850;color:var(--pin-ink);font-variant-numeric:tabular-nums}
 .kp-pin-total small{margin-left:4px;font-size:12px;font-weight:600;color:var(--pin-muted)}
@@ -63,5 +65,5 @@ body.kp-pin-modal-open{overflow:hidden}
 .kpmap-kp-ruler.has-pin-plan .kr-selection{top:calc(79px + var(--kr-pin-space));z-index:2}
 .kpmap-kp-ruler.has-pin-plan .kr-flare{top:calc(93px + var(--kr-pin-space));z-index:2}
 @media(max-width:700px){.kp-pin-map-label{width:122px;font-size:13px!important}.kp-pin-launch{min-height:40px;padding:7px 10px!important}}
-@media(pointer:coarse){.kp-pin-presets button,.kp-pin-close,.kp-pin-done,.kp-pin-launch{min-height:44px}}
+@media(pointer:coarse){.kp-pin-presets button,.kp-pin-close,.kp-pin-done,.kp-pin-launch,.kp-pin-road-select{min-height:44px}}
 @media(prefers-reduced-motion:no-preference){.kp-pin-window[open]{animation:kp-pin-open .18s ease-out}@keyframes kp-pin-open{from{opacity:.4;translate:0 5px}to{opacity:1;translate:0 0}}}
