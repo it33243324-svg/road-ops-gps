@@ -21,9 +21,12 @@ Browser storage and location permission are separate because the two sites have 
 5. Check the READY preview for that exact commit, its test-domain alias, the UI, map/KP/slider, and `/api/traffic`. Recheck that production still serves its previous commit.
 
 `environment_patch.mjs` runs at the end of the build. `VERCEL_ENV=preview`
-adds a large fixed, translucent test badge (also inside native fullscreen),
+adds a large fixed amber/orange test badge (also inside native fullscreen),
 the tab/installed-app name, and search-engine exclusion. The badge ignores
-pointer events so map gestures and controls continue to receive input.
+pointer events so map gestures and controls continue to receive input. Its
+44 px desktop / 32 px phone text (28 px on narrow phones) stays readable while
+a slow halo and passing sheen identify the test site. Reduced-motion mode
+disables those effects; the badge does not move or blink.
 Production and ordinary local builds pass through unchanged. `KPMAP_ENV=test`
 enables the same test identity for local checks. Vercel also has this non-secret
 variable scoped only to Preview / `staging`; Production has no such override.

@@ -45,7 +45,7 @@ for (const [name, env, expected] of [
       assert.equal(badge.textContent, 'テスト環境');
       assert.equal(style.position, 'fixed', 'Badge remains in the viewport while scrolling');
       assert.equal(style.pointerEvents, 'none', 'Gestures pass through the badge');
-      assert.equal(style.fontSize, '24px');
+      assert.equal(style.fontSize, '44px');
       const map = doc.createElement('div');
       doc.body.appendChild(map);
       let fullscreen = null;
