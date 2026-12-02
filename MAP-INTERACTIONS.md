@@ -74,6 +74,20 @@ whole-layer redraw or loading overlay is added. Leaflet 1.9.4 grid internals are
 used only to remove those failed coordinates and refill the grid. Layer removal
 and map teardown clear recovery listeners and timers.
 
+Both Google Map buttons use one shared URL handler and the selected KP's exact
+coordinates. On Android, iPhone and iPad (including desktop-style iPad browsers),
+the universal HTTPS Maps URL navigates directly from the existing context rather
+than opening a new blank window before app handoff. If the OS uses the web
+fallback, it opens in the same tab and browser Back returns to KPMAP. Desktop
+continues to open a single separate tab with noopener. No delayed second open,
+app-detection timer or return-value fallback creates additional tabs.
+Reference: https://developers.google.com/maps/documentation/urls/get-started
+
+The map has a permanent 1 px blue-grey border (#a8bdcc), including fullscreen.
+The browser focus outline is suppressed on the map container only; keyboard
+panning and focus styles on its controls remain available. Border-box sizing
+keeps the border within the existing map width and fullscreen viewport.
+
 ## Controls (below zoom and the existing red location button)
 
 1. Fullscreen: native Fullscreen API where available, CSS viewport fallback otherwise.
