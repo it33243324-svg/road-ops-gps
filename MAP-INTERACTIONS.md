@@ -87,7 +87,7 @@ continues to open a single separate tab with noopener. No delayed second open,
 app-detection timer or return-value fallback creates additional tabs.
 Reference: https://developers.google.com/maps/documentation/urls/get-started
 
-The map has a permanent 1 px blue-grey border (#9ab1c1), including fullscreen.
+The map has a permanent 2 px blue-grey border (#9ab1c1), including fullscreen.
 The browser focus outline is suppressed on the map container only; keyboard
 panning and focus styles on its controls remain available. Border-box sizing
 keeps the border within the existing map width and fullscreen viewport.
