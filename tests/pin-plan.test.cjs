@@ -63,12 +63,13 @@ for(const width of [320,390,440,700,736,1280]){
   const automatic=$('[data-pin-value="finish"]');automatic.focus();enter(automatic);assert.equal(doc.activeElement,automatic);
   $('[data-distance="custom"]').click();const customDistance=$('[data-pin-value="distance"]');customDistance.focus();enter(customDistance);assert.equal(doc.activeElement,customDistance,'Enter does not navigate from taper-distance input');$('[data-distance="300"]').click();
   const view=$('.kp-pin-view');assert(!view.disabled);assert.equal(view.parentElement.lastElementChild,view);
-  const fit=map.fitBounds;let fitCalls=0,fitOptions;
-  map.fitBounds=function(bounds,options){fitCalls++;fitOptions=options;return fit.call(this,bounds,options);};
+  const fit=map.fitBounds;let fitCalls=0,fitOptions,expectedOverview;
+  map.fitBounds=function(bounds,options){fitCalls++;fitOptions=options;const padding=w.L.point(options.paddingTopLeft).add(w.L.point(options.paddingBottomRight));expectedOverview=Math.max(this.getMinZoom(),Math.min(17,this.getBoundsZoom(bounds,false,padding))-1);return fit.call(this,bounds,options);};
   view.click();await wait(50);map.fitBounds=fit;
-  assert.equal(fitCalls,1,'View fits once without an extra mobile close fit');assert.equal(fitOptions.maxZoom,17);assert.equal(fitOptions.animate,false);
+  assert.equal(fitCalls,1,'View fits once without an extra mobile close fit');assert(Math.abs(fitOptions.maxZoom-expectedOverview)<1e-7);assert(Math.abs(map.getZoom()-expectedOverview)<1e-7,'View leaves one full zoom level beyond the previous padded fit');assert.equal(fitOptions.animate,false);
   assert.equal(api.getState().open,width>700,'Desktop keeps its window; mobile closes the modal');
   map.eachLayer(line=>{if(line.options.pinPhase)assert(map.getBounds().contains(line.getBounds()),'The full regulation geometry fits inside the map');});
+  const overviewZoom=map.getZoom();api.open();view.click();await wait(40);assert.equal(map.getZoom(),overviewZoom,'Repeated viewing keeps the same overview rather than zooming out again');
   assert.equal(api.getState().start,294.8);assert.equal(w.eval('pickedKp'),null);api.open();
   const paths=Array.from(doc.querySelectorAll('.kp-pin-section'));const marker=doc.querySelector('.kp-pin-map-label[data-pin-point="start"]');
   map.panBy([10,5],{animate:false});await wait(40);assert.equal(doc.querySelector('.kp-pin-map-label[data-pin-point="start"]'),marker);assert.deepEqual(Array.from(doc.querySelectorAll('.kp-pin-section')),paths,'Pan reuses section paths and point DOM');

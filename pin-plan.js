@@ -242,7 +242,12 @@
       }else right=352;
       left=Math.min(left,Math.max(60,size.x-140));right=Math.min(right,Math.max(55,size.x-left-80));
     }
-    map.fitBounds(bounds,{paddingTopLeft:[left,45],paddingBottomRight:[right,65],maxZoom:17,animate:false});
+    const paddingTopLeft=L.point(left,45),paddingBottomRight=L.point(right,65);
+    const fittedZoom=Math.min(17,map.getBoundsZoom(bounds,false,paddingTopLeft.add(paddingBottomRight)));
+    // Leave one additional full zoom level around the fitted section. Compute
+    // the target before moving so this needs only one destination tile load.
+    const overviewZoom=Math.max(map.getMinZoom(),fittedZoom-1);
+    map.fitBounds(bounds,{paddingTopLeft,paddingBottomRight,maxZoom:overviewZoom,animate:false});
     container.scrollIntoView?.({block:'start',behavior:'auto'});schedule();
   }
   function marker(point,index){

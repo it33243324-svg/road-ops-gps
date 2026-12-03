@@ -12,9 +12,12 @@ the read-only taper end and all taper-distance controls. From end it focuses
 the enabled View regulation section button, without activating it. IME
 composition and held-key repeats do not advance fields.
 The bottom View regulation section action fits the actual three section paths
-to the map (up to zoom 17), reserving space for the desktop input window. It
+to the map with one additional full zoom level of breathing room beyond the
+previous padded fit (whose cap is zoom 17), reserving space for the desktop input window. It
 keeps that desktop window open and closes the mobile modal before showing the
-map. The × action closes the window; the former lower Close button is removed.
+map. The final zoom is computed before navigation, with one fit and no intermediate
+tile requests; repeated clicks keep the same overview and respect minimum zoom.
+The × action closes the window; the former lower Close button is removed.
 
 The PIN window has its own road selector, synchronized both ways with the
 main map road selector. The automatic up/down result stays beside it, with
