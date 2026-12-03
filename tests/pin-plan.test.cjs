@@ -34,6 +34,7 @@ for(const width of [320,390,440,700,736,1280]){
   const fill=values=>Object.entries(values).forEach(([key,value])=>input(key,value));
   assert(api);assert.deepEqual(app.errors,[]);assert(!dialog.open);assert.equal(doc.querySelector('#gmap').nextElementSibling.className,'kp-pin-launch');assert.equal(doc.querySelectorAll('.kp-pin-launch').length,2);
   assert.equal(api.getState().distance,300);assert.equal(api.getState().points.length,0);assert.equal($('[data-pin-value="start"]').value,'');
+  assert($('.kp-pin-view').disabled,'Viewing requires a valid regulation range');
   doc.querySelector('#gmap').nextElementSibling.click();assert(dialog.open);assert.equal(api.getState().modal,width<=700);assert.equal(dialog.getAttribute('aria-modal'),String(width<=700));
   if(width<=700){assert(doc.querySelector('.kpmap-toolbar').closest('[inert]'));assert(doc.body.classList.contains('kp-pin-modal-open'));assert.equal(dialog.parentElement,doc.body,'Unsupported native dialogs still escape the clipped map');}
   else{assert(!doc.querySelector('[inert]'));assert.equal(dialog.parentElement,map.getContainer());map.panBy([12,0],{animate:false});assert(dialog.open,'Desktop browsing keeps PIN open');}
@@ -44,6 +45,24 @@ for(const width of [320,390,440,700,736,1280]){
   assert.equal(ruler.querySelectorAll('.kr-pin-sections line').length,3);assert.equal(doc.querySelectorAll('.kp-pin-section').length,3);
   assert(ruler.classList.contains('has-pin-plan'));assert(w.KPMAPKpRuler.getState().available,'PIN can supply a ruler reference before the first normal KP selection');
   assert.equal(w.eval('pickedKp'),null,'PIN input does not overwrite the ordinary KP selection');
+  const enter=element=>element.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+  const order=['phone','stand','start','end'];
+  for(let i=0;i<order.length-1;i++){
+    const current=$('[data-pin-value="'+order[i]+'"]');current.focus();enter(current);
+    assert.equal(doc.activeElement,$('[data-pin-value="'+order[i+1]+'"]'),'Enter skips automatic and distance controls');
+  }
+  enter(doc.activeElement);assert.equal(doc.activeElement,$('.kp-pin-view'),'The last field focuses View without activating it');assert(dialog.open);
+  const composing=$('[data-pin-value="phone"]');composing.focus();composing.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true,cancelable:true}));assert.equal(doc.activeElement,composing);
+  const automatic=$('[data-pin-value="finish"]');automatic.focus();enter(automatic);assert.equal(doc.activeElement,automatic);
+  $('[data-distance="custom"]').click();const customDistance=$('[data-pin-value="distance"]');customDistance.focus();enter(customDistance);assert.equal(doc.activeElement,customDistance,'Enter does not navigate from taper-distance input');$('[data-distance="300"]').click();
+  const view=$('.kp-pin-view');assert(!view.disabled);assert.equal(view.parentElement.lastElementChild,view);
+  const fit=map.fitBounds;let fitCalls=0,fitOptions;
+  map.fitBounds=function(bounds,options){fitCalls++;fitOptions=options;return fit.call(this,bounds,options);};
+  view.click();await wait(50);map.fitBounds=fit;
+  assert.equal(fitCalls,1,'View fits once without an extra mobile close fit');assert.equal(fitOptions.maxZoom,17);assert.equal(fitOptions.animate,false);
+  assert.equal(api.getState().open,width>700,'Desktop keeps its window; mobile closes the modal');
+  map.eachLayer(line=>{if(line.options.pinPhase)assert(map.getBounds().contains(line.getBounds()),'The full regulation geometry fits inside the map');});
+  assert.equal(api.getState().start,294.8);assert.equal(w.eval('pickedKp'),null);api.open();
   const paths=Array.from(doc.querySelectorAll('.kp-pin-section'));const marker=doc.querySelector('.kp-pin-map-label[data-pin-point="start"]');
   map.panBy([10,5],{animate:false});await wait(40);assert.equal(doc.querySelector('.kp-pin-map-label[data-pin-point="start"]'),marker);assert.deepEqual(Array.from(doc.querySelectorAll('.kp-pin-section')),paths,'Pan reuses section paths and point DOM');
   $('[data-distance="200"]').click();assert.equal(api.getState().finish,295);$('[data-distance="custom"]').click();input('distance',250);assert.equal(api.getState().finish,295.05);
@@ -62,7 +81,7 @@ for(const width of [320,390,440,700,736,1280]){
   input('phone',0);input('stand','');const editedValues=values();
   select.value='sanyo';select.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(40);assert.equal(pinRoad.value,'sanyo','The map road selector also synchronizes the PIN window');assert.deepEqual(values(),editedValues,'Changing the main map road also preserves edited inputs instead of restoring an old road snapshot');assert.equal(api.getState().phone,0);assert.equal(api.getState().stand,null);assert.equal(api.getState().start,.4);assert.equal(api.getState().distance,300);
   api.open();app.width=width===390?1280:390;w.dispatchEvent(new w.Event('resize'));assert.equal(api.getState().modal,app.width<=700);assert.equal(doc.body.classList.contains('kp-pin-modal-open'),app.width<=700);
-  if(app.width<=700){const controls=[...dialog.querySelectorAll('button,input,select')].filter(e=>!e.closest('[hidden]'));controls.at(-1).focus();controls.at(-1).dispatchEvent(new w.KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));assert.equal(doc.activeElement,controls[0]);}
+  if(app.width<=700){const controls=[...dialog.querySelectorAll('button,input,select')].filter(e=>!e.disabled&&!e.closest('[hidden]'));controls.at(-1).focus();controls.at(-1).dispatchEvent(new w.KeyboardEvent('keydown',{key:'Tab',bubbles:true,cancelable:true}));assert.equal(doc.activeElement,controls[0]);}
   dialog.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));assert(!dialog.open);assert(!doc.querySelector('[inert]'));
   api.open();map.remove();await wait(20);assert(!doc.getElementById('kpmapPinWindow'));assert(!doc.querySelector('.kp-pin-backdrop'));assert(!doc.body.classList.contains('kp-pin-modal-open'));
   assert.deepEqual(app.errors,[]);app.close();console.log('PASS PIN',width,': actual map/ruler, both directions, custom taper, full labels, correct geometry, modal restoration, shared inputs across roads, selection independence and teardown');

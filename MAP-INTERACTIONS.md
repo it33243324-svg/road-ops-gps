@@ -7,6 +7,14 @@ a nonmodal draggable window in the upper right of the map on desktop, or a
 centered modal on viewports up to 700 px. Native dialogs are preferred; the
 fallback locks background siblings with inert and restores their prior state,
 focus and page scrolling on close or resize. Escape closes PIN first.
+Enter moves through emergency phone → stand start → taper start → end, skipping
+the read-only taper end and all taper-distance controls. From end it focuses
+the enabled View regulation section button, without activating it. IME
+composition and held-key repeats do not advance fields.
+The bottom View regulation section action fits the actual three section paths
+to the map (up to zoom 17), reserving space for the desktop input window. It
+keeps that desktop window open and closes the mobile modal before showing the
+map. The existing Close and × actions retain their shared close behavior.
 
 The PIN window has its own road selector, synchronized both ways with the
 main map road selector. The automatic up/down result stays beside it, with

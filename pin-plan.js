@@ -12,7 +12,7 @@
   const svg=(tag,attrs={})=>{const e=document.createElementNS(svgNS,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);return e;};
   const dialog=document.createElement('dialog');dialog.id='kpmapPinWindow';dialog.className='kp-pin-window';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-labelledby','kpmapPinTitle');dialog.setAttribute('aria-modal','false');dialog.dataset.modal='false';
   const field=(key,readonly=false)=>'<label class="kp-pin-field '+(key==='end'?'kp-pin-end':'')+'" data-field="'+key+'"><span class="kp-pin-caption">'+core.names[key]+(readonly?'<small>自動</small>':'')+'</span><span class="kp-pin-input"><input type="number" step="0.001" inputmode="decimal" data-pin-value="'+key+'" aria-label="'+core.names[key]+'" aria-describedby="kpmapPinError" '+(readonly?'readonly':'')+'><span>KP</span></span></label>';
-  dialog.innerHTML='<div class="kp-pin-head"><span id="kpmapPinTitle" class="kp-pin-title"><b>PIN</b>規制補助</span><button type="button" class="kp-pin-close" aria-label="PIN操作画面を閉じる">×</button></div><div class="kp-pin-summary"><div class="kp-pin-road-line"><select class="kp-pin-road-select" aria-label="PINの道路"></select><output class="kp-pin-road-direction" aria-label="PINの上下線" aria-live="polite"></output></div><div class="kp-pin-total-row"><span>規制距離</span><output class="kp-pin-total" aria-label="規制距離">—<small>km</small></output></div></div><div class="kp-pin-form">'+field('phone')+field('stand')+field('start')+field('finish',true)+'<div class="kp-pin-distance"><span class="kp-pin-caption">テーパー距離</span><div class="kp-pin-presets" role="group" aria-label="テーパー距離"><button type="button" data-distance="300" aria-pressed="true">300 m</button><button type="button" data-distance="200" aria-pressed="false">200 m</button><button type="button" data-distance="custom" aria-pressed="false">自由入力</button></div><label class="kp-pin-custom" hidden><span class="kp-pin-input"><input type="number" min="1" step="1" inputmode="numeric" data-pin-value="distance" aria-label="自由入力のテーパー距離" aria-describedby="kpmapPinError"><span>m</span></span></label></div>'+field('end')+'</div><p class="kp-pin-error" id="kpmapPinError" role="alert"></p><div class="kp-pin-key"><span style="--pin-color:'+colors.stand+'"><i></i>立標区間</span><span style="--pin-color:'+colors.taper+'"><i></i>テーパー</span><span style="--pin-color:'+colors.parallel+'"><i></i>平行部</span></div><div class="kp-pin-foot"><button type="button" class="kp-pin-done">閉じて地図を見る</button></div>';
+  dialog.innerHTML='<div class="kp-pin-head"><span id="kpmapPinTitle" class="kp-pin-title"><b>PIN</b>規制補助</span><button type="button" class="kp-pin-close" aria-label="PIN操作画面を閉じる">×</button></div><div class="kp-pin-summary"><div class="kp-pin-road-line"><select class="kp-pin-road-select" aria-label="PINの道路"></select><output class="kp-pin-road-direction" aria-label="PINの上下線" aria-live="polite"></output></div><div class="kp-pin-total-row"><span>規制距離</span><output class="kp-pin-total" aria-label="規制距離">—<small>km</small></output></div></div><div class="kp-pin-form">'+field('phone')+field('stand')+field('start')+field('finish',true)+'<div class="kp-pin-distance"><span class="kp-pin-caption">テーパー距離</span><div class="kp-pin-presets" role="group" aria-label="テーパー距離"><button type="button" data-distance="300" aria-pressed="true">300 m</button><button type="button" data-distance="200" aria-pressed="false">200 m</button><button type="button" data-distance="custom" aria-pressed="false">自由入力</button></div><label class="kp-pin-custom" hidden><span class="kp-pin-input"><input type="number" min="1" step="1" inputmode="numeric" data-pin-value="distance" aria-label="自由入力のテーパー距離" aria-describedby="kpmapPinError"><span>m</span></span></label></div>'+field('end')+'</div><p class="kp-pin-error" id="kpmapPinError" role="alert"></p><div class="kp-pin-key"><span style="--pin-color:'+colors.stand+'"><i></i>立標区間</span><span style="--pin-color:'+colors.taper+'"><i></i>テーパー</span><span style="--pin-color:'+colors.parallel+'"><i></i>平行部</span></div><div class="kp-pin-foot"><button type="button" class="kp-pin-done">閉じて地図を見る</button><button type="button" class="kp-pin-view" disabled>規制区間を見る</button></div>';
   container.appendChild(dialog);L.DomEvent.disableClickPropagation(dialog);L.DomEvent.disableScrollPropagation(dialog);
   const roadSelect=dialog.querySelector('.kp-pin-road-select');
   for(const option of r.options)roadSelect.add(new Option(option.text,option.value));
@@ -50,15 +50,25 @@
   function openWindow(source){
     if(disposed)return;savedFocus=source||document.activeElement;open=true;syncRoad();launches.forEach(b=>b.setAttribute('aria-expanded','true'));present();update();dialog.querySelector('.kp-pin-close').focus({preventScroll:true});
   }
-  function closeWindow(){
-    if(!open)return;const wasModal=modal;open=false;hidePresentation();dialog.dataset.modal='false';dialog.setAttribute('aria-modal','false');modal=false;container.appendChild(dialog);launches.forEach(b=>b.setAttribute('aria-expanded','false'));savedFocus?.focus?.({preventScroll:true});schedule();if(wasModal&&!disposed)revealPlan();
+  function closeWindow(options={}){
+    if(!open)return;const wasModal=modal;open=false;hidePresentation();dialog.dataset.modal='false';dialog.setAttribute('aria-modal','false');modal=false;container.appendChild(dialog);launches.forEach(b=>b.setAttribute('aria-expanded','false'));savedFocus?.focus?.({preventScroll:true});schedule();if(wasModal&&!disposed&&options.reveal!==false)revealPlan();
   }
   dialog.querySelector('.kp-pin-close').onclick=closeWindow;dialog.querySelector('.kp-pin-done').onclick=closeWindow;
+  dialog.querySelector('.kp-pin-view').onclick=viewRegulation;
   dialog.addEventListener('cancel',e=>{e.preventDefault();closeWindow();});
   dialog.addEventListener('close',()=>{if(open&&!dialog.hasAttribute('open'))closeWindow();});
   function keydown(e){
     if(!open)return;
     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeWindow();return;}
+    if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&!e.repeat&&dialog.contains(e.target)){
+      const fields=['phone','stand','start','end'],index=fields.indexOf(e.target.dataset.pinValue);
+      if(index>=0){
+        e.preventDefault();e.stopPropagation();
+        const view=dialog.querySelector('.kp-pin-view');
+        const next=fields[index+1]?dialog.querySelector('[data-pin-value="'+fields[index+1]+'"]'):!view.disabled?view:null;
+        next?.focus();return;
+      }
+    }
     if(!modal||e.key!=='Tab')return;
     const controls=[...dialog.querySelectorAll('button,input,select')].filter(e=>!e.disabled&&!e.closest('[hidden]')),first=controls[0],last=controls.at(-1);
     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
@@ -89,6 +99,7 @@
     dialog.querySelectorAll('[data-field]').forEach(e=>e.dataset.focus=String(e.dataset.field===state.active));
     const signature=JSON.stringify([roadKey,...core.keys.map(k=>plan[k]),plan.distance,plan.error]);
     if(signature!==lastGeometry){lastGeometry=signature;shape=plan;drawLines(plan);}else shape={...shape,active:plan.active};
+    dialog.querySelector('.kp-pin-view').disabled=!!plan.error||!Number.isFinite(plan.start)||!Number.isFinite(plan.end)||!lines.getLayers().some(line=>line.options.pinPhase);
     window.KPMAPKpRuler?.setPlan(plan);schedule();
   }
   dialog.addEventListener('input',e=>{const key=e.target.dataset.pinValue;if(!key||e.target.readOnly)return;data()[key]=core.number(e.target.value);update(e.target);});
@@ -112,6 +123,26 @@
   function revealPlan(){
     if(!shape?.points.length)return;const points=shape.points.map(p=>p.point),bounds=map.getBounds().pad(-.1);if(points.every(p=>bounds.contains(p)))return;
     window.dispatchEvent(new CustomEvent('kpmap-browse-map'));map.stop();if(points.length===1)map.panTo(points[0],{animate:false});else map.fitBounds(L.latLngBounds(points),{padding:[55,65],maxZoom:map.getZoom(),animate:false});
+  }
+  function viewRegulation(){
+    const plan=model();if(plan.error||!Number.isFinite(plan.start)||!Number.isFinite(plan.end))return;
+    const bounds=L.latLngBounds([]);lines.eachLayer(line=>{if(line.options.pinPhase)bounds.extend(line.getBounds());});
+    if(!bounds.isValid())return;
+    // Mobile closes its modal; desktop keeps the input window available.
+    if(modal)closeWindow({reveal:false});
+    window.dispatchEvent(new CustomEvent('kpmap-browse-map'));map.stop();
+    const size=map.getSize();let left=60,right=55;
+    if(open){
+      const box=dialog.getBoundingClientRect(),host=container.getBoundingClientRect();
+      if(box.width){
+        const freeLeft=box.left-host.left,freeRight=size.x-(box.right-host.left);
+        if(freeLeft>=freeRight)right=Math.max(right,size.x-freeLeft+24);
+        else left=Math.max(left,box.right-host.left+24);
+      }else right=352;
+      left=Math.min(left,Math.max(60,size.x-140));right=Math.min(right,Math.max(55,size.x-left-80));
+    }
+    map.fitBounds(bounds,{paddingTopLeft:[left,45],paddingBottomRight:[right,65],maxZoom:17,animate:false});
+    container.scrollIntoView?.({block:'start',behavior:'auto'});schedule();
   }
   function marker(point,index){
     let record=markers.get(point.key);if(record)return record;
