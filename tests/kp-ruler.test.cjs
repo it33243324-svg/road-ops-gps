@@ -18,7 +18,7 @@ for(const width of [320,390,1280]){
   assert(Math.abs(selection.x+selection.offset-v.cursorX)<1e-7,'Clamping the callout never displaces the actual KP handle');
  }
  const v=viewFor({min:38.9,max:418.7},294,width);
- assert(!v.fitted);assert.equal(v.span,width<=700?5:7);assert(Math.abs(v.cursorX-width/2)<1e-7);
+ assert(!v.fitted);assert.equal(v.span,5);assert(Math.abs(v.cursorX-width/2)<1e-7);
 }
 (async()=>{
  for(const width of [320,1280]){
@@ -26,16 +26,16 @@ for(const width of [320,390,1280]){
   const panel=doc.getElementById('kpmapKpRuler'),range=panel.querySelector('.kr-range');
   for(const route of Object.values(D)){
    const rows=w.KPMAPNextFacilities.facilityProjections(route).map(x=>({kp:x.projection.kp,name:x.facility.name}));
-   const layout=layoutFacilities(rows,width/(width===320?10:14));
+   const layout=layoutFacilities(rows,width/(10));
    for(let i=1;i<layout.length;i++)for(let j=0;j<i;j++)if(layout[i].lane===layout[j].lane){
-    const a=layout[i],b=layout[j],pixels=width/(width===320?10:14);
+    const a=layout[i],b=layout[j],pixels=width/(10);
     assert(-a.kp*pixels+a.offset>=-b.kp*pixels+b.offset+b.width+3.99,'Facility names remain separated in the reversed axis');
    }
   }
   assert.equal(panel.querySelector('.kr-mode,.kr-reset'),null,'Selected KP remains the only basis; no reset control');
   const spanControl=panel.querySelector('.kr-span');
   assert.deepEqual(Array.from(spanControl.options,o=>o.value),['7','5','3']);
-  assert.equal(spanControl.value,width===320?'5':'7');
+  assert.equal(spanControl.value,'5');assert(panel.querySelector('.kr-span-label').textContent.startsWith('スライダー倍率'));assert.equal(spanControl.getAttribute('aria-label'),'スライダー倍率');
   const selection=panel.querySelector('.kr-selection'),readout=panel.querySelector('.kr-readout');
   assert.equal(selection.querySelector('.kr-handle').parentElement,selection);
   assert.equal(readout.parentElement,selection);assert(selection.querySelector('.kr-neck'));
@@ -55,7 +55,7 @@ for(const width of [320,390,1280]){
   function pointer(type,x,y=10){const e=new w.MouseEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,button:0});Object.defineProperty(e,'pointerId',{value:1});range.dispatchEvent(e);}
   async function swipe(distance){pointer('pointerdown',width*.8);pointer('pointermove',width*.8+distance);await wait(30);pointer('pointerup',width*.8+distance);await wait(380);}
   assert.equal(panel.nextElementSibling,doc.querySelector('section.traffic'),'Insert directly before traffic information');
-  assert.equal(state().mode,'selected');assert.equal(state().span,width===320?5:7);
+  assert.equal(state().mode,'selected');assert.equal(state().span,5);
   assert.equal(doc.querySelector('.kpmap-map-credit'),null,'Remove the credit row between map and slider');
   assert.equal(doc.querySelector('.kpmap-inline-credit').parentElement,map.getContainer(),'Keep the credit visible inside the map, including fullscreen');
   assert.equal(state().available,false);assert(range.disabled);assert.equal(panel.querySelector('output').textContent,'—');
@@ -78,7 +78,7 @@ for(const width of [320,390,1280]){
   assert(!names.some(n=>/TN|トンネル|橋/.test(n)));assert.equal(panel.querySelectorAll('.traffic-event-marker,.traffic-pin').length,0);
   const label=panel.querySelector('.kr-number'),zoom=map.getZoom();
   range.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true,cancelable:true}));await wait(90);
-  assert.equal(panel.dataset.navigation,'increase');assert.equal(panel.querySelector('.kr-motion-status').textContent,'← KP増加');assert.equal(state().kp,294.1);assert.equal(state().baseKp,294.1);assert.equal(panel.querySelector('.kr-number'),label,'Reuse tick DOM within the same kilometre');
+  assert.equal(panel.dataset.navigation,'left');assert.equal(panel.querySelector('.kr-motion-status'),null,'No direction words are shown');assert.equal(panel.querySelectorAll('.kr-motion-stream svg').length,3);assert.equal(state().kp,294.1);assert.equal(state().baseKp,294.1);assert.equal(panel.querySelector('.kr-number'),label,'Reuse tick DOM within the same kilometre');
   assert.equal(doc.querySelector('#q').value,'294.1');
   const savedCenter=map.getCenter(),savedSelection=w.eval('pickedKp').slice(),savedHeader=doc.querySelector('#q').value;
   const changeSpan=value=>{spanControl.value=String(value);spanControl.dispatchEvent(new w.Event('change',{bubbles:true}));};
@@ -90,12 +90,12 @@ for(const width of [320,390,1280]){
    const v=viewFor({min:38.9,max:418.7},294.1,width,size);
    assert.equal(v.high,294.1+size);assert.equal(v.pixels,width/(size*2));
   }
-  changeSpan(width===320?5:7);
+  changeSpan(5);
   let pans=0,lastPanOptions=null;const panTo=map.panTo;map.panTo=function(...args){pans++;lastPanOptions=args[1];return panTo.apply(this,args);};
   pointer('pointerdown',width*.2);pointer('pointermove',width*.7);await wait(40);
-  assert.equal(pans,0,'Do not pan the map during dragging');assert(state().kp>294.1);assert.equal(panel.dataset.navigation,'increase');
-  pointer('pointermove',width*.6);await wait(30);assert.equal(panel.dataset.navigation,'decrease','Reversing the gesture updates the direction immediately');
-  pointer('pointermove',width*.7);await wait(30);assert.equal(panel.dataset.navigation,'increase');
+  assert.equal(pans,0,'Do not pan the map during dragging');assert(state().kp>294.1);assert.equal(panel.dataset.navigation,'right','The flow follows the finger, rather than the reversed KP value');
+  pointer('pointermove',width*.6);await wait(30);assert.equal(panel.dataset.navigation,'left','Reversing the gesture updates the direction immediately');
+  pointer('pointermove',width*.7);await wait(30);assert.equal(panel.dataset.navigation,'right');
   pointer('pointerup',width*.7);await wait(380);assert.equal(pans,1,'One navigation per release');assert.equal(state().baseKp,state().kp);
   for(let i=0;i<3;i++)await swipe(width*.75);
   assert(state().kp>304,'Repeated swipes continue beyond the initial 10km');
@@ -109,7 +109,7 @@ for(const width of [320,390,1280]){
   assert.equal(state().kp,before);assert.equal(pans,beforePans,'Vertical scrolling must not select a KP');assert.equal(panel.dataset.navigation,undefined,'Vertical scrolling shows no horizontal effect');
   const tapStart=state().kp;
   pointer('pointerdown',width*.625);pointer('pointerup',width*.625);await wait(380);
-  assert.equal(state().kp,nearestMark(D.sanyo.marks,tapStart-(width===320?5:7)*.25)[0],'A right-side tap selects the corresponding smaller KP');
+  assert.equal(state().kp,nearestMark(D.sanyo.marks,tapStart-(5)*.25)[0],'A right-side tap selects the corresponding smaller KP');
   const selectedBeforeGps=state().kp;
   app.gps(D.sanyo.marks.find(m=>m[0]===296).slice(1));await wait(350);
   w.dispatchEvent(new w.CustomEvent('kpmap-road-location',{detail:{routeKey:'sanyo',kp:296.1,roadDistance:0}}));await wait(80);
@@ -120,12 +120,18 @@ for(const width of [320,390,1280]){
   assert.equal(state().fitted,true);assert(state().span<1);
   assert(!panel.querySelector('.kr-full-extent').hidden);
   for(const size of [3,5,7]){changeSpan(size);assert(state().fitted);assert(state().span<1);assert.equal(state().kp,.5);}
-  changeSpan(width===320?5:7);
+  changeSpan(5);
   for(const rect of panel.querySelectorAll('.kr-facility-bg')){
    if(rect.parentElement.style.visibility==='hidden')continue;
    const left=Number(rect.parentElement.getAttribute('transform').match(/translate\(([-.\d]+)/)[1]),right=left+Number(rect.getAttribute('width'));
    assert(left>=2.99&&right<=width-2.99,'Keep short-road endpoint facility names fully visible');
   }
+  readout.getBoundingClientRect=()=>({left:width/2-94,right:width/2+94,top:135,bottom:187});
+  pointer('pointerdown',width/2,150);pointer('pointermove',width*.6,150);await wait(30);
+  assert(state().kp<.5);assert.equal(panel.dataset.navigation,'right','On a fitted road, the effect still follows a rightward handle drag');
+  pointer('pointermove',width*.4,150);await wait(30);assert(state().kp>.5);assert.equal(panel.dataset.navigation,'left');
+  pointer('pointercancel',width*.4,150);assert.equal(state().kp,.5);assert.equal(panel.dataset.navigation,undefined);
+  readout.getBoundingClientRect=()=>({left:0,right:0,top:0,bottom:0});
   const track=panel.querySelector('.kr-track');
   assert(Math.abs(Number(track.getAttribute('x1'))-16)<.01);
   assert(Math.abs(Number(track.getAttribute('x2'))-(width-16))<.01,'The complete 1.5km road fills the slider');
@@ -152,7 +158,7 @@ for(const width of [320,390,1280]){
   changeSpan(3);app.width=width===320?1280:320;w.dispatchEvent(new w.Event('resize'));await wait(50);
   assert.equal(state().span,3,'An explicit range survives responsive layout changes');
   app.width=width;w.dispatchEvent(new w.Event('resize'));await wait(50);
-  assert.equal(state().span,3);changeSpan(width===320?5:7);
+  assert.equal(state().span,3);changeSpan(5);
   const startMark=nearestMark(D.sanyo.marks,294);map.setView(startMark.slice(1),12.6,{animate:false});const jumpZoom=map.getZoom();
   let tiles;map.eachLayer(layer=>{if(layer instanceof w.L.TileLayer)tiles=layer;});
   const requests=[],capture=event=>requests.push(event.coords);
@@ -176,5 +182,5 @@ for(const width of [320,390,1280]){
  const css=fs.readFileSync('kp-ruler.css','utf8');
  assert(css.includes('prefers-reduced-motion'));assert(css.includes('touch-action:pan-y'));assert.equal(css.includes('kr-direction-flow'),true);
 
- console.log('PASS: reversed axis/gestures/keyboard; responsive defaults plus selectable ±7/5/3 without navigation; fitted 1.5km road; integer labels; no facility stems; shared credit/scale row; real data; selected-only basis; joined callout tap/drag; GPS independence; tick reuse; release-only navigation; header/map sync; endpoints.');
+ console.log('PASS: reversed axis/gestures/keyboard; default ±5 at all widths plus selectable ±7/5/3; handle-centered flow follows pointer reversal on normal and fitted roads; fitted 1.5km road; integer labels; no facility stems; shared credit/scale row; real data; selected-only basis; joined callout tap/drag; GPS independence; tick reuse; release-only navigation; header/map sync; endpoints.');
 })().catch(error=>{console.error(error);process.exit(1);});

@@ -39,6 +39,20 @@
   const dialog=document.createElement('dialog');dialog.id='kpmapPinWindow';dialog.className='kp-pin-window';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-labelledby','kpmapPinTitle');dialog.setAttribute('aria-modal','false');dialog.dataset.modal='false';
   const field=(key,readonly=false)=>'<label class="kp-pin-field '+(key==='end'?'kp-pin-end':'')+'" data-field="'+key+'"><span class="kp-pin-caption">'+core.names[key]+(readonly?'<small>自動</small>':'')+'</span><span class="kp-pin-input"><input type="number" step="0.001" inputmode="decimal" data-pin-value="'+key+'" aria-label="'+core.names[key]+'" aria-describedby="kpmapPinError" '+(readonly?'readonly':'')+'><span>KP</span></span></label>';
   dialog.innerHTML='<div class="kp-pin-head"><span id="kpmapPinTitle" class="kp-pin-title"><b>PIN</b>規制補助</span><button type="button" class="kp-pin-close" aria-label="PIN操作画面を閉じる">×</button></div><div class="kp-pin-summary"><div class="kp-pin-road-line"><select class="kp-pin-road-select" aria-label="PINの道路"></select><output class="kp-pin-road-direction" aria-label="PINの上下線" aria-live="polite"></output></div><div class="kp-pin-total-row"><span>規制距離</span><output class="kp-pin-total" aria-label="規制距離">—<small>km</small></output></div></div><div class="kp-pin-form">'+field('phone')+field('stand')+field('start')+field('finish',true)+'<div class="kp-pin-distance"><span class="kp-pin-caption">テーパー距離</span><div class="kp-pin-presets" role="group" aria-label="テーパー距離"><button type="button" data-distance="300" aria-pressed="true">300 m</button><button type="button" data-distance="200" aria-pressed="false">200 m</button><button type="button" data-distance="custom" aria-pressed="false">自由入力</button></div><label class="kp-pin-custom" hidden><span class="kp-pin-input"><input type="number" min="1" step="1" inputmode="numeric" data-pin-value="distance" aria-label="自由入力のテーパー距離" aria-describedby="kpmapPinError"><span>m</span></span></label></div>'+field('end')+'</div><p class="kp-pin-error" id="kpmapPinError" role="alert"></p><div class="kp-pin-key"><span style="--pin-color:'+colors.stand+'"><i></i>立標区間</span><span style="--pin-color:'+colors.taper+'"><i></i>テーパー</span><span style="--pin-color:'+colors.parallel+'"><i></i>平行部</span></div><div class="kp-pin-foot"><button type="button" class="kp-pin-view" disabled>規制区間を見る</button></div>';
+  const form=dialog.querySelector('.kp-pin-form'),phoneField=form.querySelector('[data-field="phone"]'),distanceField=form.querySelector('.kp-pin-distance');
+  const routeFlow=document.createElement('div');routeFlow.className='kp-pin-route';
+  const phaseRows=[];
+  for(const item of [
+    {from:'stand',to:'start',type:'stand',name:'立標区間'},
+    {from:'start',to:'finish',type:'taper',name:'テーパー'},
+    {from:'finish',to:'end',type:'parallel',name:'平行部'}
+  ]){
+    routeFlow.appendChild(form.querySelector('[data-field="'+item.from+'"]'));
+    const row=document.createElement('div');row.className='kp-pin-phase kp-pin-phase-'+item.type;
+    row.innerHTML='<span>'+item.name+'</span><output aria-label="'+item.name+'の距離">—</output>';
+    routeFlow.appendChild(row);phaseRows.push({...item,output:row.querySelector('output')});
+  }
+  routeFlow.appendChild(form.querySelector('[data-field="end"]'));form.replaceChildren(phoneField,routeFlow,distanceField);
   const slotGroup=document.createElement('div');slotGroup.className='kp-pin-slots';slotGroup.setAttribute('role','group');slotGroup.setAttribute('aria-label','PINの保存枠');
   slotGroup.innerHTML=[1,2,3].map(n=>'<button type="button" data-pin-slot="'+n+'">'+n+'</button>').join('');
   dialog.querySelector('.kp-pin-close').before(slotGroup);
@@ -85,13 +99,13 @@
     if(!after)return;
     const group=document.createElement('span');group.className='kp-pin-launch-group';
     const button=document.createElement('button');button.type='button';button.className='kp-pin-launch';button.textContent='PIN';button.setAttribute('aria-label','PIN 規制補助を開く');button.setAttribute('aria-controls',dialog.id);button.setAttribute('aria-expanded','false');button.onclick=()=>open?closeWindow():openWindow(button);
-    const toggle=document.createElement('button');toggle.type='button';toggle.className='kp-pin-toggle';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','PINを地図とスライダーに表示');toggle.onclick=()=>setEnabled(!enabled);
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='kp-pin-toggle';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','PINを地図とスライダーに表示');toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 6.7a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>';toggle.onclick=()=>setEnabled(!enabled);
     group.append(button,toggle);after.after(group);launches.push(button);toggles.push(toggle);launchGroups.push(group);
   }
   addLaunch(document.getElementById('gmap'));addLaunch(document.querySelector('.map-fullscreen-google'));
   function syncEnabled(){
     launches.forEach(button=>button.classList.toggle('is-enabled',enabled));
-    toggles.forEach(button=>{attr(button,'aria-checked',enabled);text(button,enabled?'ON':'OFF');});
+    toggles.forEach(button=>attr(button,'aria-checked',enabled));
     overlay.hidden=!enabled||pinZooming;
   }
   function setEnabled(value){
@@ -172,6 +186,7 @@
       const empty=!input.readOnly&&input.value.trim()==='';if(input.parentElement.classList.contains('is-empty')!==empty)input.parentElement.classList.toggle('is-empty',empty);
     });
     if(roadSelect.value!==roadKey)roadSelect.value=roadKey;style(roadSelect,'color',D[roadKey].color);text(directionOutput,plan.directionText);text(totalNumber,Number.isFinite(plan.total)?core.format(plan.total):'—');
+    phaseRows.forEach(row=>{const valid=Number.isFinite(plan[row.from])&&Number.isFinite(plan[row.to]);text(row.output,valid?row.type==='taper'?core.format(Math.abs(plan[row.to]-plan[row.from])*1000)+' m':core.format(Math.abs(plan[row.to]-plan[row.from]))+' km':'—');});
     const errorChanged=text(errorOutput,plan.error),customChanged=customInput.hidden!==!state.custom;
     if(customChanged)customInput.hidden=!state.custom;if(errorChanged||customChanged)invalidateLayout();
     presetButtons.forEach(b=>attr(b,'aria-pressed',state.custom?b.dataset.distance==='custom':Number(b.dataset.distance)===state.distance));

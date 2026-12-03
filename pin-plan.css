@@ -6,8 +6,9 @@
 .kp-pin-launch.is-enabled:hover{background:#0e755c!important}
 .kp-pin-launch.is-enabled::before,.kp-pin-launch.is-enabled::after{content:"";position:absolute;inset:-3px;border:2px solid #13866a;border-radius:inherit;pointer-events:none;animation:gmap-ripple 2.6s ease-out infinite}
 .kp-pin-launch.is-enabled::after{animation-delay:-1.3s}
-.kp-pin-toggle{min-height:38px;min-width:44px;margin:0!important;padding:6px 7px!important;border:1px solid #a8bccb!important;border-left:0!important;border-radius:0 8px 8px 0!important;background:#edf2f6!important;color:#526b7c!important;font:800 11px/1 system-ui,sans-serif!important;letter-spacing:.03em;position:relative;z-index:2}
-.kp-pin-toggle[aria-checked="true"]{background:#e0f3eb!important;color:#11674f!important;border-color:#0b7159!important}
+.kp-pin-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:38px;min-width:44px;margin:0!important;padding:6px 7px!important;border:1px solid #a8bccb!important;border-left:0!important;border-radius:0 8px 8px 0!important;background:#edf2f6!important;color:#526b7c!important;font:800 11px/1 system-ui,sans-serif!important;letter-spacing:.03em;position:relative;z-index:2}
+.kp-pin-toggle svg{width:18px;height:18px;pointer-events:none}
+.kp-pin-toggle[aria-checked="true"]{background:#13866a!important;color:#fff!important;border-color:#0b7159!important}
 .kp-pin-toggle:focus-visible,.kp-pin-launch:focus-visible{outline:3px solid #67bfa7;outline-offset:3px}
 @keyframes kp-pin-glow{0%,100%{box-shadow:0 3px 10px #13866a33}50%{box-shadow:0 0 0 3px #13866a20,0 4px 14px #13866a44}}
 .kp-pin-window{--pin-paper:#fff;--pin-page:#f4f7fa;--pin-ink:#203c50;--pin-muted:#597082;--pin-edge:#cedce6;--pin-soft:#edf5ff;box-sizing:border-box;position:absolute;inset:12px 12px auto auto;margin:0;width:324px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);padding:0;border:1px solid var(--pin-edge);border-radius:13px;background:var(--pin-paper);color:var(--pin-ink);box-shadow:0 8px 32px #19354b30;overflow:auto;overscroll-behavior:contain;font:14px/1.4 system-ui,sans-serif;z-index:1300;pointer-events:auto}
@@ -95,3 +96,19 @@ body.kp-pin-modal-open{overflow:hidden}
 .kp-pin-save{flex-shrink:0;min-height:30px;margin:0!important;padding:4px 7px!important;background:#fff;border:1px solid #9fb9cc;color:#254359;font:750 11px/1.2 system-ui,sans-serif!important}
 @media(pointer:coarse){.kp-pin-toggle,.kp-pin-save,.kp-pin-slots button{min-height:44px}.kp-pin-slots button{min-width:44px}.kp-pin-title{flex-wrap:wrap;gap:3px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){.kp-pin-launch.is-enabled,.kp-pin-launch.is-enabled::before,.kp-pin-launch.is-enabled::after{animation:none}.kp-pin-launch.is-enabled::before,.kp-pin-launch.is-enabled::after{display:none}}
+
+.kp-pin-form{grid-template-columns:minmax(0,1fr);gap:10px}
+.kp-pin-form>.kp-pin-field,.kp-pin-route .kp-pin-field{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,1.3fr);align-items:center;gap:8px;min-height:44px}
+.kp-pin-form>.kp-pin-field{padding-left:14px}
+.kp-pin-route{padding-left:14px;display:grid;grid-template-columns:minmax(0,1fr)}
+.kp-pin-route .kp-pin-field::before{content:"";position:absolute;left:-14px;top:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:var(--pin-node);box-shadow:0 0 0 2px #fff;z-index:1}
+.kp-pin-route [data-field="stand"]{--pin-node:#d99a10}
+.kp-pin-route [data-field="start"]{--pin-node:#ed6543}
+.kp-pin-route [data-field="finish"],.kp-pin-route [data-field="end"]{--pin-node:#189777}
+.kp-pin-phase{position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:22px;padding:1px 4px;color:var(--phase-ink);font:650 11px/1.3 system-ui,sans-serif}
+.kp-pin-phase::before{content:"";position:absolute;left:-11.5px;top:-22px;bottom:-22px;width:3px;border-radius:2px;background:var(--phase-color)}
+.kp-pin-phase-stand{--phase-color:#d99a10;--phase-ink:#835a05}
+.kp-pin-phase-taper{--phase-color:#ed6543;--phase-ink:#ba4328}
+.kp-pin-phase-parallel{--phase-color:#189777;--phase-ink:#11765c}
+.kp-pin-phase output{font-weight:750;font-variant-numeric:tabular-nums}
+.kp-pin-distance{margin-left:14px;padding-top:8px;border-top:1px solid var(--pin-edge)}

@@ -2,7 +2,7 @@
   'use strict';
   const round=value=>Math.round(value*10)/10;
   function viewFor(data,value,width,requestedSpan){
-    const normalSpan=[3,5,7].includes(requestedSpan)?requestedSpan:width<=700?5:7,length=data.max-data.min;
+    const normalSpan=[3,5,7].includes(requestedSpan)?requestedSpan:5,length=data.max-data.min;
     const fitted=length<normalSpan*2;
     const pixels=fitted?(Math.max(1,width-32)/Math.max(.1,length)):width/(normalSpan*2);
     const span=fitted?width/(pixels*2):normalSpan;
@@ -61,13 +61,13 @@
   const plot=panel.querySelector('.kr-plot'),svg=panel.querySelector('.kr-scale'),range=panel.querySelector('.kr-range');
   const roadName=panel.querySelector('.kr-road'),output=panel.querySelector('output'),readout=panel.querySelector('.kr-readout');
   const empty=panel.querySelector('.kr-empty'),status=panel.querySelector('.kr-status');
-  let selectedBase=null,active=null,center=0,width=0,span=7,view=null,chosenSpan=null;
+  let selectedBase=null,active=null,center=0,width=0,span=5,view=null,chosenSpan=null;
   const controls=doc.createElement('div');controls.className='kr-controls';
-  controls.innerHTML='<span class="kr-full-extent" hidden>全区間</span><label class="kr-span-label">表示範囲<select class="kr-span" aria-label="スライダーの表示範囲"><option value="7">前後7km</option><option value="5">前後5km</option><option value="3">前後3km</option></select></label>';
+  controls.innerHTML='<span class="kr-full-extent" hidden>全区間</span><label class="kr-span-label">スライダー倍率<select class="kr-span" aria-label="スライダー倍率"><option value="7">前後7km</option><option value="5">前後5km</option><option value="3">前後3km</option></select></label>';
   plot.before(controls);
   const spanSelect=controls.querySelector('select'),fullExtent=controls.querySelector('.kr-full-extent');
-  const directionHint=doc.createElement('span');directionHint.className='kr-motion-status';directionHint.setAttribute('aria-hidden','true');controls.prepend(directionHint);
-  const directionWash=doc.createElement('div');directionWash.className='kr-motion-wash';directionWash.setAttribute('aria-hidden','true');directionWash.innerHTML='<span>‹‹‹</span>';plot.appendChild(directionWash);
+  const directionWash=doc.createElement('div');directionWash.className='kr-motion-field';directionWash.setAttribute('aria-hidden','true');
+  directionWash.innerHTML='<div class="kr-motion-origin"><div class="kr-motion-stream"><i></i>'+[0,1,2].map(()=>'<svg viewBox="0 0 18 24" aria-hidden="true"><path d="m5 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>').join('')+'</div></div>';plot.appendChild(directionWash);
   let drag=null,frame=0,motion=0,animationTarget=null,ownSelection=false,inView=true,disposed=false;
   let renderKey='',movingGroup=null,numericLabels=[],facilityNodes=[],track=null,lastValue='';
   let wheelTimer=0,pulseTimer=0,directionTimer=0,effects=[];
@@ -81,10 +81,12 @@
   const reduce=root.matchMedia?.('(prefers-reduced-motion: reduce)');
   const canAnimate=()=>!reduce?.matches&&!doc.hidden&&inView;
   function clearDirection(){clearTimeout(directionTimer);directionTimer=0;delete panel.dataset.navigation;}
-  function showDirection(from,to){
+  function showDirection(from,to,screenDelta){
     if(doc.hidden||!inView||Math.abs(to-from)<.000001)return;
-    const direction=to>from?'increase':'decrease';
-    if(panel.dataset.navigation!==direction){panel.dataset.navigation=direction;directionHint.textContent=direction==='increase'?'← KP増加':'KP減少 →';}
+    const delta=Number.isFinite(screenDelta)?screenDelta:from-to;
+    if(!delta)return;
+    const direction=delta>0?'right':'left';
+    if(panel.dataset.navigation!==direction)panel.dataset.navigation=direction;
     clearTimeout(directionTimer);directionTimer=root.setTimeout(clearDirection,450);
   }
   // Keep attribution on the map, sharing its bottom row with the scale.
@@ -211,7 +213,7 @@
   }
   function draw(){
     if(disposed)return;
-    width=plot.clientWidth||map.getSize().x;span=chosenSpan??(width<=700?5:7);
+    width=plot.clientWidth||map.getSize().x;span=chosenSpan??5;
     if(spanSelect.value!==String(span))spanSelect.value=String(span);
     const ref=basis(),data=ref&&record(ref.key),waiting=!data;
     panel.classList.toggle('is-unavailable',waiting);
@@ -309,16 +311,16 @@
     cancelMotion();clearTimeout(wheelTimer);stopEffects();clearDirection();
     range.focus({preventScroll:true});range.setPointerCapture?.(event.pointerId);
     const box=readout.getBoundingClientRect(),fromReadout=event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom;
-    drag={fromReadout,id:event.pointerId,x:event.clientX,y:event.clientY,start:center,width,left:plot.getBoundingClientRect().left,pixels:view.pixels,high:view.high,fitted:view.fitted,distance:0,vertical:false};
+    drag={fromReadout,id:event.pointerId,x:event.clientX,lastX:event.clientX,y:event.clientY,start:center,width,left:plot.getBoundingClientRect().left,pixels:view.pixels,high:view.high,fitted:view.fitted,distance:0,vertical:false};
     event.preventDefault();
   });
   range.addEventListener('pointermove',event=>{
     if(!drag||event.pointerId!==drag.id)return;
-    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y,screenDelta=event.clientX-drag.lastX;drag.lastX=event.clientX;
     if(Math.abs(dy)>Math.abs(dx)+8&&Math.abs(dx)<8){drag.vertical=true;return;}
     if(drag.vertical)return;
     drag.distance=Math.max(drag.distance,Math.abs(dx));
-    if(drag.distance>3){panel.classList.add('is-dragging');const previous=center;center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels:drag.high-(event.clientX-drag.left)/drag.pixels):drag.start+dx/drag.pixels);showDirection(previous,center);schedule();}
+    if(drag.distance>3){panel.classList.add('is-dragging');const previous=center;center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels:drag.high-(event.clientX-drag.left)/drag.pixels):drag.start+dx/drag.pixels);showDirection(previous,center,screenDelta);schedule();}
   });
   range.addEventListener('pointerup',event=>{
     if(!drag||event.pointerId!==drag.id)return;
@@ -326,7 +328,7 @@
     if(range.hasPointerCapture?.(event.pointerId))range.releasePointerCapture(event.pointerId);
     if(done.vertical){center=done.start;draw();return;}
     const target=done.distance<4?(done.fromReadout?done.start:done.high-(event.clientX-done.left)/done.pixels):center;
-    moveTo(target,{select:true,feedback:true});event.preventDefault();
+    moveTo(target,{select:true,feedback:done.distance<4});event.preventDefault();
   });
   range.addEventListener('pointercancel',cancelDrag);
   range.addEventListener('lostpointercapture',cancelDrag);
@@ -342,14 +344,14 @@
   range.addEventListener('wheel',event=>{
     if(!active||drag||Math.abs(event.deltaX)<Math.abs(event.deltaY)&&!event.shiftKey)return;
     const amount=event.deltaX||event.deltaY;if(!amount)return;
-    event.preventDefault();cancelMotion();const previous=center;center=clamp(center-amount/view.pixels);showDirection(previous,center);schedule();
+    event.preventDefault();cancelMotion();const previous=center;center=clamp(center-amount/view.pixels);showDirection(previous,center,view.fitted?amount:-amount);schedule();
     clearTimeout(wheelTimer);wheelTimer=root.setTimeout(()=>moveTo(center,{select:true}),130);
   },{passive:false});
   spanSelect.addEventListener('change',()=>{
     const value=Number(spanSelect.value);if(![3,5,7].includes(value))return;
     cancelDrag();cancelMotion();stopEffects();clearDirection();clearTimeout(wheelTimer);chosenSpan=value;
     const ref=basis();if(ref)center=ref.kp;
-    renderKey='';draw();status.textContent='表示範囲を前後'+value+'kmに変更しました';
+    renderKey='';draw();status.textContent='スライダー倍率を前後'+value+'kmに変更しました';
   });
   function selectionChanged(){
     if(ownSelection)return;
@@ -376,7 +378,7 @@
   map.on('unload',()=>{disposed=true;cancelMotion();stopEffects();clearDirection();clearTimeout(wheelTimer);if(frame)root.cancelAnimationFrame(frame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();});
   selectedBase=readSelection();
   if(selectedBase){active=record(selectedBase.key);center=selectedBase.kp;}
-  api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,requestedSpan:chosenSpan??(width<=700?5:7),fitted:!!view?.fitted,available:!!active,dragging:!!drag});
+  api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,requestedSpan:chosenSpan??5,fitted:!!view?.fitted,available:!!active,dragging:!!drag});
   api.setPlan=plan=>{
     const key=JSON.stringify(plan?[plan.roadKey,plan.points.map(p=>[p.key,p.kp,p.color]),plan.segments.map(s=>[s.type,s.from,s.to,s.color])]:null);
     const same=key===pinGeometryKey,activeChanged=plan?.active!==pinPlan?.active;

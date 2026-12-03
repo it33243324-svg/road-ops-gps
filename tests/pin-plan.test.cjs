@@ -36,6 +36,8 @@ for(const width of [320,390,440,700,736,1280]){
   assert.equal(api.getState().distance,300);assert.equal(api.getState().points.length,0);assert.equal($('[data-pin-value="start"]').value,'');
   assert($('.kp-pin-view').disabled,'Viewing requires a valid regulation range');
   assert.equal($('.kp-pin-done'),null,'Only the upper × closes the PIN window');
+  assert.deepEqual(Array.from(dialog.querySelectorAll('[data-pin-value]'),e=>e.dataset.pinValue),['phone','stand','start','finish','end','distance'],'Taper distance follows End');
+  assert.deepEqual(Array.from(dialog.querySelectorAll('.kp-pin-phase>span'),e=>e.textContent),['立標区間','テーパー','平行部']);
   for(const key of ['phone','stand','start','end']){const el=$('[data-pin-value="'+key+'"]');assert(el.parentElement.classList.contains('is-empty'));assert.equal(el.placeholder,'未入力');}
   assert(!$('[data-pin-value="finish"]').parentElement.classList.contains('is-empty'),'Automatic fields are not marked as missing');
   doc.querySelector('#gmap').nextElementSibling.querySelector('.kp-pin-launch').click();assert(dialog.open);assert.equal(api.getState().modal,width<=700);assert.equal(dialog.getAttribute('aria-modal'),String(width<=700));
@@ -43,6 +45,7 @@ for(const width of [320,390,440,700,736,1280]){
   else{assert(!doc.querySelector('[inert]'));assert.equal(dialog.parentElement,map.getContainer());map.panBy([12,0],{animate:false});assert(dialog.open,'Desktop browsing keeps PIN open');}
   fill(down);await wait(80);
   for(const key of ['phone','stand','start','end'])assert(!$('[data-pin-value="'+key+'"]').parentElement.classList.contains('is-empty'));
+  assert.deepEqual(Array.from(dialog.querySelectorAll('.kp-pin-phase output'),e=>e.textContent),['0.4 km','300 m','0.7 km']);
   assert.equal(api.getState().finish,295.1);assert.equal($('.kp-pin-road-direction').textContent,'下り');assert.equal($('.kp-pin-total').textContent,'1km');assert($('[data-pin-value="finish"]').readOnly);
   assert.equal(doc.querySelectorAll('.kp-pin-map-anchor').length,5);assert.equal(doc.querySelectorAll('.kp-pin-map-label').length,5);assert.equal(ruler.querySelectorAll('.kr-pin-label').length,5);
   for(const label of Object.values(core.names)){assert([...doc.querySelectorAll('.kp-pin-map-label>span')].some(e=>e.textContent===label));assert([...ruler.querySelectorAll('.kr-pin-label>span')].some(e=>e.textContent===label));}

@@ -21,6 +21,7 @@ function controls(app){
   current=await create('dist',{width,height:950});let c=controls(current);c.api.open();
   assert.equal(c.dialog.querySelector('.kp-pin-slots').parentElement,c.dialog.querySelector('.kp-pin-head'));
   assert.equal(c.api.getState().enabled,true);
+  for(const toggle of c.doc.querySelectorAll('.kp-pin-toggle')){assert.equal(toggle.textContent.trim(),'');assert(toggle.querySelector('svg'));}
   assert.equal(c.doc.querySelectorAll('.kp-pin-toggle[aria-checked="true"]').length,2);
   c.fill(values);await wait(40);c.save();
   assert.equal(c.dialog.querySelector('[data-pin-slot="1"]').dataset.saved,'true');

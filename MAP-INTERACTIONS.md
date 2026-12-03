@@ -39,7 +39,7 @@ Invalid ordering or an overlong taper suppresses section lines. Individual
 recorded points can still be inspected. The 18 px colored strokes with white
 edges overlay the normal road line while traffic icons remain in their panes.
 
-The PIN launcher opens/closes the editor independently of the adjacent ON/OFF switch. The two launch locations share one display state: ON shows an emerald button with the same glow/ripple rhythm as KP/Google Map; OFF removes effects and hides all PIN map/ruler overlays without erasing inputs or snapshots. Viewing a regulation section explicitly turns display on. Closing PIN preserves its current display state. Point labels navigate to the
+The PIN launcher opens/closes the editor independently of the adjacent power-icon switch (no visible ON/OFF words). The two launch locations share one display state: ON shows an emerald button with the same glow/ripple rhythm as KP/Google Map; OFF removes effects and hides all PIN map/ruler overlays without erasing inputs or snapshots. Viewing a regulation section explicitly turns display on. Closing PIN preserves its current display state. Point labels navigate to the
 exact calculated point and highlight the corresponding field without changing
 the normal map KP selection. If there is no normal selection, the ruler can
 use the first plan point as its reference; regular slider gestures still
@@ -52,8 +52,7 @@ There are no polling timers or additional network requests for PIN.
 
 The slider sits directly below the map and above traffic information,
 with a small inset from the page edges. Smaller KP values are on the right.
-It uses only the selected KP; view widths up to 700 px show ±5 KP and wider
-views show ±7 KP. A shorter road, including the 0–1.5 KP Hiroshima–Iwakuni
+It uses only the selected KP; all widths default to ±5 KP. A shorter road, including the 0–1.5 KP Hiroshima–Iwakuni
 dataset, fits its complete recorded extent to the available width with 16 px
 at each end. That fitted axis stays still while the selection handle moves.
 Swipes and horizontal wheel gestures reveal the rest of the
@@ -187,8 +186,10 @@ precision and mobile OS fullscreen behavior still depend on the user's device.
 
 Fullscreen controls move 10 px inward, respecting device safe areas; the Google Map action sits beside zoom with the original selection ripple. F toggles fullscreen outside editable fields; Escape still exits. Location road/direction/KP occupy one row. Custom KP, location and traffic panes share the upright marker stacking context, with traffic above KP and its popups above labels. Direction confirmation shows 判定中; errors and insufficient evidence show 取得できません. Speed below 40 km/h or gaps over 10 seconds restart the 30-second confirmation. The API requests uncached upstream data; one-minute polling is independent of the upstream publication schedule.
 
-The slider has a display-range selector for ±7, ±5 and ±3 km. With no explicit choice it follows the existing PC ±7 / phone ±5 defaults; after choosing, the range survives responsive resizes and road changes. Range changes keep the actual KP selection and map position. A shorter recorded road still fills the available width and is marked 全区間.
+The slider has a display-range selector for ±7, ±5 and ±3 km. Its label is スライダー倍率 and all devices default to ±5 km; after choosing, the range survives responsive resizes and road changes. Range changes keep the actual KP selection and map position. A shorter recorded road still fills the available width and is marked 全区間.
 
 PIN manual fields use a pale amber empty state and 未入力 placeholder; zero is a value and calculated fields stay neutral. PIN section layers, ruler labels and leader lines are retained across edits, and an unchanged map view does not reproject PIN points. Offscreen/hidden rendering pauses until visible. Road endpoint projections use a bounded cache per immutable road chain.
 
-While the slider changes KP through a drag, wheel, tap or keyboard, its active edge shows moving chevrons and the range toolbar says ← KP増加 / KP減少 →. These directions follow the reversed KP axis and work on the fitted short road too. Reversal updates immediately. Feedback disappears after 450 ms without movement and clears on cancellation, hidden/offscreen state, range changes and teardown. Only the small arrow layer animates, using transform/opacity; reduced-motion retains a static directional cue.
+While the slider changes through a drag, a bright stream and three moving chevrons emerge from the actual red handle in the physical drag direction. The effect follows pointer reversal immediately on both the scrolling normal axis and the fitted short-road handle, even though their KP changes have different signs. It stays inside the track band so names and KP numbers remain visible. Wheel feedback follows the moving track/handle; tap and keyboard feedback points toward the requested KP. No direction words are displayed. Feedback disappears after 450 ms without movement and clears on cancellation, hidden/offscreen state, range changes and teardown. Only the retained light/arrow layer animates, using transform/opacity; reduced-motion retains a static directional cue.
+
+PIN inputs follow the regulation sequence vertically: emergency phone, stand start, taper start, calculated taper end, end, then taper-distance controls. The four section endpoints are linked by a continuous colored rail with the three phase names and computed individual distances between them. These colors match the existing map/ruler sections. Enter still skips automatic fields and taper-distance settings.
