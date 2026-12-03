@@ -45,12 +45,18 @@
   }
   function sections(plan){return[{type:'stand',name:'立標区間',from:plan.stand,to:plan.start},{type:'taper',name:'テーパー',from:plan.start,to:plan.finish},{type:'parallel',name:'平行部',from:plan.finish,to:plan.end}].filter(s=>Number.isFinite(s.from)&&Number.isFinite(s.to)&&s.from!==s.to);}
   function packLabels(points,width){
-    const labelWidth=Math.min(128,width-16),lanes=width<440?3:width<720?2:1,gap=7;
-    const result=points.slice().sort((a,b)=>a.x-b.x).map((p,i)=>({...p,lane:i%lanes,width:labelWidth}));
+    const labelWidth=Math.min(128,width-16),gap=7;
+    let lanes=width<440?3:width<720?2:1;
+    const sorted=points.slice().sort((a,b)=>a.x-b.x).map(p=>({...p,width:Math.min(width-16,Number.isFinite(p.width)&&p.width>0?p.width:labelWidth)}));
+    while(lanes<sorted.length){
+      const sizes=Array(lanes).fill(0);sorted.forEach((p,i)=>{const lane=i%lanes;sizes[lane]+=(sizes[lane]?gap:0)+p.width;});
+      if(sizes.every(size=>size<=width-12))break;lanes++;
+    }
+    const result=sorted.map((p,i)=>({...p,lane:i%lanes}));
     for(let lane=0;lane<lanes;lane++){
       const list=result.filter(p=>p.lane===lane);let edge=6;
-      for(const p of list){p.left=Math.max(edge,Math.min(width-labelWidth-6,p.x-labelWidth/2));edge=p.left+labelWidth+gap;}
-      edge=width-6;for(let i=list.length-1;i>=0;i--){const p=list[i];p.left=Math.min(p.left,edge-labelWidth);edge=p.left-gap;}
+      for(const p of list){p.left=Math.max(edge,Math.min(width-p.width-6,p.x-p.width/2));edge=p.left+p.width+gap;}
+      edge=width-6;for(let i=list.length-1;i>=0;i--){const p=list[i];p.left=Math.min(p.left,edge-p.width);edge=p.left-gap;}
     }
     return {labels:result,space:result.length?lanes*53+8:0};
   }

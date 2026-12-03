@@ -21,6 +21,11 @@ for(const width of [320,390,440,700,736,1280]){
   const p=core.packLabels([1,2,3,4,5].map((x,i)=>({key:String(i),x:width/2+x})),width);
   for(const a of p.labels){assert(a.left>=0&&a.left+a.width<=width);for(const b of p.labels)if(a!==b&&a.lane===b.lane)assert(a.left+a.width<=b.left||b.left+b.width<=a.left);}
 }
+for(const width of [320,390,736,1280,1815]){
+ const p=core.packLabels([...Array.from({length:5},(_,i)=>({key:String(i),x:width/2+i})),{key:'controls',x:width+1,width:168}],width);
+ for(const a of p.labels){assert(a.left>=0&&a.left+a.width<=width);for(const b of p.labels)if(a!==b&&a.lane===b.lane)assert(a.left+a.width<=b.left||b.left+b.width<=a.left);}
+ assert(p.labels.find(x=>x.key==='controls').width===168);
+}
 (async()=>{
  for(const width of [390,1280]){
   const app=await create('dist',{width,height:950}),w=app.window,doc=w.document,map=app.map,D=w.eval('D');
@@ -47,6 +52,7 @@ for(const width of [320,390,440,700,736,1280]){
   for(const key of ['phone','stand','start','end'])assert(!$('[data-pin-value="'+key+'"]').parentElement.classList.contains('is-empty'));
   assert.deepEqual(Array.from(dialog.querySelectorAll('.kp-pin-phase output'),e=>e.textContent),['0.4 km','300 m','0.7 km']);
   assert.equal(api.getState().finish,295.1);assert.equal($('.kp-pin-road-direction').textContent,'下り');assert.equal($('.kp-pin-total').textContent,'1km');assert($('[data-pin-value="finish"]').readOnly);
+  assert(ruler.classList.contains('has-pin-controls'),'倍率 shares a packed PIN row without a separate top strip');
   assert.equal(doc.querySelectorAll('.kp-pin-map-anchor').length,5);assert.equal(doc.querySelectorAll('.kp-pin-map-label').length,5);assert.equal(ruler.querySelectorAll('.kr-pin-label').length,5);
   for(const label of Object.values(core.names)){assert([...doc.querySelectorAll('.kp-pin-map-label>span')].some(e=>e.textContent===label));assert([...ruler.querySelectorAll('.kr-pin-label>span')].some(e=>e.textContent===label));}
   assert.equal(ruler.querySelectorAll('.kr-pin-sections line').length,3);assert.equal(doc.querySelectorAll('.kp-pin-section').length,3);

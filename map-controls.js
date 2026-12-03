@@ -1,5 +1,24 @@
 (() => {
   const container = map.getContainer();
+  // Keep Leaflet's wheel normalization, batching and cursor anchoring, but
+  // treat each batch as one level instead of scaling by the device's delta.
+  // This is scoped to this map; touch/pinch and fractional fit zooms stay intact.
+  const wheel = map.scrollWheelZoom;
+  if (wheel?._performZoom) {
+    const performZoom = wheel._performZoom, removeHooks = wheel.removeHooks;
+    const clearWheel = () => { clearTimeout(wheel._timer); wheel._timer = null; wheel._delta = 0; wheel._startTime = null; };
+    wheel._performZoom = function () {
+      const amount = this._delta; clearWheel();
+      if (!Number.isFinite(amount) || !amount) return;
+      const zoom = map.getZoom(), target = map._limitZoom(zoom + Math.sign(amount));
+      map._stop();
+      if (target === zoom) return;
+      if (map.options.scrollWheelZoom === 'center') map.setZoom(target);
+      else map.setZoomAround(this._lastMousePos, target);
+    };
+    wheel.removeHooks = function () { clearWheel(); return removeHooks.call(this); };
+    map.on('unload', () => { clearWheel(); wheel._performZoom = performZoom; wheel.removeHooks = removeHooks; });
+  }
   let following = false, headingUp = false, latest = null, fullscreenFallback = false;
   let savedFocus = null;
   const controls = L.control({ position: 'topleft' });

@@ -97,8 +97,8 @@
     }
     for(const [item,entry]of markers)if(!wanted.has(item)){layer.removeLayer(entry.marker);markers.delete(item);}
   }
-  let frame=0,moving=false;
-  function schedule(){if(frame||moving)return;frame=requestAnimationFrame(()=>{frame=0;if(!moving)draw()});}
+  let frame=0,moving=false,disposed=false;
+  function schedule(){if(frame||moving||disposed)return;frame=requestAnimationFrame(()=>{frame=0;if(!moving&&!disposed)draw()});}
   map.on('movestart',()=>{moving=true;if(frame){cancelAnimationFrame(frame);frame=0;}});
   map.on('moveend zoomend rotate',event=>{if(event?.type!=='rotate')moving=false;schedule();});
   const observer=new MutationObserver(schedule);
@@ -106,5 +106,6 @@
   for(const name of ['kpPane','selectedKpPane','trafficPriority0','trafficPriority1','trafficPriority2','trafficPriority3','trafficPriority4','trafficPriority5']){
     const p=map.getPane(name);if(p)observer.observe(p,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   }
+  map.on('unload',()=>{disposed=true;observer.disconnect();if(frame)cancelAnimationFrame(frame);frame=0;markers.clear();});
   map.on('trafficrendered',schedule);draw();
 })();

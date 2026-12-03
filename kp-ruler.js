@@ -66,6 +66,8 @@
   controls.innerHTML='<span class="kr-full-extent" hidden>全区間</span><label class="kr-span-label">スライダー倍率<select class="kr-span" aria-label="スライダー倍率"><option value="7">前後7km</option><option value="5">前後5km</option><option value="3">前後3km</option></select></label>';
   plot.prepend(controls);
   const spanSelect=controls.querySelector('select'),fullExtent=controls.querySelector('.kr-full-extent');
+  let controlMetricKey='',controlWidth=168,controlHeight=28;
+  const coarsePointer=root.matchMedia?.('(pointer: coarse)');
   const directionWash=doc.createElement('div');directionWash.className='kr-motion-field';directionWash.setAttribute('aria-hidden','true');
   directionWash.innerHTML='<div class="kr-motion-origin"><div class="kr-motion-stream"><i></i>'+[0,1,2].map(()=>'<svg viewBox="0 0 18 24" aria-hidden="true"><path d="m5 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>').join('')+'</div></div>';plot.appendChild(directionWash);
   let drag=null,frame=0,motion=0,animationTarget=null,ownSelection=false,inView=true,disposed=false;
@@ -184,11 +186,17 @@
   }
   function drawPinPlan(){
     if(!pinPlan?.points.length&&!pinPlan?.segments.length&&!pinButtons.size&&!pinSegments.size&&!pinDots.size)return;
+    const metricKey=[width,fullExtent.hidden,coarsePointer?.matches].join(':');
+    if(metricKey!==controlMetricKey){const box=controls.getBoundingClientRect();controlWidth=Math.ceil(box.width||168);controlHeight=Math.ceil(box.height||(coarsePointer?.matches?44:28));controlMetricKey=metricKey;pinDrawKey='';}
     const drawKey=[pinGeometryKey,pinPlan?.active,active?.key,width,view?.high,view?.pixels].join('|');
     if(drawKey===pinDrawKey)return;pinDrawKey=drawKey;
     const visible=active&&view&&pinPlan?.roadKey===active.key;
     const points=visible?pinPlan.points.map(p=>({...p,x:(view.high-p.kp)*view.pixels})).filter(p=>p.x>=0&&p.x<=width):[];
-    const packed=root.KPMAPPinPlanCore?.packLabels(points,width)||{labels:[],space:0};
+    const shareControls=points.length>0&&(width>=900||controlWidth+128+7<=width-12);
+    const packed=root.KPMAPPinPlanCore?.packLabels(shareControls?[...points,{key:'controls',x:width+1,width:controlWidth}]:points,width)||{labels:[],space:0};
+    const controlSlot=packed.labels.find(p=>p.key==='controls');packed.labels=packed.labels.filter(p=>p.key!=='controls');
+    if(panel.classList.contains('has-pin-controls')!==!!controlSlot)panel.classList.toggle('has-pin-controls',!!controlSlot);
+    pinStyle(controls,'left',controlSlot?controlSlot.left+'px':'auto');pinStyle(controls,'right',controlSlot?'auto':'8px');pinStyle(controls,'top',controlSlot?(8+controlSlot.lane*53+(46-controlHeight)/2)+'px':'4px');
     const show=packed.labels.length>0||visible&&pinPlan.segments.some(s=>Math.max(s.from,s.to)>=view.high-width/view.pixels&&Math.min(s.from,s.to)<=view.high);
     if(panel.classList.contains('has-pin-plan')!==!!show)panel.classList.toggle('has-pin-plan',!!show);pinStyle(panel,'--kr-pin-space',(show?packed.space:0)+'px');
     pinAttr(pinLeaders,'viewBox','0 0 '+width+' '+(122+(show?packed.space:0)));
@@ -398,7 +406,7 @@
   root.addEventListener('resize',fitViewportSoon);root.visualViewport?.addEventListener('resize',fitViewportSoon);
   map.on('resize',fitViewportSoon);
   doc.addEventListener('fullscreenchange',fitViewportSoon);doc.addEventListener('focusout',afterEditing);
-  doc.fonts?.ready.then(fitViewportSoon);fitViewportSoon();
+  doc.fonts?.ready.then(()=>{controlMetricKey='';pinDrawKey='';schedule();fitViewportSoon();});fitViewportSoon();
   const visibility=root.IntersectionObserver?new root.IntersectionObserver(entries=>{
     inView=entries[0]?.isIntersecting!==false;
     if(!inView)clearDirection();
