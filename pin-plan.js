@@ -1,12 +1,14 @@
 (()=>{
   'use strict';
   if(typeof map==='undefined'||typeof D==='undefined'||!window.KPMAPPinPlanCore)return;
-  const core=KPMAPPinPlanCore,container=map.getContainer(),plans=new Map(),positionCache=new Map();
+  const core=KPMAPPinPlanCore,container=map.getContainer(),positionCache=new Map();
   const colors={phone:'#8752bf',stand:'#d99a10',taper:'#ed6543',parallel:'#189777'};
   const phases={phone:'phone',stand:'stand',start:'taper',finish:'parallel',end:'parallel'};
   const launches=[],markers=new Map(),svgNS='http://www.w3.org/2000/svg';
   let roadKey=r.value,open=false,modal=false,nativeModal=false,savedFocus=null,locked=[],frame=0,disposed=false,lastGeometry='',shape=null;
-  const data=()=>{if(!plans.has(roadKey))plans.set(roadKey,{phone:null,stand:null,start:null,end:null,distance:300,custom:false,active:'start'});return plans.get(roadKey);};
+  // Road selection changes interpretation and geometry, never the entered values.
+  const planInputs={phone:null,stand:null,start:null,end:null,distance:300,custom:false,active:'start'};
+  const data=()=>planInputs;
   const svg=(tag,attrs={})=>{const e=document.createElementNS(svgNS,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);return e;};
   const dialog=document.createElement('dialog');dialog.id='kpmapPinWindow';dialog.className='kp-pin-window';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-labelledby','kpmapPinTitle');dialog.setAttribute('aria-modal','false');dialog.dataset.modal='false';
   const field=(key,readonly=false)=>'<label class="kp-pin-field '+(key==='end'?'kp-pin-end':'')+'" data-field="'+key+'"><span class="kp-pin-caption">'+core.names[key]+(readonly?'<small>自動</small>':'')+'</span><span class="kp-pin-input"><input type="number" step="0.001" inputmode="decimal" data-pin-value="'+key+'" aria-label="'+core.names[key]+'" aria-describedby="kpmapPinError" '+(readonly?'readonly':'')+'><span>KP</span></span></label>';

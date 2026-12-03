@@ -10,8 +10,13 @@ focus and page scrolling on close or resize. Escape closes PIN first.
 
 The PIN window has its own road selector, synchronized both ways with the
 main map road selector. The automatic up/down result stays beside it, with
-regulation distance on the following row. Each road has a separate in-memory
-plan that is restored when returning to that road. Reload starts with blank KP inputs;
+regulation distance on the following row. A single in-memory set of inputs is
+shared across road selections: switching either road selector preserves all
+entered KP values, taper distance, custom/preset mode, zero and blank fields.
+The selected road changes only validation, direction and map/ruler geometry.
+Unrecorded KP is reported without clearing or clamping the numbers, and returning
+to a road keeps the current edits rather than restoring an older road snapshot.
+Reload starts with blank KP inputs;
 taper distance alone defaults to 300 m, with 200 m and custom choices.
 Taper end is read-only. Direction comes from taper start to end, falling back
 to stand start to taper start while the end is blank. Increasing KP is 下り on
