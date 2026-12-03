@@ -4,7 +4,7 @@ module.exports=async function createHarness(directory,options={}){
   const dist=path.resolve(directory),fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/traffic-2026-10-03.json')));
   const state={now:Date.now(),hidden:false,width:options.width||1280,height:options.height||900,
     offline:false,fetches:0,errors:[],intervals:[],strokeCalls:0,images:0,callback:null,feed:fixture,
-    watchStarts:0,watchClears:0,watchActive:false,openedUrls:[]};
+    watchStarts:0,watchClears:0,watchActive:false,openedUrls:[],storageWrites:[]};
   class Resources extends ResourceLoader{
     fetch(url){
       if(url.includes('/leaflet@1.9.4/dist/leaflet.js'))return Promise.resolve(fs.readFileSync(require.resolve('leaflet/dist/leaflet.js')));
@@ -17,6 +17,12 @@ module.exports=async function createHarness(directory,options={}){
   vc.on('error',(...args)=>{if(!state.offline&&!state.expectedNetworkError)state.errors.push(args.join(' '));});
   const dom=new JSDOM(fs.readFileSync(path.join(dist,'index.html'),'utf8'),{url:'https://kpmap.test/',runScripts:'dangerously',resources:new Resources(),pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
     w.Date.now=()=>state.now;
+    if(options.storageDenied)Object.defineProperty(w,'localStorage',{get(){throw new w.DOMException('Storage unavailable','SecurityError');}});
+    else{
+      for(const[key,value]of Object.entries(options.storageData||{}))w.localStorage.setItem(key,value);
+      const setItem=w.Storage.prototype.setItem;
+      w.Storage.prototype.setItem=function(key,value){state.storageWrites.push({key,value});return setItem.call(this,key,value);};
+    }
     const nativeTimeout=w.setTimeout.bind(w);
     w.setTimeout=(fn,ms,...args)=>{if(ms===20000&&state.captureTimeout)state.abortTimeout=fn;return nativeTimeout(fn,ms,...args);};
     Object.defineProperties(w.HTMLElement.prototype,{clientWidth:{get(){return state.width;}},clientHeight:{get(){return this.id==='m'?Math.round(state.height*.7):state.height;}}});

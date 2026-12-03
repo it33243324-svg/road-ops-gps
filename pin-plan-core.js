@@ -4,6 +4,21 @@
   const keys=Object.keys(names),round=n=>Math.round(n*1000)/1000;
   const number=value=>value===null||value===undefined||String(value).trim()===''?null:Number.isFinite(Number(value))?round(Number(value)):null;
   const format=n=>Number.isFinite(n)?String(round(n)):'';
+  // Store only entered values. Coordinates, direction and calculated values
+  // are rebuilt from the current road data when the plan is restored.
+  function savedPlan(value,roads){
+    if(!value||value.version!==1||!roads.includes(value.roadKey)||!value.values)return null;
+    const values={};
+    for(const key of ['phone','stand','start','end','distance']){
+      const n=value.values[key];
+      if(n!==null&&(typeof n!=='number'||!Number.isFinite(n)))return null;
+      values[key]=n===null?null:round(n);
+      if(n!==null&&!Number.isFinite(values[key]))return null;
+    }
+    if(typeof value.values.custom!=='boolean')return null;
+    values.custom=value.values.custom;
+    return {version:1,roadKey:value.roadKey,values};
+  }
   function calculate(input,roadKey){
     const values={};for(const key of ['phone','stand','start','end','distance'])values[key]=number(input[key]);
     let direction=0;
@@ -39,7 +54,7 @@
     }
     return {labels:result,space:result.length?lanes*53+8:0};
   }
-  const api={names,keys,number,format,round,calculate,coordinate,sections,packLabels};
+  const api={names,keys,number,format,round,savedPlan,calculate,coordinate,sections,packLabels};
   root.KPMAPPinPlanCore=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

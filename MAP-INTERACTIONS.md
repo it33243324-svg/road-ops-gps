@@ -18,14 +18,13 @@ map. The × action closes the window; the former lower Close button is removed.
 
 The PIN window has its own road selector, synchronized both ways with the
 main map road selector. The automatic up/down result stays beside it, with
-regulation distance on the following row. A single in-memory set of inputs is
+regulation distance on the following row. One current set of inputs is
 shared across road selections: switching either road selector preserves all
 entered KP values, taper distance, custom/preset mode, zero and blank fields.
 The selected road changes only validation, direction and map/ruler geometry.
 Unrecorded KP is reported without clearing or clamping the numbers, and returning
 to a road keeps the current edits rather than restoring an older road snapshot.
-Reload starts with blank KP inputs;
-taper distance alone defaults to 300 m, with 200 m and custom choices.
+The last inputs, road, taper mode, selected save slot and display state are saved in localStorage and restored after closing/reloading the same browser. Only entered values are stored; taper end, total, coordinates and direction are recalculated. New users start with blank KP inputs and 300 m taper distance, with 200 m and custom choices. Storage failure leaves editing usable and is shown in the PIN window. A separate versioned localStorage record holds at most three explicit snapshots. Header buttons 1/2/3 load a populated snapshot or select an empty destination without clearing current values; the save button registers or explicitly overwrites that destination. Editing the automatic last-input draft never overwrites snapshots. Unsupported/corrupt stored records are ignored.
 Taper end is read-only. Direction comes from taper start to end, falling back
 to stand start to taper start while the end is blank. Increasing KP is 下り on
 the four supported roads, as in the existing current-location rules. Unknown
@@ -40,7 +39,7 @@ Invalid ordering or an overlong taper suppresses section lines. Individual
 recorded points can still be inspected. The 18 px colored strokes with white
 edges overlay the normal road line while traffic icons remain in their panes.
 
-Closing PIN preserves its map/ruler display. Point labels navigate to the
+The PIN launcher opens/closes the editor independently of the adjacent ON/OFF switch. The two launch locations share one display state: ON shows an emerald button with the same glow/ripple rhythm as KP/Google Map; OFF removes effects and hides all PIN map/ruler overlays without erasing inputs or snapshots. Viewing a regulation section explicitly turns display on. Closing PIN preserves its current display state. Point labels navigate to the
 exact calculated point and highlight the corresponding field without changing
 the normal map KP selection. If there is no normal selection, the ruler can
 use the first plan point as its reference; regular slider gestures still
@@ -191,3 +190,5 @@ Fullscreen controls move 10 px inward, respecting device safe areas; the Google 
 The slider has a display-range selector for ±7, ±5 and ±3 km. With no explicit choice it follows the existing PC ±7 / phone ±5 defaults; after choosing, the range survives responsive resizes and road changes. Range changes keep the actual KP selection and map position. A shorter recorded road still fills the available width and is marked 全区間.
 
 PIN manual fields use a pale amber empty state and 未入力 placeholder; zero is a value and calculated fields stay neutral. PIN section layers, ruler labels and leader lines are retained across edits, and an unchanged map view does not reproject PIN points. Offscreen/hidden rendering pauses until visible. Road endpoint projections use a bounded cache per immutable road chain.
+
+While the slider changes KP through a drag, wheel, tap or keyboard, its active edge shows moving chevrons and the range toolbar says ← KP増加 / KP減少 →. These directions follow the reversed KP axis and work on the fitted short road too. Reversal updates immediately. Feedback disappears after 450 ms without movement and clears on cancellation, hidden/offscreen state, range changes and teardown. Only the small arrow layer animates, using transform/opacity; reduced-motion retains a static directional cue.

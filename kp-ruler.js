@@ -66,9 +66,11 @@
   controls.innerHTML='<span class="kr-full-extent" hidden>全区間</span><label class="kr-span-label">表示範囲<select class="kr-span" aria-label="スライダーの表示範囲"><option value="7">前後7km</option><option value="5">前後5km</option><option value="3">前後3km</option></select></label>';
   plot.before(controls);
   const spanSelect=controls.querySelector('select'),fullExtent=controls.querySelector('.kr-full-extent');
+  const directionHint=doc.createElement('span');directionHint.className='kr-motion-status';directionHint.setAttribute('aria-hidden','true');controls.prepend(directionHint);
+  const directionWash=doc.createElement('div');directionWash.className='kr-motion-wash';directionWash.setAttribute('aria-hidden','true');directionWash.innerHTML='<span>‹‹‹</span>';plot.appendChild(directionWash);
   let drag=null,frame=0,motion=0,animationTarget=null,ownSelection=false,inView=true,disposed=false;
   let renderKey='',movingGroup=null,numericLabels=[],facilityNodes=[],track=null,lastValue='';
-  let wheelTimer=0,pulseTimer=0,effects=[];
+  let wheelTimer=0,pulseTimer=0,directionTimer=0,effects=[];
   let pinPlan=null,pinTrack=null,pinGeometryKey='',pinDrawKey='';
   const pinLeaders=make('svg',{class:'kr-pin-leaders','aria-hidden':'true'}),pinLabels=doc.createElement('div'),pinButtons=new Map(),pinSegments=new Map(),pinDots=new Map(),pinLinks=new Map(),pinStyles=new WeakMap();
   const pinAttr=(node,key,value)=>{value=String(value);if(node.getAttribute(key)!==value)node.setAttribute(key,value);};
@@ -78,6 +80,13 @@
   pinLabels.className='kr-pin-labels';plot.append(pinLeaders,pinLabels);
   const reduce=root.matchMedia?.('(prefers-reduced-motion: reduce)');
   const canAnimate=()=>!reduce?.matches&&!doc.hidden&&inView;
+  function clearDirection(){clearTimeout(directionTimer);directionTimer=0;delete panel.dataset.navigation;}
+  function showDirection(from,to){
+    if(doc.hidden||!inView||Math.abs(to-from)<.000001)return;
+    const direction=to>from?'increase':'decrease';
+    if(panel.dataset.navigation!==direction){panel.dataset.navigation=direction;directionHint.textContent=direction==='increase'?'← KP増加':'KP減少 →';}
+    clearTimeout(directionTimer);directionTimer=root.setTimeout(clearDirection,450);
+  }
   // Keep attribution on the map, sharing its bottom row with the scale.
   const mapElement=map.getContainer(),credit=map.attributionControl?.getContainer();
   let creditObserver=null;
@@ -265,9 +274,10 @@
     }finally{ownSelection=false;}
     pulse();announce();
   }
-  function moveTo(value,{select=false,smooth=true}={}){
+  function moveTo(value,{select=false,smooth=true,feedback=false}={}){
     cancelMotion();if(!active)return;
     const target=nearestMark(active.marks,clamp(value));if(!target)return;
+    if(feedback)showDirection(center,target[0]);
     if(!smooth||!canAnimate()||Math.abs(center-target[0])<.002){center=target[0];draw();if(select)commit();return;}
     const start=center,at=root.performance.now(),duration=select?220:260;
     animationTarget={value:target[0],select};
@@ -289,13 +299,14 @@
   }
   function cancelDrag(){
     if(!drag)return;
+    clearDirection();
     const cancelled=drag;drag=null;panel.classList.remove('is-dragging');
     if(range.hasPointerCapture?.(cancelled.id))range.releasePointerCapture(cancelled.id);
     center=cancelled.start;draw();
   }
   range.addEventListener('pointerdown',event=>{
     if(range.disabled||event.button!==0)return;
-    cancelMotion();clearTimeout(wheelTimer);stopEffects();
+    cancelMotion();clearTimeout(wheelTimer);stopEffects();clearDirection();
     range.focus({preventScroll:true});range.setPointerCapture?.(event.pointerId);
     const box=readout.getBoundingClientRect(),fromReadout=event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom;
     drag={fromReadout,id:event.pointerId,x:event.clientX,y:event.clientY,start:center,width,left:plot.getBoundingClientRect().left,pixels:view.pixels,high:view.high,fitted:view.fitted,distance:0,vertical:false};
@@ -307,7 +318,7 @@
     if(Math.abs(dy)>Math.abs(dx)+8&&Math.abs(dx)<8){drag.vertical=true;return;}
     if(drag.vertical)return;
     drag.distance=Math.max(drag.distance,Math.abs(dx));
-    if(drag.distance>3){panel.classList.add('is-dragging');center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels:drag.high-(event.clientX-drag.left)/drag.pixels):drag.start+dx/drag.pixels);schedule();}
+    if(drag.distance>3){panel.classList.add('is-dragging');const previous=center;center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels:drag.high-(event.clientX-drag.left)/drag.pixels):drag.start+dx/drag.pixels);showDirection(previous,center);schedule();}
   });
   range.addEventListener('pointerup',event=>{
     if(!drag||event.pointerId!==drag.id)return;
@@ -315,33 +326,34 @@
     if(range.hasPointerCapture?.(event.pointerId))range.releasePointerCapture(event.pointerId);
     if(done.vertical){center=done.start;draw();return;}
     const target=done.distance<4?(done.fromReadout?done.start:done.high-(event.clientX-done.left)/done.pixels):center;
-    moveTo(target,{select:true});event.preventDefault();
+    moveTo(target,{select:true,feedback:true});event.preventDefault();
   });
   range.addEventListener('pointercancel',cancelDrag);
   range.addEventListener('lostpointercapture',cancelDrag);
   range.addEventListener('keydown',event=>{
     if(!active)return;
     const step=event.shiftKey ? .5 : .1,delta={ArrowRight:-step,ArrowUp:step,ArrowLeft:step,ArrowDown:-step,PageUp:1,PageDown:-1};
-    if(event.key in delta){event.preventDefault();moveTo(center+delta[event.key],{select:true,smooth:false});}
-    else if(event.key==='Home'){event.preventDefault();moveTo(active.min,{select:true});}
-    else if(event.key==='End'){event.preventDefault();moveTo(active.max,{select:true});}
+    if(event.key in delta){event.preventDefault();moveTo(center+delta[event.key],{select:true,smooth:false,feedback:true});}
+    else if(event.key==='Home'){event.preventDefault();moveTo(active.min,{select:true,feedback:true});}
+    else if(event.key==='End'){event.preventDefault();moveTo(active.max,{select:true,feedback:true});}
   });
   // Native accessibility actions can adjust the range without pointer events.
-  range.addEventListener('input',()=>{if(!drag)moveTo(Number(range.value),{select:true,smooth:false});});
+  range.addEventListener('input',()=>{if(!drag)moveTo(Number(range.value),{select:true,smooth:false,feedback:true});});
   range.addEventListener('wheel',event=>{
     if(!active||drag||Math.abs(event.deltaX)<Math.abs(event.deltaY)&&!event.shiftKey)return;
     const amount=event.deltaX||event.deltaY;if(!amount)return;
-    event.preventDefault();cancelMotion();center=clamp(center-amount/view.pixels);schedule();
+    event.preventDefault();cancelMotion();const previous=center;center=clamp(center-amount/view.pixels);showDirection(previous,center);schedule();
     clearTimeout(wheelTimer);wheelTimer=root.setTimeout(()=>moveTo(center,{select:true}),130);
   },{passive:false});
   spanSelect.addEventListener('change',()=>{
     const value=Number(spanSelect.value);if(![3,5,7].includes(value))return;
-    cancelDrag();cancelMotion();stopEffects();clearTimeout(wheelTimer);chosenSpan=value;
+    cancelDrag();cancelMotion();stopEffects();clearDirection();clearTimeout(wheelTimer);chosenSpan=value;
     const ref=basis();if(ref)center=ref.kp;
     renderKey='';draw();status.textContent='表示範囲を前後'+value+'kmに変更しました';
   });
   function selectionChanged(){
     if(ownSelection)return;
+    clearDirection();
     selectedBase=readSelection();
     adoptBasis();
   }
@@ -350,17 +362,18 @@
   r.addEventListener('change',selectionChanged);
   doc.getElementById('legend')?.addEventListener('click',event=>{if(event.target.closest('.chip'))selectionChanged();});
   doc.addEventListener('visibilitychange',()=>{
-    if(doc.hidden){cancelDrag();const target=animationTarget;cancelMotion();stopEffects();clearTimeout(wheelTimer);if(target){center=target.value;draw();if(target.select)commit();}}
+    if(doc.hidden){cancelDrag();clearDirection();const target=animationTarget;cancelMotion();stopEffects();clearTimeout(wheelTimer);if(target){center=target.value;draw();if(target.select)commit();}}
     else schedule();
   });
   const observer=root.ResizeObserver?new root.ResizeObserver(schedule):null;
   if(observer)observer.observe(plot);else root.addEventListener('resize',schedule);
   const visibility=root.IntersectionObserver?new root.IntersectionObserver(entries=>{
     inView=entries[0]?.isIntersecting!==false;
+    if(!inView)clearDirection();
     if(!inView&&motion){const target=animationTarget;cancelMotion();if(target){center=target.value;draw();if(target.select)commit();}}
   }):null;
   visibility?.observe(panel);
-  map.on('unload',()=>{disposed=true;cancelMotion();stopEffects();clearTimeout(wheelTimer);if(frame)root.cancelAnimationFrame(frame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();});
+  map.on('unload',()=>{disposed=true;cancelMotion();stopEffects();clearDirection();clearTimeout(wheelTimer);if(frame)root.cancelAnimationFrame(frame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();});
   selectedBase=readSelection();
   if(selectedBase){active=record(selectedBase.key);center=selectedBase.kp;}
   api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,requestedSpan:chosenSpan??(width<=700?5:7),fitted:!!view?.fitted,available:!!active,dragging:!!drag});

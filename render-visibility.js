@@ -11,9 +11,9 @@
     body:is(.kpmap-map-dragging,.kpmap-map-zooming) .kpmap-environment::before,
     body:is(.kpmap-map-dragging,.kpmap-map-zooming) .kpmap-environment-shine::after,
     body:is(.kpmap-map-dragging,.kpmap-map-zooming) .kpmap-brand span,
-    body:is(.kpmap-map-dragging,.kpmap-map-zooming) :is(#go,#gmap,.gmap-selected-action),
-    body:is(.kpmap-map-dragging,.kpmap-map-zooming) :is(#go,#gmap,.gmap-selected-action)::before,
-    body:is(.kpmap-map-dragging,.kpmap-map-zooming) :is(#go,#gmap,.gmap-selected-action)::after,
+    body:is(.kpmap-map-dragging,.kpmap-map-zooming) :is(#go,#gmap,.gmap-selected-action,.kp-pin-launch),
+    body:is(.kpmap-map-dragging,.kpmap-map-zooming) :is(#go,#gmap,.gmap-selected-action,.kp-pin-launch)::before,
+    body:is(.kpmap-map-dragging,.kpmap-map-zooming) :is(#go,#gmap,.gmap-selected-action,.kp-pin-launch)::after,
     body:is(.kpmap-map-dragging,.kpmap-map-zooming) .location-wave,
     body:is(.kpmap-map-dragging,.kpmap-map-zooming) .map-fullscreen-shortcut::before,
     body:is(.kpmap-map-dragging,.kpmap-map-zooming) .map-fullscreen-shortcut::after{animation-play-state:paused!important}

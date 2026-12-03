@@ -4,13 +4,33 @@
   const core=KPMAPPinPlanCore,container=map.getContainer(),positionCache=new Map();
   const colors={phone:'#8752bf',stand:'#d99a10',taper:'#ed6543',parallel:'#189777'};
   const phases={phone:'phone',stand:'stand',start:'taper',finish:'parallel',end:'parallel'};
-  const launches=[],markers=new Map(),svgNS='http://www.w3.org/2000/svg';
+  const launches=[],toggles=[],launchGroups=[],markers=new Map(),svgNS='http://www.w3.org/2000/svg';
   let roadKey=r.value,open=false,modal=false,nativeModal=false,savedFocus=null,locked=[],frame=0,disposed=false,lastGeometry='',shape=null;
   let lastPinView='',layoutVersion=0,blockedDirty=true,blockedRect=null,pinInView=true,pinZooming=false;
   const invalidateLayout=()=>{layoutVersion++;blockedDirty=true;};
   // Road selection changes interpretation and geometry, never the entered values.
   const planInputs={phone:null,stand:null,start:null,end:null,distance:300,custom:false,active:'start'};
   const data=()=>planInputs;
+  const storageKeys={draft:'kpmap.pin.draft.v1',slots:'kpmap.pin.slots.v1'},roadKeys=Object.keys(D);
+  let storageIssue=false,lastDraft='',selectedSlot=1,enabled=true;
+  function readStorage(key){
+    let raw;try{raw=localStorage.getItem(key);}catch(_){storageIssue=true;return null;}
+    try{return raw?JSON.parse(raw):null;}catch(_){return null;}
+  }
+  function writeStorage(key,value){try{localStorage.setItem(key,value);storageIssue=false;return true;}catch(_){storageIssue=true;return false;}}
+  const storedDraft=readStorage(storageKeys.draft),storedSlots=readStorage(storageKeys.slots);
+  const slots=Array.from({length:3},(_,i)=>storedSlots?.version===1&&Array.isArray(storedSlots.items)?core.savedPlan(storedSlots.items[i],roadKeys):null);
+  const restored=storedDraft?.version===1?core.savedPlan(storedDraft.plan,roadKeys):null;
+  if(restored){
+    Object.assign(planInputs,restored.values);roadKey=restored.roadKey;
+    if(typeof storedDraft.enabled==='boolean')enabled=storedDraft.enabled;
+    if([1,2,3].includes(storedDraft.slot))selectedSlot=storedDraft.slot;
+  }
+  const snapshot=()=>({version:1,roadKey,values:Object.fromEntries(['phone','stand','start','end','distance','custom'].map(key=>[key,data()[key]]))});
+  function persistDraft(){
+    const value=JSON.stringify({version:1,plan:snapshot(),enabled,slot:selectedSlot});
+    if(value!==lastDraft&&writeStorage(storageKeys.draft,value))lastDraft=value;
+  }
   const svg=(tag,attrs={})=>{const e=document.createElementNS(svgNS,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);return e;};
   const text=(node,value)=>{value=String(value);if(node.textContent===value)return false;node.textContent=value;return true;};
   const attr=(node,key,value)=>{value=String(value);if(node.getAttribute(key)!==value)node.setAttribute(key,value);};
@@ -19,6 +39,33 @@
   const dialog=document.createElement('dialog');dialog.id='kpmapPinWindow';dialog.className='kp-pin-window';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-labelledby','kpmapPinTitle');dialog.setAttribute('aria-modal','false');dialog.dataset.modal='false';
   const field=(key,readonly=false)=>'<label class="kp-pin-field '+(key==='end'?'kp-pin-end':'')+'" data-field="'+key+'"><span class="kp-pin-caption">'+core.names[key]+(readonly?'<small>自動</small>':'')+'</span><span class="kp-pin-input"><input type="number" step="0.001" inputmode="decimal" data-pin-value="'+key+'" aria-label="'+core.names[key]+'" aria-describedby="kpmapPinError" '+(readonly?'readonly':'')+'><span>KP</span></span></label>';
   dialog.innerHTML='<div class="kp-pin-head"><span id="kpmapPinTitle" class="kp-pin-title"><b>PIN</b>規制補助</span><button type="button" class="kp-pin-close" aria-label="PIN操作画面を閉じる">×</button></div><div class="kp-pin-summary"><div class="kp-pin-road-line"><select class="kp-pin-road-select" aria-label="PINの道路"></select><output class="kp-pin-road-direction" aria-label="PINの上下線" aria-live="polite"></output></div><div class="kp-pin-total-row"><span>規制距離</span><output class="kp-pin-total" aria-label="規制距離">—<small>km</small></output></div></div><div class="kp-pin-form">'+field('phone')+field('stand')+field('start')+field('finish',true)+'<div class="kp-pin-distance"><span class="kp-pin-caption">テーパー距離</span><div class="kp-pin-presets" role="group" aria-label="テーパー距離"><button type="button" data-distance="300" aria-pressed="true">300 m</button><button type="button" data-distance="200" aria-pressed="false">200 m</button><button type="button" data-distance="custom" aria-pressed="false">自由入力</button></div><label class="kp-pin-custom" hidden><span class="kp-pin-input"><input type="number" min="1" step="1" inputmode="numeric" data-pin-value="distance" aria-label="自由入力のテーパー距離" aria-describedby="kpmapPinError"><span>m</span></span></label></div>'+field('end')+'</div><p class="kp-pin-error" id="kpmapPinError" role="alert"></p><div class="kp-pin-key"><span style="--pin-color:'+colors.stand+'"><i></i>立標区間</span><span style="--pin-color:'+colors.taper+'"><i></i>テーパー</span><span style="--pin-color:'+colors.parallel+'"><i></i>平行部</span></div><div class="kp-pin-foot"><button type="button" class="kp-pin-view" disabled>規制区間を見る</button></div>';
+  const slotGroup=document.createElement('div');slotGroup.className='kp-pin-slots';slotGroup.setAttribute('role','group');slotGroup.setAttribute('aria-label','PINの保存枠');
+  slotGroup.innerHTML=[1,2,3].map(n=>'<button type="button" data-pin-slot="'+n+'">'+n+'</button>').join('');
+  dialog.querySelector('.kp-pin-close').before(slotGroup);
+  const storageRow=document.createElement('div');storageRow.className='kp-pin-storage';
+  storageRow.innerHTML='<span class="kp-pin-storage-status" role="status" aria-live="polite"></span><button type="button" class="kp-pin-save"></button>';
+  dialog.querySelector('.kp-pin-head').after(storageRow);
+  const slotButtons=Array.from(slotGroup.children),storageStatus=storageRow.querySelector('span'),saveButton=storageRow.querySelector('button');
+  function storageUI(message){
+    for(const button of slotButtons){const n=Number(button.dataset.pinSlot),saved=!!slots[n-1];attr(button,'aria-pressed',n===selectedSlot);attr(button,'data-saved',saved);attr(button,'aria-label','保存'+n+(saved?'を読み込む':'（未保存）を選択'));attr(button,'title','保存'+n+(saved?'を読み込み':'：現在の入力を保存できます'));}
+    const saved=slots[selectedSlot-1],same=saved&&JSON.stringify(saved)===JSON.stringify(snapshot());
+    text(saveButton,selectedSlot+(saved?'を上書き保存':'に保存'));
+    text(storageStatus,storageIssue?'このブラウザでは保存できません':message||(same?'保存'+selectedSlot+'と同じ内容':saved?'入力は自動保存・保存'+selectedSlot+'は未変更':'前回の入力を自動保存'));
+  }
+  slotGroup.addEventListener('click',event=>{
+    const button=event.target.closest('[data-pin-slot]');if(!button)return;
+    selectedSlot=Number(button.dataset.pinSlot);const saved=slots[selectedSlot-1];
+    if(saved){
+      Object.assign(data(),saved.values);data().active='start';roadKey=saved.roadKey;lastGeometry='';invalidateLayout();
+      if(r.value!==roadKey){r.value=roadKey;r.dispatchEvent(new Event('change',{bubbles:true}));}
+    }
+    update();storageUI(saved?'保存'+selectedSlot+'を読み込みました':'保存'+selectedSlot+'は未保存です');
+  });
+  saveButton.onclick=()=>{
+    const next=slots.slice();next[selectedSlot-1]=snapshot();
+    if(writeStorage(storageKeys.slots,JSON.stringify({version:1,items:next}))){slots[selectedSlot-1]=next[selectedSlot-1];storageUI('保存'+selectedSlot+'に保存しました');}
+    else storageUI();
+  };
   container.appendChild(dialog);L.DomEvent.disableClickPropagation(dialog);L.DomEvent.disableScrollPropagation(dialog);
   const roadSelect=dialog.querySelector('.kp-pin-road-select');
   const inputNodes=Array.from(dialog.querySelectorAll('[data-pin-value]'));
@@ -35,9 +82,23 @@
   map.createPane('pinPlanPane');map.getPane('pinPlanPane').style.zIndex='450';map.getPane('pinPlanPane').style.pointerEvents='none';
   const renderer=L.svg({pane:'pinPlanPane',padding:.4}),lines=L.layerGroup().addTo(map),sectionLayers=new Map();
   function addLaunch(after){
-    if(!after)return;const button=document.createElement('button');button.type='button';button.className='kp-pin-launch';button.textContent='PIN';button.setAttribute('aria-label','PIN 規制補助を開く');button.setAttribute('aria-controls',dialog.id);button.setAttribute('aria-expanded','false');after.after(button);button.onclick=()=>open?closeWindow():openWindow(button);launches.push(button);
+    if(!after)return;
+    const group=document.createElement('span');group.className='kp-pin-launch-group';
+    const button=document.createElement('button');button.type='button';button.className='kp-pin-launch';button.textContent='PIN';button.setAttribute('aria-label','PIN 規制補助を開く');button.setAttribute('aria-controls',dialog.id);button.setAttribute('aria-expanded','false');button.onclick=()=>open?closeWindow():openWindow(button);
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='kp-pin-toggle';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','PINを地図とスライダーに表示');toggle.onclick=()=>setEnabled(!enabled);
+    group.append(button,toggle);after.after(group);launches.push(button);toggles.push(toggle);launchGroups.push(group);
   }
   addLaunch(document.getElementById('gmap'));addLaunch(document.querySelector('.map-fullscreen-google'));
+  function syncEnabled(){
+    launches.forEach(button=>button.classList.toggle('is-enabled',enabled));
+    toggles.forEach(button=>{attr(button,'aria-checked',enabled);text(button,enabled?'ON':'OFF');});
+    overlay.hidden=!enabled||pinZooming;
+  }
+  function setEnabled(value){
+    value=!!value;if(value===enabled)return;enabled=value;lastGeometry='';lastPinView='';
+    if(enabled)lines.addTo(map);else{cancelPins();lines.remove();}
+    syncEnabled();update();
+  }
   const compact=()=>window.innerWidth<=700;
   function releaseLocks(){for(const e of locked){if(!e.wasInert){e.node.inert=false;e.node.removeAttribute('inert');}}locked=[];document.body.classList.remove('kp-pin-modal-open');backdrop.hidden=true;}
   function lockBackground(){
@@ -116,15 +177,15 @@
     presetButtons.forEach(b=>attr(b,'aria-pressed',state.custom?b.dataset.distance==='custom':Number(b.dataset.distance)===state.distance));
     fieldNodes.forEach(e=>attr(e,'data-focus',e.dataset.field===state.active));
     const signature=JSON.stringify([roadKey,...core.keys.map(k=>plan[k]),plan.distance,plan.error]);
-    if(signature!==lastGeometry){lastGeometry=signature;shape=plan;drawLines(plan);}else shape={...shape,active:plan.active};
-    const disabled=!!plan.error||!Number.isFinite(plan.start)||!Number.isFinite(plan.end)||!sectionLayers.size;
+    if(signature!==lastGeometry){lastGeometry=signature;shape=plan;if(enabled)drawLines(plan);}else shape={...shape,active:plan.active};
+    const disabled=!!plan.error||!Number.isFinite(plan.start)||!Number.isFinite(plan.end)||!(enabled?sectionLayers.size:plan.segments.length);
     if(viewButton.disabled!==disabled)viewButton.disabled=disabled;
-    window.KPMAPKpRuler?.setPlan(plan);schedule();
+    window.KPMAPKpRuler?.setPlan(enabled?plan:null);schedule();persistDraft();storageUI();
   }
   dialog.addEventListener('input',e=>{const key=e.target.dataset.pinValue;if(!key||e.target.readOnly)return;data()[key]=core.number(e.target.value);update(e.target);});
   dialog.addEventListener('focusin',e=>{const key=e.target.dataset.pinValue;if(core.keys.includes(key)&&data().active!==key){data().active=key;update(e.target);}});
   dialog.addEventListener('click',e=>{const b=e.target.closest('[data-distance]');if(!b)return;const state=data();state.custom=b.dataset.distance==='custom';if(!state.custom)state.distance=Number(b.dataset.distance);update();});
-  dialog.addEventListener('focusout',e=>{const key=e.target.dataset.pinValue;if(!key||!open)return;const plan=model(),point=plan.points.find(p=>p.key===key);if(point&&!map.getBounds().contains(point.point))navigate(point);});
+  dialog.addEventListener('focusout',e=>{const key=e.target.dataset.pinValue;if(!key||!open||!enabled)return;const plan=model(),point=plan.points.find(p=>p.key===key);if(point&&!map.getBounds().contains(point.point))navigate(point);});
   function drawLines(plan){
     const wanted=new Set();
     for(const section of plan.segments){
@@ -145,11 +206,12 @@
     data().active=point.key;window.dispatchEvent(new CustomEvent('kpmap-browse-map'));map.stop();map.panTo(point.point,{animate:false});update();
   }
   function revealPlan(){
-    if(!shape?.points.length)return;const points=shape.points.map(p=>p.point),bounds=map.getBounds().pad(-.1);if(points.every(p=>bounds.contains(p)))return;
+    if(!enabled||!shape?.points.length)return;const points=shape.points.map(p=>p.point),bounds=map.getBounds().pad(-.1);if(points.every(p=>bounds.contains(p)))return;
     window.dispatchEvent(new CustomEvent('kpmap-browse-map'));map.stop();if(points.length===1)map.panTo(points[0],{animate:false});else map.fitBounds(L.latLngBounds(points),{padding:[55,65],maxZoom:map.getZoom(),animate:false});
   }
   function viewRegulation(){
     const plan=model();if(plan.error||!Number.isFinite(plan.start)||!Number.isFinite(plan.end))return;
+    if(!enabled)setEnabled(true);
     const bounds=L.latLngBounds([]);lines.eachLayer(line=>{if(line.options.pinPhase)bounds.extend(line.getBounds());});
     if(!bounds.isValid())return;
     // Mobile closes its modal; desktop keeps the input window available.
@@ -177,7 +239,7 @@
     overlay.append(anchor,label);record={anchor,label,leader,name:label.firstElementChild,value:label.lastElementChild};markers.set(point.key,record);return record;
   }
   function drawPins(){
-    frame=0;if(disposed||pinZooming||document.hidden||!pinInView)return;
+    frame=0;if(disposed||!enabled||pinZooming||document.hidden||!pinInView)return;
     const plan=shape||model(),size=map.getSize(),center=map.getCenter(),w=size.x,h=size.y;
     const view=[lastGeometry,plan.active,w,h,center.lat,center.lng,map.getZoom(),map.getBearing?.()||0,open,modal,layoutVersion].join('|');
     if(view===lastPinView)return;lastPinView=view;
@@ -203,9 +265,9 @@
     for(const[key,record]of markers)if(!wanted.has(key)){record.anchor.remove();record.label.remove();record.leader.remove();markers.delete(key);}
   }
   function cancelPins(){if(frame)cancelAnimationFrame(frame);frame=0;}
-  function schedule(){if(!frame&&!disposed&&!pinZooming&&!document.hidden&&pinInView&&(shape?.points.length||markers.size))frame=requestAnimationFrame(drawPins);}
+  function schedule(){if(!frame&&!disposed&&enabled&&!pinZooming&&!document.hidden&&pinInView&&(shape?.points.length||markers.size))frame=requestAnimationFrame(drawPins);}
   function zoomStart(){pinZooming=true;overlay.hidden=true;cancelPins();}
-  function zoomEnd(){pinZooming=false;overlay.hidden=false;lastPinView='';schedule();}
+  function zoomEnd(){pinZooming=false;overlay.hidden=!enabled;lastPinView='';schedule();}
   function visibility(){if(document.hidden)cancelPins();else schedule();}
   function syncRoad(){
     if(D[r.value]&&roadKey!==r.value){roadKey=r.value;lastGeometry='';if(open){dialog.style.left='';dialog.style.top='';dialog.style.right='';}update();}
@@ -221,7 +283,8 @@
   head.addEventListener('pointerdown',e=>{if(modal||e.target.closest('button'))return;const box=dialog.getBoundingClientRect(),host=container.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:box.left-host.left,top:box.top-host.top};head.setPointerCapture?.(e.pointerId);e.preventDefault();e.stopPropagation();});
   head.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;dialog.style.right='auto';dialog.style.left=Math.max(4,Math.min(container.clientWidth-dialog.offsetWidth-4,drag.left+e.clientX-drag.x))+'px';dialog.style.top=Math.max(4,Math.min(container.clientHeight-dialog.offsetHeight-4,drag.top+e.clientY-drag.y))+'px';invalidateLayout();schedule();});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])head.addEventListener(event,()=>{drag=null;});
-  window.KPMAPPinPlan={getState:()=>({...model(),open,modal}),open:()=>openWindow(launches[0]),close:closeWindow};
-  map.on('unload',()=>{disposed=true;closeWindow();cancelPins();lines.remove();sectionLayers.clear();renderer.remove();overlay.remove();dialog.remove();backdrop.remove();launches.forEach(e=>e.remove());resizeObserver?.disconnect();visibilityObserver?.disconnect();map.off('move rotate',schedule);map.off('resize',resize);map.off('zoomstart',zoomStart);map.off('zoomend',zoomEnd);document.removeEventListener('keydown',keydown,true);document.removeEventListener('focusin',keepFocus,true);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('resize',resize);document.removeEventListener('fullscreenchange',resize);r.removeEventListener('change',syncRoad);window.removeEventListener('kpmap-kp-selected',syncRoad);window.removeEventListener('kpmap-pin-point-selected',choose);document.getElementById('legend')?.removeEventListener('click',legendChanged);window.KPMAPKpRuler?.setPlan(null);});
-  update();
+  window.KPMAPPinPlan={getState:()=>({...model(),open,modal,enabled,selectedSlot}),open:()=>openWindow(launches[0]),close:closeWindow,setEnabled};
+  map.on('unload',()=>{disposed=true;closeWindow();cancelPins();lines.remove();sectionLayers.clear();renderer.remove();overlay.remove();dialog.remove();backdrop.remove();launchGroups.forEach(e=>e.remove());resizeObserver?.disconnect();visibilityObserver?.disconnect();map.off('move rotate',schedule);map.off('resize',resize);map.off('zoomstart',zoomStart);map.off('zoomend',zoomEnd);document.removeEventListener('keydown',keydown,true);document.removeEventListener('focusin',keepFocus,true);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('resize',resize);document.removeEventListener('fullscreenchange',resize);r.removeEventListener('change',syncRoad);window.removeEventListener('kpmap-kp-selected',syncRoad);window.removeEventListener('kpmap-pin-point-selected',choose);document.getElementById('legend')?.removeEventListener('click',legendChanged);window.KPMAPKpRuler?.setPlan(null);});
+  if(restored&&r.value!==roadKey){r.value=roadKey;r.dispatchEvent(new Event('change',{bubbles:true}));}
+  if(!enabled)lines.remove();syncEnabled();update();
 })();

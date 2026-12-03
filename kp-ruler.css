@@ -5,6 +5,14 @@
 .kpmap-kp-ruler .kr-span{min-height:28px;margin:0;padding:3px 7px;background:#fff;color:#254359;border:1px solid #bdcede;border-radius:6px;font:650 13px/1.3 system-ui,sans-serif}
 .kpmap-kp-ruler .kr-full-extent{margin-right:auto;font-size:11px;color:#607b8e}
 .kpmap-kp-ruler .kr-full-extent[hidden]{display:none}
+.kpmap-kp-ruler .kr-motion-status{display:none;margin-right:auto;color:#126a91;font:800 12px/1.3 system-ui,sans-serif;white-space:nowrap}
+.kpmap-kp-ruler[data-navigation] .kr-motion-status{display:block}
+.kpmap-kp-ruler[data-navigation] .kr-full-extent{margin-right:0}
+.kpmap-kp-ruler .kr-motion-wash{display:none;position:absolute;top:calc(119px + var(--kr-pin-space,0px));left:0;width:84px;height:18px;pointer-events:none;z-index:2;overflow:hidden;background:linear-gradient(90deg,#51b9e245,transparent);border-left:3px solid #46a8cf}
+.kpmap-kp-ruler[data-navigation] .kr-motion-wash{display:block}
+.kpmap-kp-ruler .kr-motion-wash span{position:absolute;left:9px;top:-1px;color:#0f7199;font:900 19px/1 system-ui,sans-serif;letter-spacing:2px;animation:kr-direction-flow .65s ease-in-out infinite}
+.kpmap-kp-ruler[data-navigation="decrease"] .kr-motion-wash{left:auto;right:0;transform:scaleX(-1)}
+@keyframes kr-direction-flow{0%{transform:translateX(14px);opacity:.18}65%{opacity:.9}100%{transform:translateX(-6px);opacity:.18}}
 @media(pointer:coarse){.kpmap-kp-ruler .kr-span{min-height:44px}}
 .kpmap-kp-ruler+section.traffic{margin-top:4px}
 .kpmap-kp-ruler .kr-plot{height:196px;position:relative;overflow:hidden;user-select:none;touch-action:pan-y;contain:layout paint}
@@ -53,3 +61,4 @@
 #m .kpmap-inline-credit{position:absolute;right:calc(5px + env(safe-area-inset-right,0px));bottom:2px;z-index:800;float:none;width:max-content;max-width:calc(100% - 115px);margin:0;padding:0 3px;background:#ffffffe0;border-radius:2px;font:400 10px/12px system-ui,sans-serif;color:#667d8b;white-space:nowrap;box-shadow:none}
 #m.kpmap-credit-inside .leaflet-control-scale{margin-right:calc(var(--kpmap-credit-width,155px) + 12px + env(safe-area-inset-right,0px))}
 @media(prefers-reduced-motion:reduce){.kpmap-kp-ruler :is(.kr-value,.kr-handle,.kr-track,.kr-selection,.kr-readout){transition:none}.kpmap-kp-ruler .kr-halo,.kpmap-kp-ruler .kr-flare{display:none}}
+@media(prefers-reduced-motion:reduce){.kpmap-kp-ruler .kr-motion-wash span{animation:none;opacity:.8}}

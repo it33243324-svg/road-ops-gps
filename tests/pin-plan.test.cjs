@@ -32,13 +32,13 @@ for(const width of [320,390,440,700,736,1280]){
   assert.equal(pinRoad.value,'sanyo');
   const $=s=>dialog.querySelector(s),input=(key,value)=>{const el=$('[data-pin-value="'+key+'"]');el.value=String(value);el.dispatchEvent(new w.Event('input',{bubbles:true}));};
   const fill=values=>Object.entries(values).forEach(([key,value])=>input(key,value));
-  assert(api);assert.deepEqual(app.errors,[]);assert(!dialog.open);assert.equal(doc.querySelector('#gmap').nextElementSibling.className,'kp-pin-launch');assert.equal(doc.querySelectorAll('.kp-pin-launch').length,2);
+  assert(api);assert.deepEqual(app.errors,[]);assert(!dialog.open);assert(doc.querySelector('#gmap').nextElementSibling.querySelector('.kp-pin-launch')); assert.equal(doc.querySelectorAll('.kp-pin-launch').length,2);
   assert.equal(api.getState().distance,300);assert.equal(api.getState().points.length,0);assert.equal($('[data-pin-value="start"]').value,'');
   assert($('.kp-pin-view').disabled,'Viewing requires a valid regulation range');
   assert.equal($('.kp-pin-done'),null,'Only the upper × closes the PIN window');
   for(const key of ['phone','stand','start','end']){const el=$('[data-pin-value="'+key+'"]');assert(el.parentElement.classList.contains('is-empty'));assert.equal(el.placeholder,'未入力');}
   assert(!$('[data-pin-value="finish"]').parentElement.classList.contains('is-empty'),'Automatic fields are not marked as missing');
-  doc.querySelector('#gmap').nextElementSibling.click();assert(dialog.open);assert.equal(api.getState().modal,width<=700);assert.equal(dialog.getAttribute('aria-modal'),String(width<=700));
+  doc.querySelector('#gmap').nextElementSibling.querySelector('.kp-pin-launch').click();assert(dialog.open);assert.equal(api.getState().modal,width<=700);assert.equal(dialog.getAttribute('aria-modal'),String(width<=700));
   if(width<=700){assert(doc.querySelector('.kpmap-toolbar').closest('[inert]'));assert(doc.body.classList.contains('kp-pin-modal-open'));assert.equal(dialog.parentElement,doc.body,'Unsupported native dialogs still escape the clipped map');}
   else{assert(!doc.querySelector('[inert]'));assert.equal(dialog.parentElement,map.getContainer());map.panBy([12,0],{animate:false});assert(dialog.open,'Desktop browsing keeps PIN open');}
   fill(down);await wait(80);
