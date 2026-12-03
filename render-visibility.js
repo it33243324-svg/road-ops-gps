@@ -8,6 +8,8 @@
     .kpmap-render-paused *,.kpmap-render-paused::before,
     .kpmap-render-paused::after,.kpmap-render-paused *::before,
     .kpmap-render-paused *::after{animation-play-state:paused!important}
+    body:is(.kpmap-map-dragging,.kpmap-map-zooming) .kpmap-environment::before,
+    body:is(.kpmap-map-dragging,.kpmap-map-zooming) .kpmap-environment-shine::after,
     body:is(.kpmap-map-dragging,.kpmap-map-zooming) .kpmap-brand span,
     body:is(.kpmap-map-dragging,.kpmap-map-zooming) :is(#go,#gmap,.gmap-selected-action),
     body:is(.kpmap-map-dragging,.kpmap-map-zooming) :is(#go,#gmap,.gmap-selected-action)::before,

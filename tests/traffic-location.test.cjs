@@ -47,3 +47,23 @@ assert.equal(mid[0],34.02,'Interval midpoint must follow the road rather than cu
 const reverse = locate.intervalPath(bend,[34.02,132.04],[34,132]);
 assert.deepEqual(reverse,path.slice().reverse());
 console.log('PASS: 42 real events, separated tunnel locations, both-direction portals, aliases, unknown positions and road intervals');
+
+// Repeated endpoint projection must reuse work without changing the road path.
+let projectionWork=0;
+const countedMath=Object.create(Math);countedMath.sin=(value)=>{projectionWork++;return Math.sin(value);};
+const cachedRuntime={module:{exports:{}},Math:countedMath};
+vm.runInNewContext(fs.readFileSync('traffic-location.js','utf8'),cachedRuntime);
+const cached=cachedRuntime.module.exports;
+const a=routes.sanyo.marks.find(m=>m[0]===294.8).slice(1),b=routes.sanyo.marks.find(m=>m[0]===295.8).slice(1);
+const expected=JSON.stringify(locate.intervalPath(routes.sanyo,a,b));
+assert.equal(JSON.stringify(cached.intervalPath(routes.sanyo,a,b)),expected);assert(projectionWork>100);
+projectionWork=0;
+for(let i=0;i<20;i++)assert.equal(JSON.stringify(cached.intervalPath(routes.sanyo,a,b)),expected);
+assert.equal(projectionWork,0,'Warm endpoints never rescan an unchanged road');
+assert.equal(JSON.stringify(cached.intervalPath(routes.sanyo,b,a)),JSON.stringify(JSON.parse(expected).reverse()));
+const freshRoute={segs:JSON.parse(JSON.stringify(routes.sanyo.segs))};
+cached.intervalPath(freshRoute,a,b);assert(projectionWork>100,'Distinct route chains cannot inherit another route cache');
+const simple={segs:[[[34,132],[34,132.03],[34.03,132.03]]]};
+for(let i=0;i<270;i++){const p=[34,132+i*.0001];assert.equal(JSON.stringify(cached.intervalPath(simple,p,[34.03,132.03])),JSON.stringify(locate.intervalPath(simple,p,[34.03,132.03])));}
+projectionWork=0;cached.intervalPath(simple,[34,132],[34.03,132.03]);assert(projectionWork>0,'Old cache entries are evicted and recomputed accurately');
+console.log('PASS: endpoint cache preserves road geometry, shares reverse endpoints, isolates routes, avoids repeat scans and evicts bounded entries');

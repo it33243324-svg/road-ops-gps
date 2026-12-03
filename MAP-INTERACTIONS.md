@@ -14,7 +14,7 @@ composition and held-key repeats do not advance fields.
 The bottom View regulation section action fits the actual three section paths
 to the map (up to zoom 17), reserving space for the desktop input window. It
 keeps that desktop window open and closes the mobile modal before showing the
-map. The existing Close and × actions retain their shared close behavior.
+map. The × action closes the window; the former lower Close button is removed.
 
 The PIN window has its own road selector, synchronized both ways with the
 main map road selector. The automatic up/down result stays beside it, with
@@ -187,3 +187,7 @@ follow/manual-pan, fullscreen fallback and refresh-failure recovery. Live GPS
 precision and mobile OS fullscreen behavior still depend on the user's device.
 
 Fullscreen controls move 10 px inward, respecting device safe areas; the Google Map action sits beside zoom with the original selection ripple. F toggles fullscreen outside editable fields; Escape still exits. Location road/direction/KP occupy one row. Custom KP, location and traffic panes share the upright marker stacking context, with traffic above KP and its popups above labels. Direction confirmation shows 判定中; errors and insufficient evidence show 取得できません. Speed below 40 km/h or gaps over 10 seconds restart the 30-second confirmation. The API requests uncached upstream data; one-minute polling is independent of the upstream publication schedule.
+
+The slider has a display-range selector for ±7, ±5 and ±3 km. With no explicit choice it follows the existing PC ±7 / phone ±5 defaults; after choosing, the range survives responsive resizes and road changes. Range changes keep the actual KP selection and map position. A shorter recorded road still fills the available width and is marked 全区間.
+
+PIN manual fields use a pale amber empty state and 未入力 placeholder; zero is a value and calculated fields stay neutral. PIN section layers, ruler labels and leader lines are retained across edits, and an unchanged map view does not reproject PIN points. Offscreen/hidden rendering pauses until visible. Road endpoint projections use a bounded cache per immutable road chain.

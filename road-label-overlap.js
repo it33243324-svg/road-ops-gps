@@ -12,7 +12,7 @@
   if (!ctx || !ink) { canvas.remove(); return; }
   const labelSelector = '.kplabel,.facility .fname,.facility .dot,.detail-label,' +
     '.traffic-event-marker,.traffic-cluster-count,.traffic-map-new';
-  let frame = 0, moving = false, geometryDirty = true, inkDirty = true, projected = [];
+  let frame = 0, moving = false, inView = true, geometryDirty = true, inkDirty = true, projected = [];
 
   function projectRoads() {
     const colors = new Set(Object.values(D).map(route => route.color));
@@ -53,7 +53,7 @@
 
   function draw() {
     frame = 0;
-    if (moving) return;
+    if (moving || document.hidden || !inView) return;
     const size = map.getSize(), dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (!size.x || !size.y) return;
     const width = Math.round(size.x * dpr), height = Math.round(size.y * dpr);
@@ -99,7 +99,16 @@
     ctx.drawImage(buffer, 0, 0);
     ctx.restore();
   }
-  function schedule() { if (!frame && !moving) frame = requestAnimationFrame(draw); }
+  function schedule() { if (!frame && !moving && !document.hidden && inView) frame = requestAnimationFrame(draw); }
+  function visibility() {
+    if (document.hidden || !inView) { if (frame) cancelAnimationFrame(frame); frame = 0; }
+    else schedule();
+  }
+  document.addEventListener?.('visibilitychange', visibility);
+  const visibilityObserver = window.IntersectionObserver ? new window.IntersectionObserver(entries => {
+    inView = entries[0]?.isIntersecting !== false; visibility();
+  }, {rootMargin:'100px'}) : null;
+  visibilityObserver?.observe(container);
   map.on('movestart zoomstart', () => { moving = true; canvas.hidden = true; });
   map.on('moveend zoomend resize rotate', () => {
     moving = false; canvas.hidden = false; geometryDirty = true; schedule();
@@ -122,7 +131,7 @@
   // Existing scripts apply zoom-dependent stroke widths in the same event turn.
   r.addEventListener('change', () => { geometryDirty = true; schedule(); });
   map.on('unload', () => {
-    observer.disconnect(); if (frame) cancelAnimationFrame(frame); canvas.remove();
+    observer.disconnect(); visibilityObserver?.disconnect(); document.removeEventListener?.('visibilitychange', visibility); if (frame) cancelAnimationFrame(frame); canvas.remove();
   });
   schedule();
 })();

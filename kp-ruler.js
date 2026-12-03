@@ -1,8 +1,8 @@
 (function(root){
   'use strict';
   const round=value=>Math.round(value*10)/10;
-  function viewFor(data,value,width){
-    const normalSpan=width<=700?5:7,length=data.max-data.min;
+  function viewFor(data,value,width,requestedSpan){
+    const normalSpan=[3,5,7].includes(requestedSpan)?requestedSpan:width<=700?5:7,length=data.max-data.min;
     const fitted=length<normalSpan*2;
     const pixels=fitted?(Math.max(1,width-32)/Math.max(.1,length)):width/(normalSpan*2);
     const span=fitted?width/(pixels*2):normalSpan;
@@ -61,12 +61,20 @@
   const plot=panel.querySelector('.kr-plot'),svg=panel.querySelector('.kr-scale'),range=panel.querySelector('.kr-range');
   const roadName=panel.querySelector('.kr-road'),output=panel.querySelector('output'),readout=panel.querySelector('.kr-readout');
   const empty=panel.querySelector('.kr-empty'),status=panel.querySelector('.kr-status');
-  let selectedBase=null,active=null,center=0,width=0,span=7,view=null;
+  let selectedBase=null,active=null,center=0,width=0,span=7,view=null,chosenSpan=null;
+  const controls=doc.createElement('div');controls.className='kr-controls';
+  controls.innerHTML='<span class="kr-full-extent" hidden>全区間</span><label class="kr-span-label">表示範囲<select class="kr-span" aria-label="スライダーの表示範囲"><option value="7">前後7km</option><option value="5">前後5km</option><option value="3">前後3km</option></select></label>';
+  plot.before(controls);
+  const spanSelect=controls.querySelector('select'),fullExtent=controls.querySelector('.kr-full-extent');
   let drag=null,frame=0,motion=0,animationTarget=null,ownSelection=false,inView=true,disposed=false;
   let renderKey='',movingGroup=null,numericLabels=[],facilityNodes=[],track=null,lastValue='';
   let wheelTimer=0,pulseTimer=0,effects=[];
-  let pinPlan=null,pinTrack=null;
-  const pinLeaders=make('svg',{class:'kr-pin-leaders','aria-hidden':'true'}),pinLabels=doc.createElement('div'),pinButtons=new Map();
+  let pinPlan=null,pinTrack=null,pinGeometryKey='',pinDrawKey='';
+  const pinLeaders=make('svg',{class:'kr-pin-leaders','aria-hidden':'true'}),pinLabels=doc.createElement('div'),pinButtons=new Map(),pinSegments=new Map(),pinDots=new Map(),pinLinks=new Map(),pinStyles=new WeakMap();
+  const pinAttr=(node,key,value)=>{value=String(value);if(node.getAttribute(key)!==value)node.setAttribute(key,value);};
+  const pinText=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
+  const pinStyle=(node,key,value)=>{let values=pinStyles.get(node);if(!values){values=new Map();pinStyles.set(node,values);}if(values.get(key)!==value){node.style.setProperty(key,value);values.set(key,value);}};
+  const prunePins=(nodes,wanted)=>{for(const[key,node]of nodes)if(!wanted.has(key)){node.remove();nodes.delete(key);}};
   pinLabels.className='kr-pin-labels';plot.append(pinLeaders,pinLabels);
   const reduce=root.matchMedia?.('(prefers-reduced-motion: reduce)');
   const canAnimate=()=>!reduce?.matches&&!doc.hidden&&inView;
@@ -160,36 +168,42 @@
     }
     const fragment=doc.createDocumentFragment();
     track=make('line',{y1:96,y2:96,class:'kr-track'});fragment.appendChild(track);
-    pinTrack=make('g',{class:'kr-pin-sections'});fragment.appendChild(pinTrack);
+    pinTrack=make('g',{class:'kr-pin-sections'});pinSegments.clear();pinDots.clear();pinDrawKey='';fragment.appendChild(pinTrack);
     fragment.append(group,facilityLayer);movingGroup=group;svg.replaceChildren(fragment);
   }
   function drawPinPlan(){
-    pinTrack?.replaceChildren();pinLeaders.replaceChildren();
+    if(!pinPlan?.points.length&&!pinPlan?.segments.length&&!pinButtons.size&&!pinSegments.size&&!pinDots.size)return;
+    const drawKey=[pinGeometryKey,pinPlan?.active,active?.key,width,view?.high,view?.pixels].join('|');
+    if(drawKey===pinDrawKey)return;pinDrawKey=drawKey;
     const visible=active&&view&&pinPlan?.roadKey===active.key;
     const points=visible?pinPlan.points.map(p=>({...p,x:(view.high-p.kp)*view.pixels})).filter(p=>p.x>=0&&p.x<=width):[];
     const packed=root.KPMAPPinPlanCore?.packLabels(points,width)||{labels:[],space:0};
     const show=packed.labels.length>0||visible&&pinPlan.segments.some(s=>Math.max(s.from,s.to)>=view.high-width/view.pixels&&Math.min(s.from,s.to)<=view.high);
-    panel.classList.toggle('has-pin-plan',!!show);panel.style.setProperty('--kr-pin-space',(show?packed.space:0)+'px');
-    pinLeaders.setAttribute('viewBox','0 0 '+width+' '+(196+(show?packed.space:0)));
+    if(panel.classList.contains('has-pin-plan')!==!!show)panel.classList.toggle('has-pin-plan',!!show);pinStyle(panel,'--kr-pin-space',(show?packed.space:0)+'px');
+    pinAttr(pinLeaders,'viewBox','0 0 '+width+' '+(196+(show?packed.space:0)));
+    const wantedSegments=new Set();
     if(visible&&pinTrack)for(const s of pinPlan.segments){
       const a=Math.max(0,Math.min(width,(view.high-s.from)*view.pixels)),b=Math.max(0,Math.min(width,(view.high-s.to)*view.pixels));
       if(Math.abs(a-b)<.001)continue;
-      pinTrack.appendChild(make('line',{x1:a,x2:b,y1:96,y2:96,stroke:s.color,'stroke-width':18,'data-phase':s.type}));
+      wantedSegments.add(s.type);let line=pinSegments.get(s.type);if(!line){line=make('line',{y1:96,y2:96,'stroke-width':18,'data-phase':s.type});pinTrack.appendChild(line);pinSegments.set(s.type,line);}
+      pinAttr(line,'x1',a);pinAttr(line,'x2',b);pinAttr(line,'stroke',s.color);
     }
+    prunePins(pinSegments,wantedSegments);
     const wanted=new Set();
     for(const p of packed.labels){
       wanted.add(p.key);let button=pinButtons.get(p.key);
       if(!button){button=doc.createElement('button');button.type='button';button.className='kr-pin-label';button.dataset.pinPoint=p.key;button.innerHTML='<span></span><small></small>';button.onclick=()=>root.dispatchEvent(new CustomEvent('kpmap-pin-point-selected',{detail:{roadKey:pinPlan.roadKey,key:p.key}}));pinLabels.appendChild(button);pinButtons.set(p.key,button);}
-      const top=8+p.lane*53;button.style.left=(p.left+p.width/2)+'px';button.style.top=top+'px';button.style.width=p.width+'px';button.style.setProperty('--pin-color',p.color);
-      button.querySelector('span').textContent=p.label;button.querySelector('small').textContent=root.KPMAPPinPlanCore.format(p.kp)+' KP';button.setAttribute('aria-label',p.label+' '+p.kp+' KP');button.setAttribute('aria-pressed',String(pinPlan.active===p.key));
-      pinLeaders.appendChild(make('path',{d:'M'+(p.left+p.width/2)+' '+(top+46)+'L'+p.x+' '+(packed.space+86),fill:'none',stroke:p.color,'stroke-width':1.2,opacity:.8}));
-      pinTrack?.appendChild(make('circle',{cx:p.x,cy:96,r:5,fill:p.color,stroke:'#fff','stroke-width':1.5}));
+      const top=8+p.lane*53;pinStyle(button,'left',(p.left+p.width/2)+'px');pinStyle(button,'top',top+'px');pinStyle(button,'width',p.width+'px');pinStyle(button,'--pin-color',p.color);
+      pinText(button.firstElementChild,p.label);pinText(button.lastElementChild,root.KPMAPPinPlanCore.format(p.kp)+' KP');pinAttr(button,'aria-label',p.label+' '+p.kp+' KP');pinAttr(button,'aria-pressed',pinPlan.active===p.key);
+      let link=pinLinks.get(p.key);if(!link){link=make('path',{fill:'none','stroke-width':1.2,opacity:.8});pinLeaders.appendChild(link);pinLinks.set(p.key,link);}pinAttr(link,'d','M'+(p.left+p.width/2)+' '+(top+46)+'L'+p.x+' '+(packed.space+86));pinAttr(link,'stroke',p.color);
+      let dot=pinDots.get(p.key);if(!dot&&pinTrack){dot=make('circle',{cy:96,r:5,stroke:'#fff','stroke-width':1.5});pinTrack.appendChild(dot);pinDots.set(p.key,dot);}if(dot){pinAttr(dot,'cx',p.x);pinAttr(dot,'fill',p.color);}
     }
-    for(const[key,button]of pinButtons)if(!wanted.has(key)){button.remove();pinButtons.delete(key);}
+    prunePins(pinButtons,wanted);prunePins(pinLinks,wanted);prunePins(pinDots,wanted);
   }
   function draw(){
     if(disposed)return;
-    width=plot.clientWidth||map.getSize().x;span=width<=700?5:7;
+    width=plot.clientWidth||map.getSize().x;span=chosenSpan??(width<=700?5:7);
+    if(spanSelect.value!==String(span))spanSelect.value=String(span);
     const ref=basis(),data=ref&&record(ref.key),waiting=!data;
     panel.classList.toggle('is-unavailable',waiting);
     range.disabled=waiting;
@@ -198,11 +212,13 @@
     if(waiting){
       active=null;view=null;output.textContent='—';lastValue='';svg.replaceChildren();renderKey='';
       empty.textContent='KPを選ぶと周辺の目盛りを表示します';
+      if(!fullExtent.hidden)fullExtent.hidden=true;
       drawPinPlan();
       return;
     }
     active=data;center=clamp(center);
-    view=viewFor(active,center,width);span=view.span;
+    view=viewFor(active,center,width,chosenSpan);span=view.span;
+    if(fullExtent.hidden!==!view.fitted)fullExtent.hidden=!view.fitted;
     panel.classList.toggle('is-fitted',view.fitted);
     const selection=selectionPosition(view.cursorX,width);
     panel.style.setProperty('--kr-selection-x',selection.x.toFixed(2)+'px');
@@ -318,6 +334,12 @@
     event.preventDefault();cancelMotion();center=clamp(center-amount/view.pixels);schedule();
     clearTimeout(wheelTimer);wheelTimer=root.setTimeout(()=>moveTo(center,{select:true}),130);
   },{passive:false});
+  spanSelect.addEventListener('change',()=>{
+    const value=Number(spanSelect.value);if(![3,5,7].includes(value))return;
+    cancelDrag();cancelMotion();stopEffects();clearTimeout(wheelTimer);chosenSpan=value;
+    const ref=basis();if(ref)center=ref.kp;
+    renderKey='';draw();status.textContent='表示範囲を前後'+value+'kmに変更しました';
+  });
   function selectionChanged(){
     if(ownSelection)return;
     selectedBase=readSelection();
@@ -341,9 +363,13 @@
   map.on('unload',()=>{disposed=true;cancelMotion();stopEffects();clearTimeout(wheelTimer);if(frame)root.cancelAnimationFrame(frame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();});
   selectedBase=readSelection();
   if(selectedBase){active=record(selectedBase.key);center=selectedBase.kp;}
-  api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,fitted:!!view?.fitted,available:!!active,dragging:!!drag});
+  api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,requestedSpan:chosenSpan??(width<=700?5:7),fitted:!!view?.fitted,available:!!active,dragging:!!drag});
   api.setPlan=plan=>{
-    pinPlan=plan;const ref=pinReference();
+    const key=JSON.stringify(plan?[plan.roadKey,plan.points.map(p=>[p.key,p.kp,p.color]),plan.segments.map(s=>[s.type,s.from,s.to,s.color])]:null);
+    const same=key===pinGeometryKey,activeChanged=plan?.active!==pinPlan?.active;
+    pinPlan=plan;pinGeometryKey=key;
+    if(same){if(activeChanged)drawPinPlan();return;}
+    const ref=pinReference();
     if(!selectedBase&&ref&&!drag){const data=record(ref.key);if(data){active=data;center=nearestMark(data.marks,ref.kp)[0];}}
     draw();
   };

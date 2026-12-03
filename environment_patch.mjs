@@ -13,15 +13,15 @@ if (isTest) {
 .kpmap-environment{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10000;box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);padding:6px 22px;border:2px solid #ff6433;border-radius:10px;background:linear-gradient(115deg,rgba(255,247,176,.94),rgba(255,209,65,.94) 48%,rgba(255,170,70,.94));color:#92220d;box-shadow:0 2px 12px rgba(187,73,13,.2);font:900 44px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 1px 0 rgba(255,255,255,.65);pointer-events:none;user-select:none;white-space:nowrap}
 .kpmap-environment span{position:relative;z-index:1}
 .kpmap-environment::before{content:"";position:absolute;inset:-5px;border:2px solid rgba(255,105,35,.55);border-radius:14px;box-shadow:0 0 14px rgba(255,140,25,.3);opacity:.3;animation:kpmap-test-halo 3.6s ease-in-out infinite;pointer-events:none}
-.kpmap-environment::after{content:"";position:absolute;inset:0;border-radius:8px;background:linear-gradient(110deg,transparent 36%,rgba(255,255,255,.72) 49%,transparent 62%);background-size:280% 100%;background-position:150% 0;animation:kpmap-test-sheen 5.2s ease-in-out infinite;pointer-events:none}
+.kpmap-environment-shine{position:absolute;inset:0;overflow:hidden;border-radius:8px;pointer-events:none}.kpmap-environment-shine::after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:70%;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.72) 50%,transparent 80%);transform:translateX(-20%);will-change:transform;animation:kpmap-test-sheen 5.2s ease-in-out infinite;pointer-events:none}
 @keyframes kpmap-test-halo{0%,100%{opacity:.22}50%{opacity:.78}}
-@keyframes kpmap-test-sheen{0%,18%{background-position:150% 0}56%,100%{background-position:-60% 0}}
+@keyframes kpmap-test-sheen{0%,18%{transform:translateX(-20%)}56%,100%{transform:translateX(260%)}}
 @media(max-width:700px){.kpmap-environment{font-size:32px;padding:5px 16px}}
 @media(max-width:350px){.kpmap-environment{font-size:28px;padding:5px 14px}}
-@media(prefers-reduced-motion:reduce){.kpmap-environment::before,.kpmap-environment::after{animation:none}.kpmap-environment::before{opacity:.35}.kpmap-environment::after{display:none}}
+@media(prefers-reduced-motion:reduce){.kpmap-environment::before,.kpmap-environment-shine::after{animation:none}.kpmap-environment::before{opacity:.35}.kpmap-environment-shine{display:none}}
 `;
     html = html.replace('</head>', '<meta name="robots" content="noindex, nofollow, noarchive"><style id="kpmap-environment-style">' + badgeStyle + '</style></head>');
-    html = html.replace(/<body\b[^>]*>/, '$&<aside id="kpmap-environment" class="kpmap-environment" aria-label="テスト環境"><span>テスト環境</span></aside>');
+    html = html.replace(/<body\b[^>]*>/, '$&<aside id="kpmap-environment" class="kpmap-environment" aria-label="テスト環境"><i class="kpmap-environment-shine" aria-hidden="true"></i><span>テスト環境</span></aside>');
     html = html.replace(/(<meta name="apple-mobile-web-app-title" content=")[^"]*(">)/, '$1KPMAP TEST$2');
     html = html.replace('</body>', '<script id="kpmap-environment-runtime">(()=>{const badge=document.getElementById("kpmap-environment");const sync=()=>{const parent=document.fullscreenElement||document.webkitFullscreenElement||document.body;if(badge.parentElement!==parent)parent.appendChild(badge);};document.addEventListener("fullscreenchange",sync);document.addEventListener("webkitfullscreenchange",sync);sync();})();</script></body>');
     fs.writeFileSync(file, html);

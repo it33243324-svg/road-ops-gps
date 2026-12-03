@@ -25,7 +25,12 @@
     }
     return path[0];
   }
+  const projectionCache = new WeakMap();
   function project(line, point) {
+    let cached = projectionCache.get(line);
+    if (!cached) { cached = new Map(); projectionCache.set(line, cached); }
+    const key = point[0] + ':' + point[1];
+    if (cached.has(key)) return cached.get(key);
     let best = null;
     const cos = Math.cos(point[0] * Math.PI / 180);
     for (let i = 1; i < line.length; i++) {
@@ -38,6 +43,10 @@
       const error = distance(point, ll);
       if (!best || error < best.error) best = { point: ll, position: i - 1 + t, error };
     }
+    // Adjacent intervals share endpoints; repeated traffic refreshes and PIN
+    // edits should not scan an unchanged road again. Bound each chain's cache.
+    if (cached.size >= 256) cached.delete(cached.keys().next().value);
+    cached.set(key, best);
     return best;
   }
   const chainsCache = new WeakMap();

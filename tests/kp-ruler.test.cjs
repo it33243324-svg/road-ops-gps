@@ -32,7 +32,10 @@ for(const width of [320,390,1280]){
     assert(-a.kp*pixels+a.offset>=-b.kp*pixels+b.offset+b.width+3.99,'Facility names remain separated in the reversed axis');
    }
   }
-  assert.equal(panel.querySelector('.kr-mode,.kr-reset,select,button'),null,'Selected KP is the only basis; no reset control');
+  assert.equal(panel.querySelector('.kr-mode,.kr-reset'),null,'Selected KP remains the only basis; no reset control');
+  const spanControl=panel.querySelector('.kr-span');
+  assert.deepEqual(Array.from(spanControl.options,o=>o.value),['7','5','3']);
+  assert.equal(spanControl.value,width===320?'5':'7');
   const selection=panel.querySelector('.kr-selection'),readout=panel.querySelector('.kr-readout');
   assert.equal(selection.querySelector('.kr-handle').parentElement,selection);
   assert.equal(readout.parentElement,selection);assert(selection.querySelector('.kr-neck'));
@@ -77,6 +80,17 @@ for(const width of [320,390,1280]){
   range.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true,cancelable:true}));await wait(90);
   assert.equal(state().kp,294.1);assert.equal(state().baseKp,294.1);assert.equal(panel.querySelector('.kr-number'),label,'Reuse tick DOM within the same kilometre');
   assert.equal(doc.querySelector('#q').value,'294.1');
+  const savedCenter=map.getCenter(),savedSelection=w.eval('pickedKp').slice(),savedHeader=doc.querySelector('#q').value;
+  const changeSpan=value=>{spanControl.value=String(value);spanControl.dispatchEvent(new w.Event('change',{bubbles:true}));};
+  for(const size of [3,5,7]){
+   changeSpan(size);assert.equal(state().span,size);assert.equal(state().requestedSpan,size);
+   assert.equal(state().kp,294.1);assert.equal(doc.querySelector('#q').value,savedHeader);
+   assert.deepEqual(Array.from(w.eval('pickedKp')),Array.from(savedSelection));
+   assert(map.getCenter().equals(savedCenter),'Changing the scale leaves the map and selected KP in place');
+   const v=viewFor({min:38.9,max:418.7},294.1,width,size);
+   assert.equal(v.high,294.1+size);assert.equal(v.pixels,width/(size*2));
+  }
+  changeSpan(width===320?5:7);
   let pans=0,lastPanOptions=null;const panTo=map.panTo;map.panTo=function(...args){pans++;lastPanOptions=args[1];return panTo.apply(this,args);};
   pointer('pointerdown',width*.2);pointer('pointermove',width*.7);await wait(40);
   assert.equal(pans,0,'Do not pan the map during dragging');assert(state().kp>294.1);
@@ -102,6 +116,9 @@ for(const width of [320,390,1280]){
   await select('hiroshima_iwakuni',.5);
   assert.equal(state().roadKey,'hiroshima_iwakuni');assert.equal(state().kp,.5);
   assert.equal(state().fitted,true);assert(state().span<1);
+  assert(!panel.querySelector('.kr-full-extent').hidden);
+  for(const size of [3,5,7]){changeSpan(size);assert(state().fitted);assert(state().span<1);assert.equal(state().kp,.5);}
+  changeSpan(width===320?5:7);
   for(const rect of panel.querySelectorAll('.kr-facility-bg')){
    if(rect.parentElement.style.visibility==='hidden')continue;
    const left=Number(rect.parentElement.getAttribute('transform').match(/translate\(([-.\d]+)/)[1]),right=left+Number(rect.getAttribute('width'));
@@ -130,6 +147,10 @@ for(const width of [320,390,1280]){
   assert.equal(state().kp,w.eval('pickedKp[2]'),'Hiding during a transition keeps the ruler and actual selection consistent');
   app.hidden=false;doc.dispatchEvent(new w.Event('visibilitychange'));
   await select('sanyo',294);
+  changeSpan(3);app.width=width===320?1280:320;w.dispatchEvent(new w.Event('resize'));await wait(50);
+  assert.equal(state().span,3,'An explicit range survives responsive layout changes');
+  app.width=width;w.dispatchEvent(new w.Event('resize'));await wait(50);
+  assert.equal(state().span,3);changeSpan(width===320?5:7);
   const startMark=nearestMark(D.sanyo.marks,294);map.setView(startMark.slice(1),12.6,{animate:false});const jumpZoom=map.getZoom();
   let tiles;map.eachLayer(layer=>{if(layer instanceof w.L.TileLayer)tiles=layer;});
   const requests=[],capture=event=>requests.push(event.coords);
@@ -153,5 +174,5 @@ for(const width of [320,390,1280]){
  const css=fs.readFileSync('kp-ruler.css','utf8');
  assert(css.includes('prefers-reduced-motion'));assert(css.includes('touch-action:pan-y'));assert(!css.includes('infinite'));
 
- console.log('PASS: reversed axis/gestures/keyboard; phone ±5 and PC ±7; fitted 1.5km road; integer labels; no facility stems; shared credit/scale row; real data; selected-only basis; joined callout tap/drag; GPS independence; tick reuse; release-only navigation; header/map sync; endpoints.');
+ console.log('PASS: reversed axis/gestures/keyboard; responsive defaults plus selectable ±7/5/3 without navigation; fitted 1.5km road; integer labels; no facility stems; shared credit/scale row; real data; selected-only basis; joined callout tap/drag; GPS independence; tick reuse; release-only navigation; header/map sync; endpoints.');
 })().catch(error=>{console.error(error);process.exit(1);});
