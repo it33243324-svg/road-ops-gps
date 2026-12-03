@@ -64,7 +64,7 @@
   let selectedBase=null,active=null,center=0,width=0,span=5,view=null,chosenSpan=null;
   const controls=doc.createElement('div');controls.className='kr-controls';
   controls.innerHTML='<span class="kr-full-extent" hidden>全区間</span><label class="kr-span-label">スライダー倍率<select class="kr-span" aria-label="スライダー倍率"><option value="7">前後7km</option><option value="5">前後5km</option><option value="3">前後3km</option></select></label>';
-  plot.before(controls);
+  plot.prepend(controls);
   const spanSelect=controls.querySelector('select'),fullExtent=controls.querySelector('.kr-full-extent');
   const directionWash=doc.createElement('div');directionWash.className='kr-motion-field';directionWash.setAttribute('aria-hidden','true');
   directionWash.innerHTML='<div class="kr-motion-origin"><div class="kr-motion-stream"><i></i>'+[0,1,2].map(()=>'<svg viewBox="0 0 18 24" aria-hidden="true"><path d="m5 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>').join('')+'</div></div>';plot.appendChild(directionWash);
@@ -191,7 +191,7 @@
     const packed=root.KPMAPPinPlanCore?.packLabels(points,width)||{labels:[],space:0};
     const show=packed.labels.length>0||visible&&pinPlan.segments.some(s=>Math.max(s.from,s.to)>=view.high-width/view.pixels&&Math.min(s.from,s.to)<=view.high);
     if(panel.classList.contains('has-pin-plan')!==!!show)panel.classList.toggle('has-pin-plan',!!show);pinStyle(panel,'--kr-pin-space',(show?packed.space:0)+'px');
-    pinAttr(pinLeaders,'viewBox','0 0 '+width+' '+(196+(show?packed.space:0)));
+    pinAttr(pinLeaders,'viewBox','0 0 '+width+' '+(122+(show?packed.space:0)));
     const wantedSegments=new Set();
     if(visible&&pinTrack)for(const s of pinPlan.segments){
       const a=Math.max(0,Math.min(width,(view.high-s.from)*view.pixels)),b=Math.max(0,Math.min(width,(view.high-s.to)*view.pixels));
@@ -306,7 +306,10 @@
     if(range.hasPointerCapture?.(cancelled.id))range.releasePointerCapture(cancelled.id);
     center=cancelled.start;draw();
   }
-  range.addEventListener('pointerdown',event=>{
+  // Only the hanging readout extends the hit area below the ruler. Keep the
+  // transparent native input inside the frame so traffic controls stay usable.
+  plot.addEventListener('pointerdown',event=>{
+    if(event.target!==range&&!event.target.closest?.('.kr-readout'))return;
     if(range.disabled||event.button!==0)return;
     cancelMotion();clearTimeout(wheelTimer);stopEffects();clearDirection();
     range.focus({preventScroll:true});range.setPointerCapture?.(event.pointerId);
@@ -314,7 +317,7 @@
     drag={fromReadout,id:event.pointerId,x:event.clientX,lastX:event.clientX,y:event.clientY,start:center,width,left:plot.getBoundingClientRect().left,pixels:view.pixels,high:view.high,fitted:view.fitted,distance:0,vertical:false};
     event.preventDefault();
   });
-  range.addEventListener('pointermove',event=>{
+  plot.addEventListener('pointermove',event=>{
     if(!drag||event.pointerId!==drag.id)return;
     const dx=event.clientX-drag.x,dy=event.clientY-drag.y,screenDelta=event.clientX-drag.lastX;drag.lastX=event.clientX;
     if(Math.abs(dy)>Math.abs(dx)+8&&Math.abs(dx)<8){drag.vertical=true;return;}
@@ -322,7 +325,7 @@
     drag.distance=Math.max(drag.distance,Math.abs(dx));
     if(drag.distance>3){panel.classList.add('is-dragging');const previous=center;center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels:drag.high-(event.clientX-drag.left)/drag.pixels):drag.start+dx/drag.pixels);showDirection(previous,center,screenDelta);schedule();}
   });
-  range.addEventListener('pointerup',event=>{
+  plot.addEventListener('pointerup',event=>{
     if(!drag||event.pointerId!==drag.id)return;
     const done=drag;drag=null;panel.classList.remove('is-dragging');
     if(range.hasPointerCapture?.(event.pointerId))range.releasePointerCapture(event.pointerId);
@@ -330,8 +333,8 @@
     const target=done.distance<4?(done.fromReadout?done.start:done.high-(event.clientX-done.left)/done.pixels):center;
     moveTo(target,{select:true,feedback:done.distance<4});event.preventDefault();
   });
-  range.addEventListener('pointercancel',cancelDrag);
-  range.addEventListener('lostpointercapture',cancelDrag);
+  plot.addEventListener('pointercancel',cancelDrag);
+  plot.addEventListener('lostpointercapture',cancelDrag);
   range.addEventListener('keydown',event=>{
     if(!active)return;
     const step=event.shiftKey ? .5 : .1,delta={ArrowRight:-step,ArrowUp:step,ArrowLeft:step,ArrowDown:-step,PageUp:1,PageDown:-1};
@@ -369,16 +372,44 @@
   });
   const observer=root.ResizeObserver?new root.ResizeObserver(schedule):null;
   if(observer)observer.observe(plot);else root.addEventListener('resize',schedule);
+  let viewportFrame=0,blurTimer=0,lastMapHeight='';
+  function fitViewport(force=false){
+    if(force===true&&viewportFrame)root.cancelAnimationFrame(viewportFrame);
+    viewportFrame=0;
+    if(disposed||doc.hidden||mapElement.classList.contains('map-fullscreen')||doc.fullscreenElement===mapElement)return;
+    if(doc.body.classList.contains('kp-pin-modal-open'))return;
+    const visibleHeight=root.visualViewport?.height||root.innerHeight,keyboardViewport=visibleHeight<root.innerHeight-100;
+    if(force!==true&&(doc.activeElement?.matches('input,textarea')||keyboardViewport))return;
+    const mapBox=mapElement.getBoundingClientRect(),rulerBox=panel.getBoundingClientRect();
+    if(!mapBox.height||!rulerBox.height)return;
+    const viewportHeight=force===true&&keyboardViewport?root.innerHeight:visibleHeight;
+    const mapTop=mapBox.top+(root.scrollY||0),gap=parseFloat(root.getComputedStyle(panel).marginTop)||0;
+    // Preserve a usable map on unusually short windows; ordinary phone and PC
+    // layouts fit the frame above the fold, including any visible PIN rows.
+    const height=Math.max(160,Math.floor(viewportHeight-mapTop-rulerBox.height-gap-16))+'px';
+    if(height===lastMapHeight)return;lastMapHeight=height;
+    mapElement.style.setProperty('--kpmap-overview-map-height',height);
+    map.invalidateSize({animate:false,pan:true});
+  }
+  function fitViewportSoon(){if(!viewportFrame&&!disposed)viewportFrame=root.requestAnimationFrame(fitViewport);}
+  const layoutObserver=root.ResizeObserver?new root.ResizeObserver(fitViewportSoon):null;
+  if(layoutObserver)for(const node of [panel,...doc.querySelectorAll('.kpmap-brand-header,.top,.mapactions')])layoutObserver.observe(node);
+  const afterEditing=()=>{clearTimeout(blurTimer);blurTimer=root.setTimeout(fitViewportSoon,200);};
+  root.addEventListener('resize',fitViewportSoon);root.visualViewport?.addEventListener('resize',fitViewportSoon);
+  map.on('resize',fitViewportSoon);
+  doc.addEventListener('fullscreenchange',fitViewportSoon);doc.addEventListener('focusout',afterEditing);
+  doc.fonts?.ready.then(fitViewportSoon);fitViewportSoon();
   const visibility=root.IntersectionObserver?new root.IntersectionObserver(entries=>{
     inView=entries[0]?.isIntersecting!==false;
     if(!inView)clearDirection();
     if(!inView&&motion){const target=animationTarget;cancelMotion();if(target){center=target.value;draw();if(target.select)commit();}}
   }):null;
   visibility?.observe(panel);
-  map.on('unload',()=>{disposed=true;cancelMotion();stopEffects();clearDirection();clearTimeout(wheelTimer);if(frame)root.cancelAnimationFrame(frame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();});
+  map.on('unload',()=>{disposed=true;cancelMotion();stopEffects();clearDirection();clearTimeout(wheelTimer);clearTimeout(blurTimer);if(frame)root.cancelAnimationFrame(frame);if(viewportFrame)root.cancelAnimationFrame(viewportFrame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();layoutObserver?.disconnect();map.off('resize',fitViewportSoon);root.removeEventListener('resize',fitViewportSoon);root.visualViewport?.removeEventListener('resize',fitViewportSoon);doc.removeEventListener('fullscreenchange',fitViewportSoon);doc.removeEventListener('focusout',afterEditing);});
   selectedBase=readSelection();
   if(selectedBase){active=record(selectedBase.key);center=selectedBase.kp;}
   api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,requestedSpan:chosenSpan??5,fitted:!!view?.fitted,available:!!active,dragging:!!drag});
+  api.fitViewport=()=>fitViewport(true);
   api.setPlan=plan=>{
     const key=JSON.stringify(plan?[plan.roadKey,plan.points.map(p=>[p.key,p.kp,p.color]),plan.segments.map(s=>[s.type,s.from,s.to,s.color])]:null);
     const same=key===pinGeometryKey,activeChanged=plan?.active!==pinPlan?.active;
@@ -386,7 +417,7 @@
     if(same){if(activeChanged)drawPinPlan();return;}
     const ref=pinReference();
     if(!selectedBase&&ref&&!drag){const data=record(ref.key);if(data){active=data;center=nearestMark(data.marks,ref.kp)[0];}}
-    draw();
+    draw();fitViewportSoon();
   };
   root.KPMAPKpRuler=api;
   draw();

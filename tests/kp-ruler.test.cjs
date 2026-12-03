@@ -35,7 +35,7 @@ for(const width of [320,390,1280]){
   assert.equal(panel.querySelector('.kr-mode,.kr-reset'),null,'Selected KP remains the only basis; no reset control');
   const spanControl=panel.querySelector('.kr-span');
   assert.deepEqual(Array.from(spanControl.options,o=>o.value),['7','5','3']);
-  assert.equal(spanControl.value,'5');assert(panel.querySelector('.kr-span-label').textContent.startsWith('スライダー倍率'));assert.equal(spanControl.getAttribute('aria-label'),'スライダー倍率');
+  assert.equal(spanControl.closest('.kr-plot'),panel.querySelector('.kr-plot'),'倍率 is inside the slider frame');assert.equal(spanControl.value,'5');assert(panel.querySelector('.kr-span-label').textContent.startsWith('スライダー倍率'));assert.equal(spanControl.getAttribute('aria-label'),'スライダー倍率');
   const selection=panel.querySelector('.kr-selection'),readout=panel.querySelector('.kr-readout');
   assert.equal(selection.querySelector('.kr-handle').parentElement,selection);
   assert.equal(readout.parentElement,selection);assert(selection.querySelector('.kr-neck'));
@@ -52,7 +52,7 @@ for(const width of [320,390,1280]){
   }
   const state=()=>w.KPMAPKpRuler.getState();
   async function select(key,kp){const p=D[key].marks.find(m=>m[0]===kp);w.eval(`pickKp(${p[1]},${p[2]},${p[0]},null,${JSON.stringify(key)})`);await wait(350);}
-  function pointer(type,x,y=10){const e=new w.MouseEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,button:0});Object.defineProperty(e,'pointerId',{value:1});range.dispatchEvent(e);}
+  function pointer(type,x,y=10,target=range){const e=new w.MouseEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,button:0});Object.defineProperty(e,'pointerId',{value:1});target.dispatchEvent(e);}
   async function swipe(distance){pointer('pointerdown',width*.8);pointer('pointermove',width*.8+distance);await wait(30);pointer('pointerup',width*.8+distance);await wait(380);}
   assert.equal(panel.nextElementSibling,doc.querySelector('section.traffic'),'Insert directly before traffic information');
   assert.equal(state().mode,'selected');assert.equal(state().span,5);
@@ -145,9 +145,9 @@ for(const width of [320,390,1280]){
   // A tap on the wide callout must not act as a distant tick selection.
   readout.getBoundingClientRect=()=>({left:8,right:196,top:135,bottom:187});
   const chipStart=state().kp;
-  pointer('pointerdown',20,150);pointer('pointerup',20,150);await wait(380);
+  pointer('pointerdown',20,150,readout);pointer('pointerup',20,150,readout);await wait(380);
   assert.equal(state().kp,chipStart,'Callout tap keeps the current KP');assert.equal(panel.dataset.navigation,undefined);
-  pointer('pointerdown',20,150);pointer('pointermove',40,150);await wait(40);pointer('pointerup',40,150);await wait(380);
+  pointer('pointerdown',20,150,readout);pointer('pointermove',40,150,readout);await wait(40);pointer('pointerup',40,150,readout);await wait(380);
   assert.equal(state().kp,nearestMark(D.hiroshima_iwakuni.marks,chipStart-20/((width-32)/1.5))[0],'Dragging the short-road callout uses its relative movement');
   readout.getBoundingClientRect=()=>({left:0,right:0,top:0,bottom:0});
   pointer('pointerdown',width*.75);pointer('pointerup',width*.75);

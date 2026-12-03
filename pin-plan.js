@@ -232,6 +232,7 @@
     // Mobile closes its modal; desktop keeps the input window available.
     if(modal)closeWindow({reveal:false});
     window.dispatchEvent(new CustomEvent('kpmap-browse-map'));map.stop();
+    window.KPMAPKpRuler?.fitViewport?.();
     const size=map.getSize();let left=60,right=55;
     if(open){
       const box=dialog.getBoundingClientRect(),host=container.getBoundingClientRect();
