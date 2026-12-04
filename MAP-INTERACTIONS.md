@@ -128,14 +128,9 @@ whole-layer redraw or loading overlay is added. Leaflet 1.9.4 grid internals are
 used only to remove those failed coordinates and refill the grid. Layer removal
 and map teardown clear recovery listeners and timers.
 
-Both Google Map buttons use one shared URL handler and the selected KP's exact
-coordinates. On Android, iPhone and iPad (including desktop-style iPad browsers),
-the universal HTTPS Maps URL navigates directly from the existing context rather
-than opening a new blank window before app handoff. If the OS uses the web
-fallback, it opens in the same tab and browser Back returns to KPMAP. Desktop
-continues to open a single separate tab with noopener. No delayed second open,
-app-detection timer or return-value fallback creates additional tabs.
-Reference: https://developers.google.com/maps/documentation/urls/get-started
+Both Google Map buttons use one shared handler and the selected KP's exact coordinates. iPhone/iPad (including desktop-style iPad browsers and standalone web apps) first navigate to the official comgooglemaps app URL in the current context. A hidden/pagehide event permanently cancels the fallback, including after returning from the app. A foreground unsuccessful attempt falls back once to the standard HTTPS Maps URL after 1.8 s. Blur, lost focus, or a suspended/late timer makes the result ambiguous: show a same-context web link instead of automatically creating a second destination. A pending attempt is shared by rapid same-location taps and replaced/cancelled for a different location. Browser code does not claim to query native app installation.
+Android Chromium browsers use a Google Maps intent with an encoded browser_fallback_url handled by the browser itself; other mobile browsers retain a same-context universal URL. Desktop opens one separate tab with noopener and never retries a null return. Mobile never uses window.open, a blank popup, or an iframe to launch the app.
+References: https://developers.google.com/maps/documentation/urls/ios-urlscheme and https://developer.chrome.com/docs/android/intents
 
 The map has a permanent 2 px blue-grey border (#9ab1c1), including fullscreen.
 The browser focus outline is suppressed on the map container only; keyboard
