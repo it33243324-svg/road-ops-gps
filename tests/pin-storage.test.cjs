@@ -21,8 +21,9 @@ function controls(app){
   current=await create('dist',{width,height:950});let c=controls(current);c.api.open();
   assert.equal(c.dialog.querySelector('.kp-pin-slots').parentElement,c.dialog.querySelector('.kp-pin-head'));
   assert.equal(c.api.getState().enabled,true);
-  for(const toggle of c.doc.querySelectorAll('.kp-pin-toggle')){assert.equal(toggle.textContent.trim(),'');assert(toggle.querySelector('svg'));}
-  assert.equal(c.doc.querySelectorAll('.kp-pin-toggle[aria-checked="true"]').length,2);
+  const displayToggle=c.dialog.querySelector('.kp-pin-toggle');assert.equal(displayToggle.textContent.trim(),'');assert.equal(displayToggle.getAttribute('role'),'switch');
+  assert.equal(c.doc.getElementById(displayToggle.getAttribute('aria-labelledby')).textContent,'地図・スライダーに表示');
+  assert.equal(c.doc.querySelectorAll('.kp-pin-toggle[aria-checked="true"]').length,1);
   c.fill(values);await wait(40);c.save();
   assert.equal(c.dialog.querySelector('[data-pin-slot="1"]').dataset.saved,'true');
   const saved1=c.w.localStorage.getItem(slotsKey);
@@ -38,11 +39,13 @@ function controls(app){
   c.slot(2);assert.equal(c.api.getState().distance,250);assert.equal(c.api.getState().directionText,'上り');assert.equal(c.api.getState().finish,294.95);assert(!c.dialog.querySelector('.kp-pin-custom').hidden);
   c.slot(3);assert.equal(c.api.getState().phone,0);assert.equal(c.api.getState().roadKey,'hiroshima_iwakuni');assert.equal(c.api.getState().finish,.6);
   c.input('stand',null);const beforeToggle=c.storage();
-  c.api.close();const regularToggle=c.doc.querySelector('.kp-pin-toggle');regularToggle.click();await wait(30);
+  c.api.close();const regularLaunch=c.doc.querySelector('.kp-pin-launch');regularLaunch.click();assert(c.dialog.open);assert.equal(c.api.getState().enabled,true);
+  c.dialog.querySelector('.kp-pin-toggle').click();await wait(30);assert(c.dialog.open,'Switching visibility leaves the editor open');
   assert.equal(c.api.getState().enabled,false);assert(c.doc.querySelector('.kp-pin-map-overlay').hidden);
   assert.equal(c.doc.querySelectorAll('.kp-pin-section,.kr-pin-label').length,0);
   assert.equal(c.doc.querySelectorAll('.kp-pin-launch.is-enabled').length,0);
-  assert.equal(c.doc.querySelectorAll('.kp-pin-toggle[aria-checked="false"]').length,2);
+  assert.equal(c.doc.querySelectorAll('.kp-pin-toggle[aria-checked="false"]').length,1);
+  c.api.close();regularLaunch.click();assert(c.dialog.open);assert.equal(c.api.getState().enabled,false,'Opening a hidden regulation does not enable its overlays');c.api.close();assert.equal(c.doc.activeElement,regularLaunch);
   assert.equal(c.w.localStorage.getItem(slotsKey),beforeToggle[slotsKey]);
   c.w.document.dispatchEvent(new c.w.Event('visibilitychange'));current.map.fire('zoomend');assert(c.doc.querySelector('.kp-pin-map-overlay').hidden,'Zoom does not restore disabled PIN content');
   const persisted=c.storage();current.close();current=await create('dist',{width,height:950,storageData:persisted});c=controls(current);
@@ -52,14 +55,15 @@ function controls(app){
   assert(c.doc.querySelector('.kp-pin-map-overlay').hidden);assert.equal(c.doc.querySelectorAll('.kr-pin-label').length,0);
   c.api.open();assert(c.dialog.querySelector('[data-pin-value="stand"]').parentElement.classList.contains('is-empty'));
   c.slot(3);assert.equal(c.api.getState().stand,.2,'Explicit slot loading is independent of the newer automatic draft');
-  c.api.close();c.doc.querySelectorAll('.kp-pin-toggle')[1].click();await wait(40);assert.equal(c.api.getState().enabled,true);
+  c.api.close();const fullscreenLaunch=c.doc.querySelector('.map-fullscreen-google').nextElementSibling.querySelector('.kp-pin-launch');fullscreenLaunch.click();assert(c.dialog.open);assert.equal(c.api.getState().enabled,false,'Fullscreen opens the same editor without changing display state');
+  c.dialog.querySelector('.kp-pin-toggle').click();await wait(40);assert.equal(c.api.getState().enabled,true);c.api.close();assert.equal(c.doc.activeElement,fullscreenLaunch);
   assert.equal(c.doc.querySelectorAll('.kp-pin-section').length,3);assert.equal(c.doc.querySelectorAll('.kr-pin-label').length,5);
   assert(!c.doc.querySelector('.kp-pin-map-overlay').hidden);assert.equal(c.doc.querySelectorAll('.kp-pin-launch.is-enabled').length,2);
   c.api.open();const writes=current.storageWrites.length;
   c.dialog.querySelector('[data-pin-value="phone"]').focus();c.dialog.querySelector('[data-pin-value="end"]').focus();await wait(30);
   assert.equal(current.storageWrites.length,writes,'Focus and map rendering do not write to storage');
   assert.deepEqual(current.errors,[]);current.close();current=null;
-  console.log('PASS PIN persistence',width,': automatic close/reopen restore; three independent snapshots; roads/custom taper/zero/blanks; shared toggles; hidden overlay/ruler and re-enable');
+  console.log('PASS regulation persistence',width,': one-piece renamed launchers, internal display switch, independent open/close, automatic restore, three snapshots, roads/custom taper/zero/blanks, hidden overlays/ruler and re-enable');
  }
  for(const options of [
   {storageData:{[draftKey]:'{broken',[slotsKey]:'null'}},

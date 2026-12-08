@@ -4,7 +4,7 @@
   const core=KPMAPPinPlanCore,container=map.getContainer(),positionCache=new Map();
   const colors={phone:'#8752bf',stand:'#d99a10',taper:'#ed6543',parallel:'#189777'};
   const phases={phone:'phone',stand:'stand',start:'taper',finish:'parallel',end:'parallel'};
-  const launches=[],toggles=[],launchGroups=[],markers=new Map(),svgNS='http://www.w3.org/2000/svg';
+  const launches=[],launchGroups=[],markers=new Map(),svgNS='http://www.w3.org/2000/svg';
   let roadKey=r.value,open=false,modal=false,nativeModal=false,savedFocus=null,locked=[],frame=0,disposed=false,lastGeometry='',shape=null;
   let lastPinView='',layoutVersion=0,blockedDirty=true,blockedRect=null,pinInView=true,pinZooming=false;
   const invalidateLayout=()=>{layoutVersion++;blockedDirty=true;};
@@ -38,7 +38,8 @@
   const style=(node,key,value)=>{let values=styleValues.get(node);if(!values){values=new Map();styleValues.set(node,values);}if(values.get(key)!==value){node.style.setProperty(key,value);values.set(key,value);}};
   const dialog=document.createElement('dialog');dialog.id='kpmapPinWindow';dialog.className='kp-pin-window';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-labelledby','kpmapPinTitle');dialog.setAttribute('aria-modal','false');dialog.dataset.modal='false';
   const field=(key,readonly=false)=>'<label class="kp-pin-field '+(key==='end'?'kp-pin-end':'')+'" data-field="'+key+'"><span class="kp-pin-caption">'+core.names[key]+(readonly?'<small>自動</small>':'')+'</span><span class="kp-pin-input"><input type="number" step="0.001" inputmode="decimal" data-pin-value="'+key+'" aria-label="'+core.names[key]+'" aria-describedby="kpmapPinError" '+(readonly?'readonly':'')+'><span>KP</span></span></label>';
-  dialog.innerHTML='<div class="kp-pin-head"><span id="kpmapPinTitle" class="kp-pin-title"><b>PIN</b>規制補助</span><button type="button" class="kp-pin-close" aria-label="PIN操作画面を閉じる">×</button></div><div class="kp-pin-summary"><div class="kp-pin-road-line"><select class="kp-pin-road-select" aria-label="PINの道路"></select><output class="kp-pin-road-direction" aria-label="PINの上下線" aria-live="polite"></output></div><div class="kp-pin-total-row"><span>規制距離</span><output class="kp-pin-total" aria-label="規制距離">—<small>km</small></output></div></div><div class="kp-pin-form">'+field('phone')+field('stand')+field('start')+field('finish',true)+'<div class="kp-pin-distance"><span class="kp-pin-caption">テーパー距離</span><div class="kp-pin-presets" role="group" aria-label="テーパー距離"><button type="button" data-distance="300" aria-pressed="true">300 m</button><button type="button" data-distance="200" aria-pressed="false">200 m</button><button type="button" data-distance="custom" aria-pressed="false">自由入力</button></div><label class="kp-pin-custom" hidden><span class="kp-pin-input"><input type="number" min="1" step="1" inputmode="numeric" data-pin-value="distance" aria-label="自由入力のテーパー距離" aria-describedby="kpmapPinError"><span>m</span></span></label></div>'+field('end')+'</div><p class="kp-pin-error" id="kpmapPinError" role="alert"></p><div class="kp-pin-key"><span style="--pin-color:'+colors.stand+'"><i></i>立標区間</span><span style="--pin-color:'+colors.taper+'"><i></i>テーパー</span><span style="--pin-color:'+colors.parallel+'"><i></i>平行部</span></div><div class="kp-pin-foot"><button type="button" class="kp-pin-view" disabled>規制区間を見る</button></div>';
+  dialog.innerHTML='<div class="kp-pin-head"><span id="kpmapPinTitle" class="kp-pin-title">規制補助</span><button type="button" class="kp-pin-close" aria-label="規制操作画面を閉じる">×</button></div><div class="kp-pin-display"><span id="kpmapPinDisplayLabel">地図・スライダーに表示</span><button type="button" class="kp-pin-toggle" role="switch" aria-labelledby="kpmapPinDisplayLabel"><span aria-hidden="true"></span></button></div><div class="kp-pin-summary"><div class="kp-pin-road-line"><select class="kp-pin-road-select" aria-label="規制の道路"></select><output class="kp-pin-road-direction" aria-label="規制の上下線" aria-live="polite"></output></div><div class="kp-pin-total-row"><span>規制距離</span><output class="kp-pin-total" aria-label="規制距離">—<small>km</small></output></div></div><div class="kp-pin-form">'+field('phone')+field('stand')+field('start')+field('finish',true)+'<div class="kp-pin-distance"><span class="kp-pin-caption">テーパー距離</span><div class="kp-pin-presets" role="group" aria-label="テーパー距離"><button type="button" data-distance="300" aria-pressed="true">300 m</button><button type="button" data-distance="200" aria-pressed="false">200 m</button><button type="button" data-distance="custom" aria-pressed="false">自由入力</button></div><label class="kp-pin-custom" hidden><span class="kp-pin-input"><input type="number" min="1" step="1" inputmode="numeric" data-pin-value="distance" aria-label="自由入力のテーパー距離" aria-describedby="kpmapPinError"><span>m</span></span></label></div>'+field('end')+'</div><p class="kp-pin-error" id="kpmapPinError" role="alert"></p><div class="kp-pin-key"><span style="--pin-color:'+colors.stand+'"><i></i>立標区間</span><span style="--pin-color:'+colors.taper+'"><i></i>テーパー</span><span style="--pin-color:'+colors.parallel+'"><i></i>平行部</span></div><div class="kp-pin-foot"><button type="button" class="kp-pin-view" disabled>規制区間を見る</button></div>';
+  const displayToggle=dialog.querySelector('.kp-pin-toggle');displayToggle.onclick=()=>setEnabled(!enabled);
   const form=dialog.querySelector('.kp-pin-form'),phoneField=form.querySelector('[data-field="phone"]'),distanceField=form.querySelector('.kp-pin-distance');
   const routeFlow=document.createElement('div');routeFlow.className='kp-pin-route';
   const phaseRows=[];
@@ -53,7 +54,7 @@
     routeFlow.appendChild(row);phaseRows.push({...item,output:row.querySelector('output')});
   }
   routeFlow.appendChild(form.querySelector('[data-field="end"]'));form.replaceChildren(phoneField,routeFlow,distanceField);
-  const slotGroup=document.createElement('div');slotGroup.className='kp-pin-slots';slotGroup.setAttribute('role','group');slotGroup.setAttribute('aria-label','PINの保存枠');
+  const slotGroup=document.createElement('div');slotGroup.className='kp-pin-slots';slotGroup.setAttribute('role','group');slotGroup.setAttribute('aria-label','規制の保存枠');
   slotGroup.innerHTML=[1,2,3].map(n=>'<button type="button" data-pin-slot="'+n+'">'+n+'</button>').join('');
   dialog.querySelector('.kp-pin-close').before(slotGroup);
   const storageRow=document.createElement('div');storageRow.className='kp-pin-storage';
@@ -98,14 +99,13 @@
   function addLaunch(after){
     if(!after)return;
     const group=document.createElement('span');group.className='kp-pin-launch-group';
-    const button=document.createElement('button');button.type='button';button.className='kp-pin-launch';button.textContent='PIN';button.setAttribute('aria-label','PIN 規制補助を開く');button.setAttribute('aria-controls',dialog.id);button.setAttribute('aria-expanded','false');button.onclick=()=>open?closeWindow():openWindow(button);
-    const toggle=document.createElement('button');toggle.type='button';toggle.className='kp-pin-toggle';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','PINを地図とスライダーに表示');toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 6.7a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>';toggle.onclick=()=>setEnabled(!enabled);
-    group.append(button,toggle);after.after(group);launches.push(button);toggles.push(toggle);launchGroups.push(group);
+    const button=document.createElement('button');button.type='button';button.className='kp-pin-launch';button.textContent='規制';button.setAttribute('aria-controls',dialog.id);button.setAttribute('aria-expanded','false');button.setAttribute('aria-haspopup','dialog');button.onclick=()=>openWindow(button);
+    group.append(button);after.after(group);launches.push(button);launchGroups.push(group);
   }
   addLaunch(document.getElementById('gmap'));addLaunch(document.querySelector('.map-fullscreen-google'));
   function syncEnabled(){
-    launches.forEach(button=>button.classList.toggle('is-enabled',enabled));
-    toggles.forEach(button=>attr(button,'aria-checked',enabled));
+    launches.forEach(button=>{button.classList.toggle('is-enabled',enabled);attr(button,'aria-label','規制補助を開く（'+(enabled?'地図表示中':'地図非表示')+'）');});
+    attr(displayToggle,'aria-checked',enabled);
     overlay.hidden=!enabled||pinZooming;
   }
   function setEnabled(value){

@@ -21,7 +21,7 @@ built once from existing loaded data, without extra network requests or timers.
 
 ## PIN regulation aid
 
-The PIN action is immediately after Google Map, including fullscreen. It opens
+The single 規制 action is immediately after Google Map, including fullscreen. It opens
 a nonmodal draggable window in the upper right of the map on desktop, or a
 centered modal on viewports up to 700 px. Native dialogs are preferred; the
 fallback locks background siblings with inert and restores their prior state,
@@ -61,7 +61,16 @@ Invalid ordering or an overlong taper suppresses section lines. Individual
 recorded points can still be inspected. The 18 px colored strokes with white
 edges overlay the normal road line while traffic icons remain in their panes.
 
-The PIN launcher opens/closes the editor independently of the adjacent power-icon switch (no visible ON/OFF words). The two launch locations share one display state: ON shows an emerald button with the same glow/ripple rhythm as KP/Google Map; OFF removes effects and hides all PIN map/ruler overlays without erasing inputs or snapshots. Viewing a regulation section explicitly turns display on. Closing PIN preserves its current display state. Point labels navigate to the
+Each outer launcher is one whole button labelled 規制. Clicking always opens or
+focuses the editor, including when its overlays are hidden. A single labelled
+switch inside the editor controls display on both map and slider; the separate
+outer power button is removed. Both launch locations share the same display
+state: enabled shows an emerald button with the same glow/ripple rhythm as
+KP/Google Map; disabled removes effects and hides all regulation map/ruler
+overlays without erasing inputs or snapshots. Switching leaves the editor open;
+opening/closing never changes display state. The editor is titled 規制補助 and
+retains the existing storage keys and values. Viewing a regulation section
+explicitly turns display on. Point labels navigate to the
 exact calculated point and highlight the corresponding field without changing
 the normal map KP selection. If there is no normal selection, the ruler can
 use the first plan point as its reference; regular slider gestures still
