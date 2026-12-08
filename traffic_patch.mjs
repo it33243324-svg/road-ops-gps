@@ -130,7 +130,6 @@ fs.writeFileSync(file, html);
 
 html = fs.readFileSync(file, 'utf8').replace('</style>','.traffic-cluster-count{position:absolute;top:-9px;right:-9px;min-width:18px;height:18px;box-sizing:border-box;padding:0 3px;border:2px solid #fff;border-radius:10px;background:#c82b3d;color:#fff;font:bold 11px/14px system-ui;text-align:center;box-shadow:0 1px 4px #17354b55;pointer-events:none}.traffic-shared-event{padding:9px 0;border-bottom:1px solid #dbe3e9}.traffic-shared-event:last-child{border:0}'+'</style>');
 fs.writeFileSync(file,html);
-
 // Trial: keep selected KP above other map overlays and hide label stems.
 html = fs.readFileSync(file, 'utf8');
 html = html.replace("map.getPane('kpPane').style.pointerEvents='none';", "map.getPane('kpPane').style.pointerEvents='none';map.createPane('selectedKpPane');map.getPane('selectedKpPane').style.zIndex='850';map.getPane('selectedKpPane').style.pointerEvents='none';map.getPane('markerPane').parentElement.appendChild(map.getPane('selectedKpPane'));");
@@ -273,4 +272,10 @@ for(const asset of ['pin-plan-core.js','pin-plan.js','pin-plan.css'])fs.copyFile
 html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href="/kp-ruler.css"></head>');
 html=html.replace('</head>','<link rel="stylesheet" href="/pin-plan.css"></head>');
 html=html.replace('</body>','<script src="/pin-plan-core.js"></script><script src="/kp-ruler.js"></script><script src="/pin-plan.js"></script></body>');
+fs.writeFileSync(file,html);
+
+// Name-only facility search reuses the already-loaded four-route catalogue.
+for(const asset of ['facility-search.js','facility-search.css'])fs.copyFileSync(asset,'dist/'+asset);
+html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href="/facility-search.css"></head>');
+html=html.replace('</body>','<script src="/facility-search.js"></script></body>');
 fs.writeFileSync(file,html);

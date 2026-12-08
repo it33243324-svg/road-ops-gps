@@ -1,5 +1,24 @@
 # Map controls and traffic display
 
+## Facility name search
+
+The separate upper-toolbar search covers named IC/SIC/JCT/SA/PA facilities,
+tunnels, bridges and other named facilities in the existing four-road data.
+It works at any map zoom, including names whose map labels are hidden.
+Partial names, existing aliases, full-width text, Latin case and TN/トンネル
+are matched locally. Road names can be combined with facility names to narrow
+results. Duplicate nearby same-name records are merged; different roads and
+distant same-name locations remain separate. At most 20 results are rendered,
+with a total count and narrowing prompt. KP numbers are not indexed or searched.
+Numeric/KP-only queries point users to the existing KP input.
+
+Choosing a result by touch, click or arrow keys/Enter stops location following,
+centres the map on its recorded coordinate at zoom 16 or closer, and opens a
+named location marker. It preserves the existing numeric KP selection and PIN
+inputs. Escape/outside focus closes suggestions; clear removes the search
+marker. IME confirmation does not accidentally select a result. The index is
+built once from existing loaded data, without extra network requests or timers.
+
 ## PIN regulation aid
 
 The PIN action is immediately after Google Map, including fullscreen. It opens
