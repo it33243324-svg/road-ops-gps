@@ -45,7 +45,7 @@ function controls(app){
   assert.equal(c.doc.querySelectorAll('.kp-pin-section,.kr-pin-label').length,0);
   assert.equal(c.doc.querySelectorAll('.kp-pin-launch.is-enabled').length,0);
   assert.equal(c.doc.querySelectorAll('.kp-pin-toggle[aria-checked="false"]').length,1);
-  c.api.close();regularLaunch.click();assert(c.dialog.open);assert.equal(c.api.getState().enabled,false,'Opening a hidden regulation does not enable its overlays');c.api.close();assert.equal(c.doc.activeElement,regularLaunch);
+  c.api.close();regularLaunch.click();assert(c.dialog.open);assert.equal(c.api.getState().enabled,false,'Opening a hidden regulation does not enable its overlays');regularLaunch.click();assert(!c.dialog.open);assert.equal(c.api.getState().enabled,false,'Closing via the launcher preserves the disabled state');assert.equal(c.doc.activeElement,regularLaunch);
   assert.equal(c.w.localStorage.getItem(slotsKey),beforeToggle[slotsKey]);
   c.w.document.dispatchEvent(new c.w.Event('visibilitychange'));current.map.fire('zoomend');assert(c.doc.querySelector('.kp-pin-map-overlay').hidden,'Zoom does not restore disabled PIN content');
   const persisted=c.storage();current.close();current=await create('dist',{width,height:950,storageData:persisted});c=controls(current);
@@ -56,7 +56,7 @@ function controls(app){
   c.api.open();assert(c.dialog.querySelector('[data-pin-value="stand"]').parentElement.classList.contains('is-empty'));
   c.slot(3);assert.equal(c.api.getState().stand,.2,'Explicit slot loading is independent of the newer automatic draft');
   c.api.close();const fullscreenLaunch=c.doc.querySelector('.map-fullscreen-google').nextElementSibling.querySelector('.kp-pin-launch');fullscreenLaunch.click();assert(c.dialog.open);assert.equal(c.api.getState().enabled,false,'Fullscreen opens the same editor without changing display state');
-  c.dialog.querySelector('.kp-pin-toggle').click();await wait(40);assert.equal(c.api.getState().enabled,true);c.api.close();assert.equal(c.doc.activeElement,fullscreenLaunch);
+  c.dialog.querySelector('.kp-pin-toggle').click();await wait(40);assert.equal(c.api.getState().enabled,true);fullscreenLaunch.click();assert(!c.dialog.open);assert.equal(c.api.getState().enabled,true);assert.equal(c.doc.activeElement,fullscreenLaunch);
   assert.equal(c.doc.querySelectorAll('.kp-pin-section').length,3);assert.equal(c.doc.querySelectorAll('.kr-pin-label').length,5);
   assert(!c.doc.querySelector('.kp-pin-map-overlay').hidden);assert.equal(c.doc.querySelectorAll('.kp-pin-launch.is-enabled').length,2);
   c.api.open();const writes=current.storageWrites.length;

@@ -61,8 +61,10 @@ Invalid ordering or an overlong taper suppresses section lines. Individual
 recorded points can still be inspected. The 18 px colored strokes with white
 edges overlay the normal road line while traffic icons remain in their panes.
 
-Each outer launcher is one whole button labelled 規制. Clicking always opens or
-focuses the editor, including when its overlays are hidden. A single labelled
+Each outer launcher is one whole button labelled 規制. Clicking opens the editor
+when closed, and clicking again closes it, including when its overlays are hidden.
+Both launch locations share the open state and update their accessible action
+labels together. A single labelled
 switch inside the editor controls display on both map and slider; the separate
 outer power button is removed. Both launch locations share the same display
 state: enabled shows an emerald button with the same glow/ripple rhythm as

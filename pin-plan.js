@@ -99,12 +99,15 @@
   function addLaunch(after){
     if(!after)return;
     const group=document.createElement('span');group.className='kp-pin-launch-group';
-    const button=document.createElement('button');button.type='button';button.className='kp-pin-launch';button.textContent='規制';button.setAttribute('aria-controls',dialog.id);button.setAttribute('aria-expanded','false');button.setAttribute('aria-haspopup','dialog');button.onclick=()=>openWindow(button);
+    const button=document.createElement('button');button.type='button';button.className='kp-pin-launch';button.textContent='規制';button.setAttribute('aria-controls',dialog.id);button.setAttribute('aria-expanded','false');button.setAttribute('aria-haspopup','dialog');button.onclick=()=>open?closeWindow():openWindow(button);
     group.append(button);after.after(group);launches.push(button);launchGroups.push(group);
   }
   addLaunch(document.getElementById('gmap'));addLaunch(document.querySelector('.map-fullscreen-google'));
+  function syncLaunches(){
+    launches.forEach(button=>{button.classList.toggle('is-enabled',enabled);attr(button,'aria-expanded',open);attr(button,'aria-label','規制補助を'+(open?'閉じる':'開く')+'（'+(enabled?'地図表示中':'地図非表示')+'）');});
+  }
   function syncEnabled(){
-    launches.forEach(button=>{button.classList.toggle('is-enabled',enabled);attr(button,'aria-label','規制補助を開く（'+(enabled?'地図表示中':'地図非表示')+'）');});
+    syncLaunches();
     attr(displayToggle,'aria-checked',enabled);
     overlay.hidden=!enabled||pinZooming;
   }
@@ -135,10 +138,10 @@
     if(modal)lockBackground();
   }
   function openWindow(source){
-    if(disposed)return;savedFocus=source||document.activeElement;open=true;syncRoad();launches.forEach(b=>b.setAttribute('aria-expanded','true'));present();update();dialog.querySelector('.kp-pin-close').focus({preventScroll:true});
+    if(disposed)return;savedFocus=source||document.activeElement;open=true;syncRoad();syncLaunches();present();update();dialog.querySelector('.kp-pin-close').focus({preventScroll:true});
   }
   function closeWindow(options={}){
-    if(!open)return;const wasModal=modal;open=false;hidePresentation();invalidateLayout();dialog.dataset.modal='false';dialog.setAttribute('aria-modal','false');modal=false;container.appendChild(dialog);launches.forEach(b=>b.setAttribute('aria-expanded','false'));savedFocus?.focus?.({preventScroll:true});schedule();if(wasModal&&!disposed&&options.reveal!==false)revealPlan();
+    if(!open)return;const wasModal=modal;open=false;hidePresentation();invalidateLayout();dialog.dataset.modal='false';dialog.setAttribute('aria-modal','false');modal=false;container.appendChild(dialog);syncLaunches();savedFocus?.focus?.({preventScroll:true});schedule();if(wasModal&&!disposed&&options.reveal!==false)revealPlan();
   }
   dialog.querySelector('.kp-pin-close').onclick=closeWindow;
   dialog.querySelector('.kp-pin-view').onclick=viewRegulation;

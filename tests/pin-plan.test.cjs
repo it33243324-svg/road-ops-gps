@@ -52,7 +52,8 @@ for(const width of [320,390,736,1280,1815]){
   for(const key of ['phone','stand','start','end']){const el=$('[data-pin-value="'+key+'"]');assert(el.parentElement.classList.contains('is-empty'));assert.equal(el.placeholder,'未入力');}
   assert(!$('[data-pin-value="finish"]').parentElement.classList.contains('is-empty'),'Automatic fields are not marked as missing');
   doc.querySelector('#gmap').nextElementSibling.querySelector('.kp-pin-launch').click();assert(dialog.open);assert.equal(api.getState().modal,width<=700);assert.equal(dialog.getAttribute('aria-modal'),String(width<=700));
-  doc.querySelector('.kp-pin-launch').click();assert(dialog.open,'The launcher always opens/focuses the editor, including repeated clicks');assert.equal(api.getState().enabled,true,'Opening is independent of display state');
+  doc.querySelector('.kp-pin-launch').click();assert(!dialog.open,'Pressing the launcher again closes the editor');assert.equal(api.getState().enabled,true,'Closing is independent of display state');
+  doc.querySelector('.kp-pin-launch').click();assert(dialog.open,'The next press opens the editor again');
   if(width<=700){assert(doc.querySelector('.kpmap-toolbar').closest('[inert]'));assert(doc.body.classList.contains('kp-pin-modal-open'));assert.equal(dialog.parentElement,doc.body,'Unsupported native dialogs still escape the clipped map');}
   else{assert(!doc.querySelector('[inert]'));assert.equal(dialog.parentElement,map.getContainer());map.panBy([12,0],{animate:false});assert(dialog.open,'Desktop browsing keeps PIN open');}
   fill(down);await wait(80);
@@ -65,6 +66,16 @@ for(const width of [320,390,736,1280,1815]){
   assert.equal(ruler.querySelectorAll('.kr-pin-sections line').length,3);assert.equal(doc.querySelectorAll('.kp-pin-section').length,3);
   assert(ruler.classList.contains('has-pin-plan'));assert(w.KPMAPKpRuler.getState().available,'PIN can supply a ruler reference before the first normal KP selection');
   assert.equal(w.eval('pickedKp'),null,'PIN input does not overwrite the ordinary KP selection');
+  const entered=()=>Array.from(dialog.querySelectorAll('[data-pin-value]'),e=>e.value);
+  const beforeToggle=entered();
+  for(const launch of doc.querySelectorAll('.kp-pin-launch')){
+    launch.click();assert(!dialog.open);assert(!doc.querySelector('[inert]'));assert.equal(api.getState().enabled,true);
+    for(const other of doc.querySelectorAll('.kp-pin-launch')){assert.equal(other.getAttribute('aria-expanded'),'false');assert(other.getAttribute('aria-label').includes('開く'));}
+    assert.deepEqual(entered(),beforeToggle,'Closing retains all entered and calculated values');assert.equal(ruler.querySelectorAll('.kr-pin-label').length,5,'Closing keeps regulation display enabled');
+    launch.click();assert(dialog.open);
+    for(const other of doc.querySelectorAll('.kp-pin-launch')){assert.equal(other.getAttribute('aria-expanded'),'true');assert(other.getAttribute('aria-label').includes('閉じる'));}
+    assert.deepEqual(entered(),beforeToggle,'Reopening retains all inputs');
+  }
   const enter=element=>element.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
   const order=['phone','stand','start','end'];
   for(let i=0;i<order.length-1;i++){
