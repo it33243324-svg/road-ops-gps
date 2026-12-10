@@ -6,7 +6,7 @@ const events = [event('closed',4,'工事'),event('laneRestriction',1,'作業'),e
 const groups=p.nearbyGroups(events,point,20);
 assert.deepEqual(groups.priority.map(x=>x.event.category),['jam','broken','unknown','falling','closed','accident']);
 assert.deepEqual(groups.regulation.map(x=>x.event.category),['laneRestriction','laneRestriction']);
-assert.deepEqual(['closed','accident','broken','falling','jam','laneRestriction'].map(category=>p.mapRank({category})),[0,1,2,3,4,5]);
+assert.deepEqual(['closed','accident','broken','falling','jam','laneRestriction'].map(category=>p.mapRank({category})),[0,2,3,4,1,5]);
 assert.equal(p.nearbyGroups(events,point,1.5).count,3);
 assert.equal(p.eventAge(undefined),'');
 assert.equal(p.eventAge('10:00'),'');

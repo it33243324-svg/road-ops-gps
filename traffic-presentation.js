@@ -11,13 +11,14 @@
   function isRegulation(e) {
     if(isClosure(e))return false;
     if (['closed', 'accident', 'broken', 'falling'].includes(e.category)) return false;
-    return ['oneLane', 'laneRestriction', 'underRegulation', 'snowChain', 'snowTires', 'snowPlow', 'antifreeze'].includes(e.category) || /工事|作業|車線規制|交通規制/.test(e.reason || '');
+    return ['oneLane', 'laneRestriction', 'underRegulation', 'snowChain', 'snowTires', 'snowPlow', 'antifreeze', 'speed'].includes(e.category) || /工事|作業|車線規制|交通規制/.test(e.reason || '');
   }
   function mapRank(e) {
     if (isClosure(e)) return 0;
-    if (e.category === 'accident') return 1;
-    if (e.category === 'broken') return 2;
-    if (e.category === 'falling') return 3;
+    if (e.category === 'jam') return 1;
+    if (e.category === 'accident') return 2;
+    if (e.category === 'broken') return 3;
+    if (e.category === 'falling') return 4;
     return isRegulation(e) ? 5 : 4;
   }
   function nearbyGroups(events, location, radius) {

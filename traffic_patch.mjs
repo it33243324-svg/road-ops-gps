@@ -35,7 +35,8 @@ const locationPanel = '<section class="location-panel" id="locationPanel" aria-l
 if (!html.includes('id="locationPanel"')) html = html.replace(mapAnchor, mapAnchor + locationPanel + panel);
 const scriptAnchor = '</body>';
 if (!html.includes(scriptAnchor)) throw new Error('traffic script insertion point not found');
-html = html.replace(scriptAnchor, '<script src="/traffic-landmarks.js"></script><script src="/traffic-location.js"></script><script src="/traffic-presentation.js"></script><script src="/traffic-client.js"></script><script src="/map-spatial.js"></script><script src="/location-client.js"></script><script src="/location-quality.js"></script><script src="/location-ui.js"></script><script src="/map-controls.js"></script><script src="/map-tile-recovery.js"></script>' + scriptAnchor);
+html = html.replace(scriptAnchor, '<script src="/traffic-landmarks.js"></script><script src="/traffic-location.js"></script><script src="/traffic-presentation.js"></script><script src="/traffic-sections.js"></script><script src="/traffic-log.js"></script><script src="/traffic-client.js"></script><script src="/map-spatial.js"></script><script src="/location-client.js"></script><script src="/location-quality.js"></script><script src="/location-ui.js"></script><script src="/map-controls.js"></script><script src="/map-tile-recovery.js"></script>' + scriptAnchor);
+fs.copyFileSync('traffic-sections.js', 'dist/traffic-sections.js');
 fs.copyFileSync('traffic-client.js', 'dist/traffic-client.js');
 fs.copyFileSync('traffic-location.js', 'dist/traffic-location.js');
 fs.writeFileSync('dist/traffic-landmarks.js', 'window.KPMAP_TRAFFIC_LANDMARKS=' + fs.readFileSync('traffic-landmarks.json', 'utf8') + ';');
@@ -106,6 +107,11 @@ function selectEnteredKp(){
  pickKp(target[1],target[2],target[0],null);go.disabled=false;labels();msg.textContent=Number(target[0]).toFixed(1)+'KP を選択しました';return target;
 }
 q.addEventListener('input',selectEnteredKp);r.addEventListener('change',selectEnteredKp);
+map.on('click',event=>{
+ const source=event.sourceTarget||event.target,target=event.originalEvent?.target;
+ if(source!==map||event.propagatedFrom||target?.closest?.('.leaflet-interactive,.leaflet-marker-icon,.leaflet-popup,.leaflet-control,.kp-pin-window,.kp-pin-map-label,.kp-pin-map-anchor,.location-panel'))return;
+ if(!pickedKp)return;q.value='';clearEnteredKp();msg.textContent='';window.dispatchEvent(new CustomEvent('kpmap-kp-selected'));
+});
 </script>` + '</body>');
 html=html.replace('</style>','#kpInputStatus{color:#b62535;font-size:12px;font-weight:700}#q[aria-invalid="true"]{border-color:#b62535}</style>');
 html = html.replace('</style>', "#go:disabled{opacity:.5}#go:not(:disabled){position:relative;overflow:visible;background:#f6a13d;color:#472506;border-color:#df811c;font-weight:800;animation:kp-go-glow 2.8s ease-in-out infinite}#go:not(:disabled):hover{background:#ee942b}#go:not(:disabled)::before,#go:not(:disabled)::after{content:\"\";position:absolute;inset:-3px;border:2px solid #f6a13d;border-radius:inherit;pointer-events:none;animation:gmap-ripple 2.6s ease-out infinite}#go:not(:disabled)::after{animation-delay:-1.3s}@keyframes kp-go-glow{0%,100%{box-shadow:0 3px 10px #e28a2233}50%{box-shadow:0 0 0 3px #f6a13d22,0 4px 14px #e28a2244}}@media(prefers-reduced-motion:reduce){#go:not(:disabled),#go:not(:disabled)::before,#go:not(:disabled)::after{animation:none}#go:not(:disabled)::before,#go:not(:disabled)::after{display:none}}" + '</style>');
@@ -279,3 +285,6 @@ for(const asset of ['facility-search.js','facility-search.css'])fs.copyFileSync(
 html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href="/facility-search.css"></head>');
 html=html.replace('</body>','<script src="/facility-search.js"></script></body>');
 fs.writeFileSync(file,html);
+
+for(const asset of ['traffic-log.js','traffic-log.css'])fs.copyFileSync(asset,'dist/'+asset);
+html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href="/traffic-log.css"></head>');fs.writeFileSync(file,html);

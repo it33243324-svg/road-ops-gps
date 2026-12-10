@@ -11,7 +11,7 @@
   const ctx = canvas.getContext('2d'), ink = buffer.getContext('2d');
   if (!ctx || !ink) { canvas.remove(); return; }
   const labelSelector = '.kplabel,.facility .fname,.facility .dot,.detail-label,' +
-    '.traffic-event-marker,.traffic-cluster-count,.traffic-map-new';
+    '.traffic-event-marker,.traffic-interval-marker,.traffic-cluster-count,.traffic-map-new';
   let frame = 0, moving = false, inView = true, geometryDirty = true, inkDirty = true, projected = [];
 
   function projectRoads() {

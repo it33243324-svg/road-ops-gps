@@ -58,7 +58,7 @@
     if(map.getZoom()<14){layer.clearLayers();markers.clear();return;}
     const wanted=new Set();
     const bounds=map.getBounds().pad(.3),root=map.getContainer().getBoundingClientRect();
-    const occupied=Array.from(map.getContainer().querySelectorAll('.kplabel,.fname,.traffic-event-marker,.leaflet-control,.location-panel')).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height);
+    const occupied=Array.from(map.getContainer().querySelectorAll('.kplabel,.fname,.traffic-event-marker,.traffic-interval-marker,.leaflet-control,.location-panel')).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height);
     const collisions=collisionIndex(occupied);
     for(const x of items){if(!bounds.contains(x.point))continue;
       wanted.add(x);

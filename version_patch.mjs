@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
+const commit=process.env.VERCEL_GIT_COMMIT_SHA||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const builtAt=new Date().toISOString();
+const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(builtAt)).replaceAll('-','.');
+const version='v'+date+'-'+commit.slice(0,7),file='dist/index.html';
+let html=fs.readFileSync(file,'utf8');
+const style='<style>.kpmap-brand .kpmap-version{position:static!important;flex:none;margin-left:4px;font:500 9px/1.5 system-ui,sans-serif;letter-spacing:.01em;color:#73818b;white-space:nowrap}.kpmap-version code{font:inherit;color:inherit}@media(max-width:360px){.kpmap-brand .kpmap-version{font-size:8px;margin-left:0}}</style>';
+html=html.replace('</head>',style+'</head>').replace('</body>','<script>(()=>{const brand=document.querySelector(".kpmap-brand");if(brand&&!document.getElementById("kpmapVersion")){const label=document.createElement("small");label.id="kpmapVersion";label.className="kpmap-version";label.setAttribute("aria-label",'+JSON.stringify('バージョン '+version)+');label.title='+JSON.stringify(version)+';label.append(document.createTextNode('+JSON.stringify('v'+date)+'),document.createElement("br"));const code=document.createElement("code");code.textContent='+JSON.stringify(commit.slice(0,7))+';label.append(code);brand.append(label);}})();</script></body>');
+fs.writeFileSync(file,html);fs.writeFileSync('dist/version.json',JSON.stringify({version,commit,builtAt})+'\n');

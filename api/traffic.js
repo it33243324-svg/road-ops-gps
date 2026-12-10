@@ -7,7 +7,7 @@ const CATEGORY_LABELS = {
   underRegulation: '規制中', accident: '事故', broken: '故障車',
   ramp: 'IC・ランプ規制', falling: '落下物', jam: '渋滞',
   snowChain: 'チェーン規制', snowTires: '冬用タイヤ規制',
-  snowPlow: '除雪作業', rainCaution: '雨天注意', antifreeze: '凍結防止作業'
+  snowPlow: '除雪作業', rainCaution: '雨天注意', antifreeze: '凍結防止作業', speed: '速度規制'
 };
 
 function collectGroups(bucket, output) {

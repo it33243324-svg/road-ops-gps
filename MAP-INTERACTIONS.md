@@ -1,5 +1,43 @@
 # Map controls and traffic display
 
+## Map selection, section details and traffic history
+
+A click on empty map background clears the ordinary KP selection, header KP,
+selected-label state and Google Map action, and notifies the ruler. Clicks on
+KP labels, marker hit areas, controls, popups, PIN controls and coloured-section
+hit strokes keep that selection. PIN inputs/display state are independent.
+
+Map/cluster priority is closure (including IC/ramp closures), jam, accident,
+broken vehicle, falling object/other, then work/regulation. Jam icons remain
+the car symbol even when the cause is construction. Winter-tire sections fade
+road colour/orange; explicit speed restrictions fade road colour/yellow.
+The speed category and full-width ５０キロ規制 detail are recognised; rain/fog
+alone never invents a speed limit.
+
+Same-road, same-direction, same-kind ranges touching/overlapping within the
+small KP/endpoint tolerance are connected. Different speed limits, carriageways,
+roads and separated intervals remain distinct. Transparent 26px-or-wider SVG
+hit strokes sit above roads but below labels/icons; clicking opens one popup
+with the complete connected span and original reasons/subsections. Coincident
+restrictions on that road are also listed. Paint stays at normal road priority.
+Visible section endpoints get icons at about 150 screen pixels of interval
+length; longer paths add intermediate anchors about every 260 screen pixels.
+Only anchors on visible segment runs are mounted, duplicates near primary icons
+are omitted, and the same priority chooses clustered representatives. Small
+pans reuse marker nodes. Additional icons do not inflate the source event count.
+
+The right side of the traffic header opens a local history panel. The current
+snapshot is recorded as initial entries, then new/change/clear entries are
+appended only for actual content changes. Retrieval failure does not clear old
+traffic and is recorded once until recovery. Up to 500 public traffic entries
+are kept in versioned localStorage, without GPS or credentials. Saved entries
+survive closing; a new page establishes a fresh baseline rather than inferring
+events during its closed interval. Denied/full storage leaves an in-memory log.
+Hidden-tab timers attempt log-only collection without map redrawing, subject
+to browser/OS suspension. Closing the page stops this client collector.
+Build date (Japan time) and short Git commit appear in small text to the right
+of the logo; version.json contains the same identity. Preview branding remains.
+
 ## Traffic interval colour changes
 
 Jam/closure sections retain the existing white edge and one-second fade at
