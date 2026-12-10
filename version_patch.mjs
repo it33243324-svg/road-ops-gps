@@ -6,6 +6,6 @@ const {number}=JSON.parse(fs.readFileSync('app-version.json','utf8'));
 if(!Number.isSafeInteger(number)||number<1)throw Error('App version must be a positive integer');
 const version='Ver.'+number+'-β',file='dist/index.html';
 let html=fs.readFileSync(file,'utf8');
-const style='<style>.kpmap-brand .kpmap-version{position:static!important;flex:none;margin-left:4px;font:500 9px/1.5 system-ui,sans-serif;letter-spacing:.01em;color:#73818b;white-space:nowrap}@media(max-width:360px){.kpmap-brand .kpmap-version{font-size:8px;margin-left:0}}</style>';
+const style='<style>.kpmap-brand .kpmap-version{position:static!important;flex:none;align-self:flex-end;margin-left:4px;margin-bottom:3px;font:500 11px/1.4 system-ui,sans-serif;letter-spacing:.01em;color:#73818b;white-space:nowrap}@media(max-width:360px){.kpmap-brand .kpmap-version{font-size:10px;margin-left:0}}</style>';
 html=html.replace('</head>',style+'</head>').replace('</body>','<script>(()=>{const brand=document.querySelector(".kpmap-brand");if(brand&&!document.getElementById("kpmapVersion")){const label=document.createElement("small");label.id="kpmapVersion";label.className="kpmap-version";label.setAttribute("aria-label",'+JSON.stringify('バージョン '+version)+');label.title='+JSON.stringify(version)+';label.textContent='+JSON.stringify(version)+';brand.append(label);}})();</script></body>');
 fs.writeFileSync(file,html);fs.writeFileSync('dist/version.json',JSON.stringify({version,number,commit,builtAt})+'\n');
