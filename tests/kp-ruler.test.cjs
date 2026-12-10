@@ -128,8 +128,8 @@ for(const width of [320,390,1280]){
   }
   readout.getBoundingClientRect=()=>({left:width/2-94,right:width/2+94,top:135,bottom:187});
   pointer('pointerdown',width/2,150);pointer('pointermove',width*.6,150);await wait(30);
-  assert(state().kp<.5);assert.equal(panel.dataset.navigation,'right','On a fitted road, the effect still follows a rightward handle drag');
-  pointer('pointermove',width*.4,150);await wait(30);assert(state().kp>.5);assert.equal(panel.dataset.navigation,'left');
+  assert(state().kp>.5);assert.equal(panel.dataset.navigation,'right','On a fitted road, the effect still follows a rightward handle drag');
+  pointer('pointermove',width*.4,150);await wait(30);assert(state().kp<.5);assert.equal(panel.dataset.navigation,'left');
   pointer('pointercancel',width*.4,150);assert.equal(state().kp,.5);assert.equal(panel.dataset.navigation,undefined);
   readout.getBoundingClientRect=()=>({left:0,right:0,top:0,bottom:0});
   const track=panel.querySelector('.kr-track');
@@ -137,18 +137,19 @@ for(const width of [320,390,1280]){
   assert(Math.abs(Number(track.getAttribute('x2'))-(width-16))<.01,'The complete 1.5km road fills the slider');
   const fixedTick=panel.querySelector('.kr-number');
   pointer('pointerdown',width*.25);pointer('pointerup',width*.25);await wait(380);
-  assert(state().kp>1&&state().kp<1.5,'Short-road clicks map to the fitted road extent');
+  assert(state().kp<.5&&state().kp>0,'Short-road clicks map to the fitted road extent');
   assert.equal(panel.querySelector('.kr-number'),fixedTick,'The fitted short-road axis remains still while the handle moves');
   assert.equal(panel.style.getPropertyValue('--kr-road'),D.hiroshima_iwakuni.color);
-  await swipe(-width*4);assert.equal(state().kp,D.hiroshima_iwakuni.marks.at(-1)[0]);
-  await swipe(width*4);assert.equal(state().kp,D.hiroshima_iwakuni.marks[0][0]);
+  await swipe(-width*4);assert.equal(state().kp,D.hiroshima_iwakuni.marks[0][0]);
+  await swipe(width*4);assert.equal(state().kp,D.hiroshima_iwakuni.marks.at(-1)[0]);
+  await select('hiroshima_iwakuni',.5);
   // A tap on the wide callout must not act as a distant tick selection.
   readout.getBoundingClientRect=()=>({left:8,right:196,top:135,bottom:187});
   const chipStart=state().kp;
   pointer('pointerdown',20,150,readout);pointer('pointerup',20,150,readout);await wait(380);
   assert.equal(state().kp,chipStart,'Callout tap keeps the current KP');assert.equal(panel.dataset.navigation,undefined);
   pointer('pointerdown',20,150,readout);pointer('pointermove',40,150,readout);await wait(40);pointer('pointerup',40,150,readout);await wait(380);
-  assert.equal(state().kp,nearestMark(D.hiroshima_iwakuni.marks,chipStart-20/((width-32)/1.5))[0],'Dragging the short-road callout uses its relative movement');
+  assert.equal(state().kp,nearestMark(D.hiroshima_iwakuni.marks,chipStart+20/((width-32)/1.5))[0],'Dragging the short-road callout uses its relative movement');
   readout.getBoundingClientRect=()=>({left:0,right:0,top:0,bottom:0});
   pointer('pointerdown',width*.75);pointer('pointerup',width*.75);
   app.hidden=true;doc.dispatchEvent(new w.Event('visibilitychange'));

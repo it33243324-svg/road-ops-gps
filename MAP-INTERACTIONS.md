@@ -316,3 +316,19 @@ existing padding) when empty, selected or cleared. Long messages ellipsize
 instead of changing page height. The overview viewport budget now includes
 that message box, so the ruler still fits and selection does not resize the
 map or shift following content.
+
+### Facility popups, keyboard and Hiroshima-Iwakuni ruler direction
+
+IC/PA/SA/JCT, TN and bridge map labels open a Leaflet popup without automatic
+map/page panning. Search uses the same detail content. Available catalogue
+geometry supplies approximate entrance/exit KP and geometry length; absent
+values are omitted. No external geometry is fetched or coordinates edited.
+Facility and structure labels share the approved hover lift/scale/sheen.
+`/` focuses facility search and `K` focuses KP input. Editing, composition,
+modified browser shortcuts and the modal regulation window are excluded.
+Left/right on a selected map KP steps 0.1KP along the ruler's screen direction;
+without a selection Leaflet retains normal keyboard panning.
+Only Hiroshima-Iwakuni is left-to-right increasing KP. Its ticks, facility/PIN
+labels, segments, readout, pointer/wheel interactions and keys share this axis.
+Other roads remain right-to-left increasing. Server-side traffic history
+collection (idea 1) is not added; existing local history remains.

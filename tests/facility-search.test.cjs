@@ -40,7 +40,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    key('ArrowDown');assert.equal(input.getAttribute('aria-activedescendant'),list.firstChild.id);key('Enter');await wait(30);
    assert.equal(input.getAttribute('aria-expanded'),'false');
    const target=api.search(realIndex,'宮郷TN').items[0],p=map.latLngToContainerPoint(target.point),c=map.latLngToContainerPoint(map.getCenter());assert(p.distanceTo(c)<1.5,'Navigation uses recorded structure coordinate');assert(map.getZoom()>=16);
-   assert(doc.querySelector('.kp-facility-search-map-label').textContent.includes('宮郷トンネル'));assert.equal(doc.querySelectorAll('.kp-facility-search-pin').length,1);
+   assert(doc.querySelector('.kp-facility-detail').textContent.includes('宮郷TN'));assert.equal(doc.querySelectorAll('.kp-facility-search-pin').length,1);
    assert.equal(JSON.stringify(w.eval('pickedKp')),selected);assert.equal(Number(q.value),294);assert.equal(doc.getElementById('r').value,roadValue);assert.equal(JSON.stringify(app.storageWrites),pinBefore,'Searching must not edit saved PIN values');
    query('廿日市');key('Escape');assert.equal(input.getAttribute('aria-expanded'),'false');assert.equal(input.hasAttribute('aria-activedescendant'),false);
    query('廿日市IC');list.firstChild.click();assert.equal(doc.querySelectorAll('.kp-facility-search-pin').length,1,'A second result replaces the existing search marker');

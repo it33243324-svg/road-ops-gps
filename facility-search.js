@@ -31,7 +31,7 @@
         const duplicate=group.find(x=>near(x.point,point));
         if(duplicate){duplicate.terms=[...new Set([...duplicate.terms,...names])];return;}
         const type=labels[record.type]||record.type||'施設';
-        const entry={id:entries.length,name,roadKey,roadName:road.name,color:road.color,type,point:[point[0],point[1]],terms:[...new Set(names)],roadTerm:normalize(road.name)};
+        const entry={id:entries.length,record,name,roadKey,roadName:road.name,color:road.color,type,point:[point[0],point[1]],terms:[...new Set(names)],roadTerm:normalize(road.name)};
         entries.push(entry);group.push(entry);seen.set(key,group);
       }
       for(const record of road.facilities||[])add(record,[record.lat,record.lng]);
@@ -82,7 +82,7 @@
       // Keep the exact facility/structure coordinate. Searching never creates a
       // guessed KP or overwrites an existing KP/PIN selection.
       const icon=root.L.divIcon({className:'kp-facility-search-pin',html:'<span></span>',iconSize:[20,20],iconAnchor:[10,10]});
-      marker=root.L.marker(item.point,{icon,keyboard:true,zIndexOffset:2000,title:item.name}).addTo(mapInstance).bindPopup(label,{className:'kp-facility-search-popup',autoPan:false});
+      marker=root.L.marker(item.point,{icon,keyboard:true,zIndexOffset:2000,title:item.name}).addTo(mapInstance).bindPopup(()=>root.KPMAPFacilityDetails?.content(item.roadKey,item.record)||label,{className:'kp-facility-search-popup',autoPan:false});
       marker.openPopup();
     }
     function render(){

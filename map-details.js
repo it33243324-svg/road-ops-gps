@@ -66,7 +66,7 @@
       const angle=tangent(x),vertical=Math.abs(angle)>=60,rotation=vertical?angle-(angle>0?90:-90):angle;
       let entry=markers.get(x);
       if(!entry){
-        const marker=L.marker(x.point,{pane:'detailLabelPane',interactive:false,keyboard:false,icon:L.divIcon({className:'detail-label-marker',iconSize:[0,0],iconAnchor:[0,0],html:'<span class="detail-label'+(vertical?' detail-vertical':'')+'" style="--detail-angle:'+rotation+'deg" title="'+escape(x.name)+'">'+escape(text)+'</span>'})}).addTo(layer);
+        const marker=L.marker(x.point,{pane:'detailLabelPane',interactive:true,keyboard:true,bubblingMouseEvents:false,icon:L.divIcon({className:'detail-label-marker',iconSize:[0,0],iconAnchor:[0,0],html:'<span class="detail-label'+(vertical?' detail-vertical':'')+'" style="--detail-angle:'+rotation+'deg" title="'+escape(x.name)+'">'+escape(text)+'</span>'})}).addTo(layer).bindPopup(()=>window.KPMAPFacilityDetails?.content(x.key,x)||x.name,{autoPan:false});
         entry={marker,rotation,vertical,point:x.point};markers.set(x,entry);
       }
       const marker=entry.marker;

@@ -8,7 +8,7 @@
     const span=fitted?width/(pixels*2):normalSpan;
     const viewCenter=fitted?(data.min+data.max)/2:value;
     const high=viewCenter+span;
-    return {fitted,pixels,span,viewCenter,high,cursorX:(high-value)*pixels};
+    return {fitted,pixels,span,viewCenter,high,cursorX:data.key==='hiroshima_iwakuni'?width-(high-value)*pixels:(high-value)*pixels};
   }
   function nearestMark(marks,value){
     if(!marks?.length||!Number.isFinite(value))return null;
@@ -17,11 +17,12 @@
     const a=marks[Math.max(0,lo-1)],b=marks[Math.min(marks.length-1,lo)];
     return Math.abs(a[0]-value)<=Math.abs(b[0]-value)+1e-9?a:b;
   }
-  function layoutFacilities(rows,pixels){
+  function layoutFacilities(rows,pixels,reverse=false){
+    const axis=reverse?-1:1;
     const ends=[-Infinity,-Infinity];
-    return rows.slice().sort((a,b)=>b.kp-a.kp).map(f=>{
+    return rows.slice().sort((a,b)=>axis*(b.kp-a.kp)).map(f=>{
       const width=Array.from(f.name).reduce((n,ch)=>n+(/[\x20-\x7e]/.test(ch)?9.5:17),0)+18;
-      const anchor=-f.kp*pixels,wanted=anchor-width/2;
+      const anchor=-f.kp*pixels*axis,wanted=anchor-width/2;
       const lane=wanted>=ends[0]+7?0:wanted>=ends[1]+7?1:ends[0]<=ends[1]?0:1;
       const left=Math.max(wanted,ends[lane]+7);ends[lane]=left+width;
       return {...f,width,lane,offset:left-anchor};
@@ -31,8 +32,8 @@
     const half=Math.min(94,(width-16)/2),x=Math.max(half+8,Math.min(width-half-8,cursorX));
     return {x,offset:cursorX-x};
   }
-  function visibleFacilities(layout,high,pixels,width){
-    const visible=layout.map(f=>({...f,anchor:(high-f.kp)*pixels})).filter(f=>f.anchor>=0&&f.anchor<=width);
+  function visibleFacilities(layout,high,pixels,width,reverse=false){
+    const visible=layout.map(f=>({...f,anchor:reverse?width-(high-f.kp)*pixels:(high-f.kp)*pixels})).filter(f=>f.anchor>=0&&f.anchor<=width);
     for(const lane of [0,1]){
       const rows=visible.filter(f=>f.lane===lane).sort((a,b)=>a.anchor-b.anchor);
       let edge=3;
@@ -85,7 +86,7 @@
   function clearDirection(){clearTimeout(directionTimer);directionTimer=0;delete panel.dataset.navigation;}
   function showDirection(from,to,screenDelta){
     if(doc.hidden||!inView||Math.abs(to-from)<.000001)return;
-    const delta=Number.isFinite(screenDelta)?screenDelta:from-to;
+    const delta=Number.isFinite(screenDelta)?screenDelta:(from-to)*axis();
     if(!delta)return;
     const direction=delta>0?'right':'left';
     if(panel.dataset.navigation!==direction)panel.dataset.navigation=direction;
@@ -130,6 +131,10 @@
     return {key:pinPlan.roadKey,kp:point.kp};
   };
   const basis=()=>selectedBase||pinReference();
+  const reversed=()=>active?.key==='hiroshima_iwakuni';
+  const axis=()=>reversed()?-1:1;
+  const position=(kp,high=view.high)=>reversed()?width-(high-kp)*view.pixels:(high-kp)*view.pixels;
+  const pointerKp=(x,high,pixels)=>high-(reversed()?width-x:x)/pixels;
   function clamp(value){return active?Math.max(active.min,Math.min(active.max,value)):value;}
   function cancelMotion(){
     if(motion)root.cancelAnimationFrame(motion);
@@ -155,7 +160,7 @@
     const hi=Math.min(Math.floor(active.max*10+1e-7),Math.ceil((anchor+span+1)*10));
     for(let i=lo;i<=hi;i++){
       if(!active.ticks.has(i))continue;
-      const x=(anchor+span-i/10)*pixels,whole=i%10===0,half=i%5===0,kind=whole?3:half?2:i%2===0?1:0;
+      const x=position(i/10,anchor+span),whole=i%10===0,half=i%5===0,kind=whole?3:half?2:i%2===0?1:0;
       paths[kind]+='M'+x.toFixed(2)+' 103v'+[4,7,11,15][kind];
       if(whole){
         const kp=i/10,emphasis=kp%10===0?'ten':kp%5===0?'five':'unit',fontSize=emphasis==='ten'?20:emphasis==='five'?17:14;
@@ -166,11 +171,11 @@
     }
     paths.forEach((d,i)=>{if(d)group.insertBefore(make('path',{d,fill:'none',class:'kr-tick kr-tick-'+i}),group.firstChild);});
     if(active.facilityLayoutScale!==pixels){
-      active.facilityLayout=layoutFacilities(facilityRows(active),pixels);active.facilityLayoutScale=pixels;
+      active.facilityLayout=layoutFacilities(facilityRows(active),pixels,reversed());active.facilityLayoutScale=pixels;
     }
     const facilityLayer=make('g');facilityNodes=[];
     for(const f of active.facilityLayout){
-      const x=(anchor+span-f.kp)*pixels;if(x<-pixels-160||x>width+pixels+160)continue;
+      const x=position(f.kp,anchor+span);if(x<-pixels-160||x>width+pixels+160)continue;
       const name=f.name.normalize('NFKC').toUpperCase();
       const tone=name.includes('SA')?'sa':name.includes('PA')?'pa':f.type.toLowerCase();
       const label=make('g',{'aria-hidden':'true',class:'kr-facility kr-facility-'+tone,'data-type':f.type});
@@ -191,7 +196,7 @@
     const drawKey=[pinGeometryKey,pinPlan?.active,active?.key,width,view?.high,view?.pixels].join('|');
     if(drawKey===pinDrawKey)return;pinDrawKey=drawKey;
     const visible=active&&view&&pinPlan?.roadKey===active.key;
-    const points=visible?pinPlan.points.map(p=>({...p,x:(view.high-p.kp)*view.pixels})).filter(p=>p.x>=0&&p.x<=width):[];
+    const points=visible?pinPlan.points.map(p=>({...p,x:position(p.kp)})).filter(p=>p.x>=0&&p.x<=width):[];
     const shareControls=points.length>0&&(width>=900||controlWidth+128+7<=width-12);
     const packed=root.KPMAPPinPlanCore?.packLabels(shareControls?[...points,{key:'controls',x:width+1,width:controlWidth}]:points,width)||{labels:[],space:0};
     const controlSlot=packed.labels.find(p=>p.key==='controls');packed.labels=packed.labels.filter(p=>p.key!=='controls');
@@ -202,7 +207,7 @@
     pinAttr(pinLeaders,'viewBox','0 0 '+width+' '+(122+(show?packed.space:0)));
     const wantedSegments=new Set();
     if(visible&&pinTrack)for(const s of pinPlan.segments){
-      const a=Math.max(0,Math.min(width,(view.high-s.from)*view.pixels)),b=Math.max(0,Math.min(width,(view.high-s.to)*view.pixels));
+      const a=Math.max(0,Math.min(width,position(s.from))),b=Math.max(0,Math.min(width,position(s.to)));
       if(Math.abs(a-b)<.001)continue;
       wantedSegments.add(s.type);let line=pinSegments.get(s.type);if(!line){line=make('line',{y1:96,y2:96,'stroke-width':18,'data-phase':s.type});pinTrack.appendChild(line);pinSegments.set(s.type,line);}
       pinAttr(line,'x1',a);pinAttr(line,'x2',b);pinAttr(line,'stroke',s.color);
@@ -245,14 +250,14 @@
     const anchor=view.fitted?view.viewCenter:Math.floor(center),key=[active.key,width,span,anchor].join(':');
     svg.setAttribute('viewBox','0 0 '+width+' 122');
     if(key!==renderKey)rebuild(anchor);
-    const pixels=view.pixels,shift=(view.viewCenter-anchor)*pixels;
+    const pixels=view.pixels,shift=(view.viewCenter-anchor)*pixels*axis();
     movingGroup.setAttribute('transform','translate('+shift.toFixed(3)+' 0)');
     for(const label of numericLabels){
       const x=label.x+shift,visible=x>label.halfWidth+3&&x<width-label.halfWidth-3;
       if(visible!==label.visible){label.node.style.visibility=visible?'visible':'hidden';label.visible=visible;}
     }
-    track.setAttribute('x1',Math.max(0,(view.high-active.max)*pixels));track.setAttribute('x2',Math.min(width,(view.high-active.min)*pixels));
-    const facilities=visibleFacilities(active.facilityLayout,view.high,pixels,width);
+    track.setAttribute('x1',Math.max(0,Math.min(position(active.max),position(active.min))));track.setAttribute('x2',Math.min(width,Math.max(position(active.max),position(active.min))));
+    const facilities=visibleFacilities(active.facilityLayout,view.high,pixels,width,reversed());
     const positions=new Map(facilities.map(f=>[f.name+':'+f.kp,f]));
     for(const entry of facilityNodes){
       const f=positions.get(entry.facility.name+':'+entry.facility.kp);
@@ -261,6 +266,7 @@
     }
     const value=round(center).toFixed(1);
     if(value!==lastValue){output.textContent=value;range.value=value;range.setAttribute('aria-valuetext',active.route.name+' '+value+' KP');lastValue=value;}
+    range.style.direction=reversed()?'ltr':'rtl';doc.getElementById('kpRulerHelp').textContent=(reversed()?'左が小さいKP、右が大きいKPです。':'右が小さいKP、左が大きいKPです。')+'左右キーで0.1KP、Shiftと左右キーで0.5KP移動します。';
     range.min=String(active.min);range.max=String(active.max);range.value=value;
     panel.dataset.road=active.key;panel.dataset.selectedKp=value;panel.dataset.baseKp=String(ref.kp);panel.dataset.span=String(span);
     drawPinPlan();
@@ -331,21 +337,21 @@
     if(Math.abs(dy)>Math.abs(dx)+8&&Math.abs(dx)<8){drag.vertical=true;return;}
     if(drag.vertical)return;
     drag.distance=Math.max(drag.distance,Math.abs(dx));
-    if(drag.distance>3){panel.classList.add('is-dragging');const previous=center;center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels:drag.high-(event.clientX-drag.left)/drag.pixels):drag.start+dx/drag.pixels);showDirection(previous,center,screenDelta);schedule();}
+    if(drag.distance>3){panel.classList.add('is-dragging');const previous=center;center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels*axis():pointerKp(event.clientX-drag.left,drag.high,drag.pixels)):drag.start+dx/drag.pixels*axis());showDirection(previous,center,screenDelta);schedule();}
   });
   plot.addEventListener('pointerup',event=>{
     if(!drag||event.pointerId!==drag.id)return;
     const done=drag;drag=null;panel.classList.remove('is-dragging');
     if(range.hasPointerCapture?.(event.pointerId))range.releasePointerCapture(event.pointerId);
     if(done.vertical){center=done.start;draw();return;}
-    const target=done.distance<4?(done.fromReadout?done.start:done.high-(event.clientX-done.left)/done.pixels):center;
+    const target=done.distance<4?(done.fromReadout?done.start:pointerKp(event.clientX-done.left,done.high,done.pixels)):center;
     moveTo(target,{select:true,feedback:done.distance<4});event.preventDefault();
   });
   plot.addEventListener('pointercancel',cancelDrag);
   plot.addEventListener('lostpointercapture',cancelDrag);
   range.addEventListener('keydown',event=>{
     if(!active)return;
-    const step=event.shiftKey ? .5 : .1,delta={ArrowRight:-step,ArrowUp:step,ArrowLeft:step,ArrowDown:-step,PageUp:1,PageDown:-1};
+    const step=event.shiftKey ? .5 : .1,delta={ArrowRight:-step*axis(),ArrowUp:step,ArrowLeft:step*axis(),ArrowDown:-step,PageUp:1,PageDown:-1};
     if(event.key in delta){event.preventDefault();moveTo(center+delta[event.key],{select:true,smooth:false,feedback:true});}
     else if(event.key==='Home'){event.preventDefault();moveTo(active.min,{select:true,feedback:true});}
     else if(event.key==='End'){event.preventDefault();moveTo(active.max,{select:true,feedback:true});}
@@ -355,7 +361,7 @@
   range.addEventListener('wheel',event=>{
     if(!active||drag||Math.abs(event.deltaX)<Math.abs(event.deltaY)&&!event.shiftKey)return;
     const amount=event.deltaX||event.deltaY;if(!amount)return;
-    event.preventDefault();cancelMotion();const previous=center;center=clamp(center-amount/view.pixels);showDirection(previous,center,view.fitted?amount:-amount);schedule();
+    event.preventDefault();cancelMotion();const previous=center;center=clamp(center-amount/view.pixels*axis());showDirection(previous,center,view.fitted?amount:-amount);schedule();
     clearTimeout(wheelTimer);wheelTimer=root.setTimeout(()=>moveTo(center,{select:true}),130);
   },{passive:false});
   spanSelect.addEventListener('change',()=>{
@@ -419,6 +425,7 @@
   if(selectedBase){active=record(selectedBase.key);center=selectedBase.kp;}
   api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,requestedSpan:chosenSpan??5,fitted:!!view?.fitted,available:!!active,dragging:!!drag});
   api.fitViewport=()=>fitViewport(true);
+  api.moveSelected=direction=>{const ref=readSelection();if(!ref)return false;active=record(ref.key);center=ref.kp;moveTo(center-direction*.1*axis(),{select:true,smooth:false,feedback:true});return true;};
   api.setPlan=plan=>{
     const key=JSON.stringify(plan?[plan.roadKey,plan.points.map(p=>[p.key,p.kp,p.color]),plan.segments.map(s=>[s.type,s.from,s.to,s.color])]:null);
     const same=key===pinGeometryKey,activeChanged=plan?.active!==pinPlan?.active;
