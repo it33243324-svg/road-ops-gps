@@ -288,3 +288,8 @@ fs.writeFileSync(file,html);
 
 for(const asset of ['traffic-log.js','traffic-log.css'])fs.copyFileSync(asset,'dist/'+asset);
 html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href="/traffic-log.css"></head>');fs.writeFileSync(file,html);
+
+// Approved combined map hover: lift + scale + one-shot sheen.
+fs.copyFileSync('map-hover.css','dist/map-hover.css');
+html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href="/map-hover.css"></head>');
+fs.writeFileSync(file,html);

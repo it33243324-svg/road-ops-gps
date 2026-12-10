@@ -297,3 +297,12 @@ The initial map height is fitted to the actual header/toolbar position, the visi
 Mouse-wheel zoom uses the existing Leaflet 1.9.4 per-map handler and its 40 ms input batches. Input magnitude and OS pixel/line/page units no longer determine the zoom distance: each nonzero batch requests exactly one zoom level in its net direction, respecting map limits and retaining the pointer anchor (or center mode). There is no accumulated zoom backlog. This instance override leaves pinch/fractional zoom, buttons and other map instances unchanged. Disable/unload clears pending input and restores the native methods at teardown.
 
 When visible PIN point labels provide room, the スライダー倍率 control is packed into the same row as those labels. Its measured width is reserved in the packing layout, so there is no separate empty strip above the PIN labels. Narrow layouts that cannot safely share retain the dedicated control row. Control measurements are cached across ordinary edits and drags; PIN and control slots never overlap.
+
+### KP / traffic hover (approved previews 1 + 3 + 4)
+
+On a fine mouse pointer, KP labels and all traffic pins lift 3px, scale to
+110%, and show a single 0.6s sheen pass per hover entry. The existing traffic
+sheen remains. Individual `translate` / `scale` properties compose with
+Leaflet position, zoom-based size, and selected KP transforms. No per-marker
+listeners or animation timers are added. Touch does not acquire sticky hover;
+reduced-motion mode retains the pointer cue without movement or a new sheen.
