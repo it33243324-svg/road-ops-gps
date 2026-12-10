@@ -10,6 +10,7 @@
   let trafficLayer = null;
   let intervalRenderer = null;
   let intervalLayer = null;
+  let intervalRecords = [];
   let dataSignature = null;
   let badgeSignature = null;
   let mapFrame = 0;
@@ -37,23 +38,59 @@
     const z = map.getZoom();
     return (routeByName[road] === r.value ? 14 : 11) + (z >= 16 ? 3 : z >= 14 ? 1.5 : 0);
   }
+  const pathLength = path => path.slice(1).reduce((sum,point,i) => sum+km(path[i],point),0);
+  const validPoint = point => Array.isArray(point) && point.length >= 2 && point.slice(0,2).every(Number.isFinite);
+  function referenceInterval(route, point, wantedKm) {
+    const trace = direction => KPMAPTrafficLocation.reportedJamPath(route,point,wantedKm/2,direction);
+    let up = trace('up'), down = trace('down');
+    // At a recorded road boundary, borrow room from the other side rather
+    // than letting a short end section disappear when zoomed out.
+    const upKm = up ? pathLength(up.path) : 0, downKm = down ? pathLength(down.path) : 0;
+    if ((!up || up.truncated) && down && !down.truncated) down = KPMAPTrafficLocation.reportedJamPath(route,point,wantedKm-upKm,'down');
+    else if ((!down || down.truncated) && up && !up.truncated) up = KPMAPTrafficLocation.reportedJamPath(route,point,wantedKm-downKm,'up');
+    return down && up ? [...down.path.slice().reverse(),...up.path.slice(1)] : (down || up)?.path || null;
+  }
+  function displayInterval(event) {
+    const route = D[routeByName[event.road]];
+    if (!route || !validPoint(event.mapPoint)) return null;
+    const actual = Array.isArray(event.mapPath) && event.mapPath.length > 1 && event.mapPath.every(validPoint) ? event.mapPath : null;
+    const actualKm = actual ? pathLength(actual) : 0;
+    const center = actualKm > .005 && event.mapPathSource !== 'reported-jam-length' ? KPMAPTrafficLocation.midpoint(actual) : event.mapPoint;
+    const zoom = map.getZoom(),pixel = map.project(center,zoom);
+    const edge = map.unproject(pixel.add([72,0]),zoom);
+    const minimumKm = km(center,[edge.lat,edge.lng]);
+    // Deliberately display a slightly longer interval than the report. A
+    // minimum screen length also keeps short/point-only alerts noticeable.
+    const wantedKm = Math.min(500,Math.max(actualKm*1.15,minimumKm));
+    if (event.mapPathSource === 'reported-jam-length') {
+      const direction = /^上り/.test(event.direction) ? 'up' : /^下り/.test(event.direction) ? 'down' : null;
+      const traced = KPMAPTrafficLocation.reportedJamPath(route,center,wantedKm,direction);
+      if (traced && pathLength(traced.path) >= wantedKm*.98) return traced.path;
+    }
+    return referenceInterval(route,center,wantedKm) || actual;
+  }
   function updateIntervalWidths() {
-    intervalLayer?.eachLayer(line => {
-      const weight = intervalWidth(line.options.trafficRoad) + (line.options.intervalEdge ? 3 : 0);
-      if (line.options.weight !== weight) line.setStyle({weight});
-    });
+    const zoom = map.getZoom();
+    for (const record of intervalRecords) {
+      if (record.zoom !== zoom) {
+        const path = displayInterval(record.event);
+        if (path) record.lines.forEach(line => line.setLatLngs(path));
+        record.zoom = zoom;
+      }
+      for (const line of record.lines) {
+        const weight = intervalWidth(line.options.trafficRoad) + (line.options.intervalEdge ? 3 : 0);
+        if (line.options.weight !== weight) line.setStyle({weight});
+      }
+    }
   }
   map.on('zoomend', updateIntervalWidths);
   r.addEventListener('change', updateIntervalWidths);
   function renderIntervals() {
+    intervalRecords = [];
     if (intervalLayer) intervalLayer.clearLayers();
     else intervalLayer = L.layerGroup().addTo(map);
     const intervals = trafficData.filter(event =>
-      (event.category === 'jam' || event.category === 'closed') &&
-      Array.isArray(event.mapPath) && event.mapPath.length > 1 &&
-      event.mapPath.every(point => Array.isArray(point) && point.length >= 2 &&
-        Number.isFinite(point[0]) && Number.isFinite(point[1])) &&
-      event.mapPath.some(point => km(event.mapPath[0], point) > .005));
+      (event.category === 'jam' || event.category === 'closed') && validPoint(event.mapPoint));
     if (!intervals.length) return;
     if (!map.getPane('trafficIntervalPane')) {
       map.createPane('trafficIntervalPane');
@@ -67,16 +104,20 @@
     for (const event of intervals) {
       const route = D[routeByName[event.road]];
       if (!route?.color) continue;
+      const path = displayInterval(event);
+      if (!path || path.length < 2) continue;
       const options = { renderer: intervalRenderer, pane: 'trafficIntervalPane',
-        interactive: false, lineCap: 'round', lineJoin: 'round', opacity: 1, trafficRoad: event.road };
+        interactive: false, lineCap: 'round', lineJoin: 'round', opacity: 1, trafficRoad: event.road,
+        trafficApproximate: true };
       const weight = intervalWidth(event.road);
-      L.polyline(event.mapPath, { ...options, color: '#fff', weight: weight + 3, intervalEdge: true,
+      const edge = L.polyline(path, { ...options, color: '#fff', weight: weight + 3, intervalEdge: true,
         className: 'kpmap-traffic-interval-edge' }).addTo(intervalLayer);
-      L.polyline(event.mapPath, { ...options, color: route.color, weight,
+      const base = L.polyline(path, { ...options, color: route.color, weight,
         className: 'kpmap-traffic-interval-road' }).addTo(intervalLayer);
-      L.polyline(event.mapPath, { ...options,
+      const alert = L.polyline(path, { ...options,
         color: event.category === 'jam' ? '#e83d45' : '#17191e', weight,
         className: 'kpmap-traffic-interval-alert' }).addTo(intervalLayer);
+      intervalRecords.push({event,lines:[edge,base,alert],zoom:map.getZoom()});
     }
   }
   const escapeHtml = value => String(value || '').replace(/[&<>"']/g, c => ({

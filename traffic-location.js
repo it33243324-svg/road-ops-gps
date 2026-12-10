@@ -82,6 +82,52 @@
     path[path.length - 1] = end;
     return path;
   }
+  // A point-named jam reports its head and length, rather than two facility
+  // names. Follow the road upstream by the reported physical distance. KP is
+  // used only to orient the road, never to turn schematic X/Y into geography.
+  function reportedJamPath(route, head, lengthKm, direction) {
+    if (!route || !Array.isArray(head) || head.length < 2 || !head.slice(0,2).every(Number.isFinite) ||
+      Math.abs(head[0]) > 90 || Math.abs(head[1]) > 180 || !Number.isFinite(lengthKm) ||
+      lengthKm <= 0 || lengthKm > 500 || !['up','down'].includes(direction)) return null;
+    let best = null;
+    for (const line of roadChains(route)) {
+      const at = project(line, head);
+      if (at && at.error <= .75 && (!best || at.error < best.at.error)) best = {line, at};
+    }
+    if (!best) return null;
+    const marks = route.marks || [];
+    let nearest = -1, error = Infinity;
+    for (let i = 0; i < marks.length; i++) {
+      const mark = marks[i];
+      if (!mark || !mark.slice(0,3).every(Number.isFinite) || mark.length < 3) continue;
+      const d = distance(best.at.point, [mark[1],mark[2]]);
+      if (d < error) {error = d; nearest = i;}
+    }
+    if (nearest < 0 || error > .75) return null;
+    const low = marks[Math.max(0,nearest-2)], high = marks[Math.min(marks.length-1,nearest+2)];
+    if (![low,high].every(mark=>Array.isArray(mark) && mark.length >= 3 && mark.slice(0,3).every(Number.isFinite)) ||
+      !(high[0] > low[0]) || high[0]-low[0] > 1) return null;
+    const a = project(best.line, [low[1],low[2]]), b = project(best.line, [high[1],high[2]]);
+    if (!a || !b || a.error > .75 || b.error > .75 || Math.abs(b.position-a.position) < 1e-6) return null;
+    // Increasing KP is downbound on the four supported roads. Geometry can
+    // run in either order, notably on Hiroshima and Hiroshima-Iwakuni roads.
+    const step = Math.sign(b.position-a.position) * (direction === 'down' ? -1 : 1);
+    const path = [best.at.point];
+    let remaining = lengthKm, current = best.at.point;
+    for (let i = step > 0 ? Math.floor(best.at.position)+1 : Math.ceil(best.at.position)-1;
+      i >= 0 && i < best.line.length; i += step) {
+      const next = best.line[i], span = distance(current,next);
+      if (span < 1e-9) continue;
+      if (remaining <= span) {
+        const t = remaining/span;
+        path.push([current[0]+(next[0]-current[0])*t,current[1]+(next[1]-current[1])*t]);
+        return {path,truncated:false};
+      }
+      path.push(next);remaining -= span;current = next;
+    }
+    // Never bridge missing road geometry or extend past the recorded road.
+    return path.length > 1 ? {path,truncated:true} : null;
+  }
   const indexCache = new WeakMap();
   function indexFor(route, landmarks) {
     if (indexCache.has(route)) return indexCache.get(route);
@@ -133,6 +179,7 @@
       delete event.mapPoint;
       delete event.mapPath;
       delete event.mapPathApproximate;
+      delete event.mapPathSource;
       const routeKey = routeByName[event.road], route = routes[routeKey];
       event.mapQuality = 'unresolved';
       event.mapLocationNote = '施設名の位置を確認できていません';
@@ -177,9 +224,19 @@
           }
         }
       }
+      if (event.category === 'jam' && parts.length === 1 && event.mapPoint && !event.mapPath) {
+        const estimated = reportedJamPath(route,event.mapPoint,event.jamLengthKm,direction);
+        if (estimated) {
+          event.mapPath = estimated.path;
+          event.mapPathApproximate = true;
+          event.mapPathSource = 'reported-jam-length';
+          event.mapQuality = 'estimated-interval';
+          event.mapLocationNote = '報告地点付近と渋滞距離から本線上に推定した区間' + (estimated.truncated ? '（収録範囲内）' : '');
+        }
+      }
     }
     return events;
   }
-  root.KPMAPTrafficLocation = { resolveEvents, normalize, midpoint, matchEndpoint, intervalPath };
+  root.KPMAPTrafficLocation = { resolveEvents, normalize, midpoint, matchEndpoint, intervalPath, reportedJamPath };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.KPMAPTrafficLocation;
 })(typeof window !== 'undefined' ? window : globalThis);

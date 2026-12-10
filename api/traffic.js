@@ -25,6 +25,11 @@ function collectGroups(bucket, output) {
         })).filter(c => Number.isFinite(c.x) && Number.isFinite(c.y) && (c.x !== 0 || c.y !== 0));
         const mapX = points.length ? points.reduce((n, c) => n + c.x, 0) / points.length : null;
         const mapY = points.length ? points.reduce((n, c) => n + c.y, 0) / points.length : null;
+        // iHighway supplies jam length separately from detail, in kilometres.
+        const lengthText = String(event.distance ?? '').normalize('NFKC').trim();
+        const lengthMatch = category === 'jam' && lengthText.match(/^(?:約\s*)?(\d+(?:\.\d+)?)\s*(?:km)?$/i);
+        const length = lengthMatch ? Number(lengthMatch[1]) : NaN;
+        const jamLengthKm = Number.isFinite(length) && length > 0 && length <= 500 ? length : null;
         output.push({
           road: String(road.roadName || '').trim(),
           category,
@@ -32,7 +37,8 @@ function collectGroups(bucket, output) {
           title,
           direction: String(event.direction || '').trim(),
           reason: String(event.reason || '').trim(),
-          detail: String(event.detail || '').trim(),
+          detail: String(event.detail || '').trim() || (jamLengthKm !== null ? jamLengthKm + 'km' : ''),
+          ...(jamLengthKm !== null ? { jamLengthKm } : {}),
           mapX, mapY,
           url: /^https:\/\//.test(event.url || '') ? event.url : ''
         });

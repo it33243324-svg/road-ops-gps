@@ -1,0 +1,40 @@
+{
+  "source": "https://ihighway.jp/datas/json/traffic.json",
+  "capturedDate": "2026-12-10",
+  "area07": {
+    "trafficInfo": {
+      "jam": [
+        {
+          "roadName": "山陽道",
+          "info": [
+            {
+              "distance": "8",
+              "coordinate": [
+                {
+                  "startX": 2797,
+                  "startY": 7119,
+                  "endY": 7119,
+                  "endX": 2774
+                },
+                {
+                  "endY": 7119,
+                  "startY": 7119,
+                  "endX": 2758,
+                  "startX": 2774
+                }
+              ],
+              "reason": "事故",
+              "title": "本郷IC付近",
+              "direction": "下り：山口方面",
+              "passing": {
+                "time": "71分",
+                "section": "三原久井IC→本郷IC間"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "otherTrafficInfo": {}
+  }
+}

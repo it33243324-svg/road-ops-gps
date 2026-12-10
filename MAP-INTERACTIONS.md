@@ -1,5 +1,34 @@
 # Map controls and traffic display
 
+## Traffic interval colour changes
+
+Jam/closure sections retain the existing white edge, road-colour base and
+one-second fade to red/black, at normal road priority with traffic icons intact.
+Two recognised named endpoints supply a road-following interval as before.
+The API also preserves iHighway's separate jam `distance` field as validated
+`jamLengthKm` and fills an empty detail with that distance in km. A one-place
+jam report such as 本郷IC付近 now uses that reported length to trace upstream
+from its reference point along the recorded road. Local increasing KP establishes
+up/down orientation even when route geometry is reversed; physical road distance
+determines the drawn length. The icon remains at its existing reference point.
+These inferred intervals carry `mapPathApproximate` and `reported-jam-length`
+internally, since a facility marked 付近 does not provide an exact jam-head KP.
+Unknown length, direction or location does not create a data-level jam interval.
+Tracing stops at missing geometry/recorded road limits. Schematic map X/Y is
+never treated as latitude/longitude, and passing-time sections are not mistaken
+for congestion extents.
+
+The display intentionally covers about 115% of a resolved interval, per the
+user's visibility preference. Zoomed-out views extend that road-following stroke
+to at least about 72 CSS pixels where recorded geometry permits. A known point
+without a resolved range also receives a local road highlight of this screen
+length; it does not acquire a reported distance or exact interval in the data.
+Road boundaries borrow available room on the other side and never extend beyond
+recorded geometry. Zoom updates adjust the same three SVG paths so the fade
+animation keeps its phase, with road-width scaling and red/black colours intact.
+The existing icons stay at their reference locations. These expanded display
+strokes are approximate and are not measurements of the actual restricted span.
+
 ## Facility name search
 
 The separate upper-toolbar search covers named IC/SIC/JCT/SA/PA facilities,
