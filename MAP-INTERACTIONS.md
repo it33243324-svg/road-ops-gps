@@ -306,3 +306,13 @@ sheen remains. Individual `translate` / `scale` properties compose with
 Leaflet position, zoom-based size, and selected KP transforms. No per-marker
 listeners or animation timers are added. Touch does not acquire sticky hover;
 reduced-motion mode retains the pointer cue without movement or a new sheen.
+
+### Stable map cursor and KP selection layout
+
+The map and all its descendants keep the default arrow, including controls,
+markers and the dragging state. Hover lift/scale/sheen remains unchanged.
+The status message below the map reserves a fixed 18px text line (with the
+existing padding) when empty, selected or cleared. Long messages ellipsize
+instead of changing page height. The overview viewport budget now includes
+that message box, so the ruler still fits and selection does not resize the
+map or shift following content.

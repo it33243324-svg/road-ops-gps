@@ -392,9 +392,10 @@
     if(!mapBox.height||!rulerBox.height)return;
     const viewportHeight=force===true&&keyboardViewport?root.innerHeight:visibleHeight;
     const mapTop=mapBox.top+(root.scrollY||0),gap=parseFloat(root.getComputedStyle(panel).marginTop)||0;
+    const messageHeight=doc.getElementById('msg')?.getBoundingClientRect().height||0;
     // Preserve a usable map on unusually short windows; ordinary phone and PC
     // layouts fit the frame above the fold, including any visible PIN rows.
-    const height=Math.max(160,Math.floor(viewportHeight-mapTop-rulerBox.height-gap-16))+'px';
+    const height=Math.max(160,Math.floor(viewportHeight-mapTop-rulerBox.height-messageHeight-gap-16))+'px';
     if(height===lastMapHeight)return;lastMapHeight=height;
     mapElement.style.setProperty('--kpmap-overview-map-height',height);
     map.invalidateSize({animate:false,pan:true});

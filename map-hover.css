@@ -1,9 +1,14 @@
 /* Preview 1 + 3 + 4. Individual transforms preserve KP anchoring,
    picked/zoom scale, and Leaflet's geographic marker transforms. */
 #m .kplabel,#m .traffic-pin{
-  cursor:pointer;
   transition:translate .18s ease-out,scale .18s ease-out,filter .18s ease-out;
 }
+
+/* Keep the ordinary arrow even over Leaflet controls, links and while dragging. */
+#m,#m *{cursor:default!important}
+/* Selecting/clearing KP changes this text. Reserve one line in both states
+   so the browser's scroll anchor and the ruler do not move with its contents. */
+#msg{height:18px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(hover:hover) and (pointer:fine){
   #m .kplabel:hover,#m .traffic-pin:hover{
     translate:0 -3px;
