@@ -62,6 +62,7 @@
     toolbar.querySelector('.top').after(box);
     const input=box.querySelector('input'),clear=box.querySelector('button'),dropdown=box.querySelector('.kp-facility-search-dropdown'),list=box.querySelector('[role=listbox]'),status=box.querySelector('[role=status]');
     let rows=[],active=-1,composing=false,marker=null,disposed=false;
+    let selectedPopup=null,selectedName='';
     function close(){dropdown.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');active=-1;for(const option of list.children)option.setAttribute('aria-selected','false');}
     function activate(position){
       if(!rows.length)return;active=(position+rows.length)%rows.length;
@@ -69,6 +70,20 @@
       const option=list.children[active];input.setAttribute('aria-activedescendant',option.id);option.scrollIntoView?.({block:'nearest'});
     }
     function removeMarker(){if(marker){marker.remove();marker=null;}}
+    function popupOpened(event){
+      const detail=event.popup.getElement()?.querySelector('.kp-facility-detail');
+      if(!detail)return;
+      selectedPopup=event.popup;selectedName=detail.dataset.facilityName||'';
+      input.value=selectedName;clear.hidden=!selectedName;close();
+    }
+    function popupClosed(event){
+      if(event.popup!==selectedPopup)return;
+      selectedPopup=null;
+      // A newly typed search belongs to the user, not the closed selection.
+      if(input.value===selectedName&&!composing){input.value='';clear.hidden=true;close();status.textContent='';}
+      selectedName='';
+    }
+    mapInstance.on('popupopen',popupOpened);mapInstance.on('popupclose',popupClosed);
     function choose(item){
       if(disposed||!item)return;
       input.value=item.name;clear.hidden=false;close();input.blur();removeMarker();
@@ -98,7 +113,7 @@
       status.textContent=result.kpOnly?'KPは上のKP入力欄から指定してください。':!rows.length?'該当する施設がありません。名前の一部でも検索できます。':result.total>rows.length?result.total+'件中 '+rows.length+'件を表示 · 文字を追加して絞り込み':'検索結果 '+result.total+'件';
       dropdown.hidden=false;input.setAttribute('aria-expanded','true');
     }
-    input.addEventListener('input',()=>{if(!composing)render();});
+    input.addEventListener('input',()=>{selectedName='';if(!composing)render();});
     input.addEventListener('compositionstart',()=>{composing=true;});input.addEventListener('compositionend',()=>{composing=false;render();});
     input.addEventListener('focus',()=>{if(!composing&&input.value.trim())render();});
     input.addEventListener('keydown',event=>{
@@ -109,14 +124,14 @@
     });
     list.addEventListener('mousedown',event=>event.preventDefault());
     list.addEventListener('click',event=>{const option=event.target.closest('[role=option]');if(option)choose(rows[Number(option.dataset.index)]);});
-    clear.addEventListener('click',()=>{input.value='';removeMarker();render();input.focus();});
+    clear.addEventListener('click',()=>{if(selectedPopup)mapInstance.closePopup(selectedPopup);input.value='';removeMarker();render();input.focus({preventScroll:true});});
     const outside=event=>{if(!box.contains(event.target))close();};doc.addEventListener('pointerdown',outside);
     const focusOut=event=>{if(!box.contains(event.relatedTarget))close();};box.addEventListener('focusout',focusOut);
     // Ruler viewport fitting also observes existing toolbar children; include
     // this row so phone layout and resized desktop wrapping keep their space.
     let frame=root.requestAnimationFrame(()=>{frame=0;root.KPMAPKpRuler?.fitViewport?.();});
     const observer=root.ResizeObserver?new root.ResizeObserver(()=>{if(!frame&&!disposed)frame=root.requestAnimationFrame(()=>{frame=0;root.KPMAPKpRuler?.fitViewport?.();});}):null;observer?.observe(box);
-    mapInstance.on('unload',()=>{disposed=true;observer?.disconnect();if(frame)root.cancelAnimationFrame(frame);doc.removeEventListener('pointerdown',outside);box.remove();marker=null;});
+    mapInstance.on('unload',()=>{disposed=true;mapInstance.off('popupopen',popupOpened);mapInstance.off('popupclose',popupClosed);observer?.disconnect();if(frame)root.cancelAnimationFrame(frame);doc.removeEventListener('pointerdown',outside);box.remove();marker=null;});
   }
   return {normalize,isKpQuery,buildIndex,search,mount};
 });

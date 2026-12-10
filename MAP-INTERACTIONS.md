@@ -332,3 +332,9 @@ Only Hiroshima-Iwakuni is left-to-right increasing KP. Its ticks, facility/PIN
 labels, segments, readout, pointer/wheel interactions and keys share this axis.
 Other roads remain right-to-left increasing. Server-side traffic history
 collection (idea 1) is not added; existing local history remains.
+
+Facility/TN/bridge popup selection mirrors its full catalogue name into the
+facility search input. Closing that selected popup (X, empty-map click or
+removal) clears the mirrored name. Switching facilities replaces the name;
+a newly typed search is preserved when an older popup closes. The search clear
+button also closes the selected facility popup. KP/PIN inputs are independent.

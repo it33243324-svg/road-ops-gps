@@ -2,6 +2,7 @@
   const types={tunnel:'TN',bridge:'橋',IC:'IC',JCT:'JCT',SA:'SA',PA:'PA',SIC:'スマートIC'};
   function content(key,item){
     const route=D[key],point=item.point||[item.lat,item.lng],root=document.createElement('div');root.className='kp-facility-detail';
+    root.dataset.facilityName=String(item.name).split(';').at(-1).trim();
     const row=(text,strong=false)=>{const e=document.createElement(strong?'strong':'div');e.textContent=text;root.appendChild(e);};
     row(String(item.name).split(';').at(-1).replace(/トンネル$/,'TN'),true);row((route?.name||'')+' '+(types[item.type]||item.type||'施設'));
     const project=p=>{const v=window.KPMAPNextFacilities?.projectKp(route?.marks||[],p);return v&&v.distance<=.75?v.kp.toFixed(1)+' KP':null;};
