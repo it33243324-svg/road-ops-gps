@@ -351,9 +351,8 @@ jumps and reduced-motion/hidden/offscreen cases retain nonanimated behavior.
 
 User term for the eased map movement tied to KP navigation. The slider now
 updates the selected KP/header/map while dragging (coalesced at 120ms), as well
-as on release. Live pans take 0.45s and retain only the newest pending target
-while a pan completes; release replaces pending travel with a 0.95s ease-in-out
-settle. Taps, native range input, horizontal wheel and keys share the settle.
+as on release. Live pans take 0.45s and retarget continuously to the newest destination;
+release eases the same movement into a 0.95s settle. Taps, native range input, horizontal wheel and keys share the settle.
 Pointer cancel restores the gesture's starting KP. Vertical page scrolling is
 not a selection. Road changes, deselection, manual map gestures, page hiding
 and unload clear pending live work. Existing far-jump/reduced-motion guards
@@ -375,3 +374,13 @@ Up/down keys zoom the map by one level (including with the ruler focused),
 clamped to map limits. They do not pan or alter the selected KP. Text fields,
 selects, editable content, IME, modified shortcuts and regulation inputs retain
 their normal input behavior.
+
+Google Slide live follow now retargets the in-progress native Leaflet pan,
+rather than waiting for a pan to stop before starting another. It reuses the
+same RAF/event/tile lifecycle and samples incoming targets at 120ms. A bounded
+monotone Hermite curve carries the current forward velocity into the newest
+direction; release retargets the same pan into a 0.95s settle. The original
+native easing is restored on completion/cancellation. This Leaflet 1.9.4
+adapter uses the same pinned PosAnimation state as the existing easing hook.
+Slider travel within four viewports animates on narrow/high-zoom screens;
+more extreme jumps retain the tile-safe immediate fallback.

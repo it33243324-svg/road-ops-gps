@@ -272,45 +272,52 @@
     drawPinPlan();
   }
   function schedule(){if(!frame&&!disposed)frame=root.requestAnimationFrame(()=>{frame=0;draw();});}
-  let liveTimer=0,slidePan=null,slideEnd=null,pendingSlide=null,keyFollowing=false,keySettle=0,lastRangeKeyAt=-Infinity;
+  let liveTimer=0,slidePan=null,slideEnd=null,keyFollowing=false,keySettle=0,lastRangeKeyAt=-Infinity;
   function clearKeyMotion(){clearTimeout(keySettle);keySettle=0;keyFollowing=false;}
   function clearLiveTimer(){clearTimeout(liveTimer);liveTimer=0;clearKeyMotion();}
   function cancelSlide(){
-    pendingSlide=null;
     if(slidePan&&slideEnd)slidePan.off('end',slideEnd);
     slidePan=null;slideEnd=null;map.stop();
   }
-  function slideMap(destination,live=false){
-    // Coalesce live samples: finish the current short glide, then follow only
-    // the newest target. Never restart ease-in on every pointer frame.
-    if(live&&slidePan?._inProgress){pendingSlide={destination,live};return;}
-    if(!live)cancelSlide();
-      map.stop();
-      const size=map.getSize(),offset=map.latLngToContainerPoint(destination).subtract(size.divideBy(2));
-      // Do not animate through every intermediate tile on a distant jump.
-      const nearby=size.contains([Math.abs(offset.x),Math.abs(offset.y)]);
-      const animated=canAnimate()&&nearby;
-      map.panTo(destination,{animate:animated,duration:live ? .45 : .95,easeLinearity:.25});
-      // Leaflet 1.9.4 exposes duration but only ease-out for pans. Reuse its
-      // native frame/tile/event lifecycle, with a scoped ease-in-out curve for
-      // this Google Slide only. stop()/drag/another pan also restore the curve.
-      const pan=map._panAnim;
-      if(animated&&pan?._inProgress){
-        const original=pan._easeOut;
-        pan._easeOut=t=>t*t*t*(t*(t*6-15)+10);
-        pan.once('end',()=>{pan._easeOut=original;});
-      }
-    if(live&&pan?._inProgress){
+  function retargetSlide(destination,duration){
+    const pan=slidePan;if(!pan?._inProgress)return false;
+    const pane=map.getPane('mapPane'),position=L.DomUtil.getPosition(pane);
+    const offset=map.latLngToContainerPoint(destination).subtract(map.getSize().divideBy(2)).round().multiplyBy(-1);
+    const now=+new Date(),t=Math.max(0,Math.min(1,(now-pan._startTime)/(pan._duration*1000)));
+    const lo=Math.max(0,t-.001),hi=Math.min(1,t+.001);
+    const speed=(pan._easeOut(hi)-pan._easeOut(lo))/Math.max(.000001,hi-lo)/pan._duration;
+    const velocity=pan._offset.multiplyBy(speed),length=offset.x*offset.x+offset.y*offset.y;
+    const slope=length>.25?Math.max(0,Math.min(2.5,(velocity.x*offset.x+velocity.y*offset.y)*duration/length)):0;
+    // Retarget the same native pan without stop()/moveend or a fresh RAF.
+    // A monotone Hermite curve preserves forward velocity and ends at rest.
+    pan._startPos=position.clone();pan._offset=offset;pan._startTime=now;pan._duration=duration;
+    pan._easeOut=t=>(slope-2)*t*t*t+(3-2*slope)*t*t+slope*t;
+    return true;
+  }
+  function slideMap(destination,live=false,slider=false){
+    const size=map.getSize(),offset=map.latLngToContainerPoint(destination).subtract(size.divideBy(2));
+    // Keep extreme jumps tile-friendly; ordinary slider travel can cross up to
+    // four viewports without becoming an instantaneous snap on small screens.
+    const nearby=size.contains([Math.abs(offset.x),Math.abs(offset.y)]);
+    const withinSlider=slider&&Math.abs(offset.x)<=size.x*4&&Math.abs(offset.y)<=size.y*4;
+    const animated=canAnimate()&&(nearby||withinSlider),duration=live ? .45 : .95;
+    if(animated&&(live||slider)&&retargetSlide(destination,duration))return;
+    cancelSlide();
+    map.panTo(destination,{animate:animated,duration,easeLinearity:.25});
+    const pan=map._panAnim;
+    if(animated&&pan?._inProgress){
+      const original=pan._easeOut;
+      pan._easeOut=t=>t*t*t*(t*(t*6-15)+10);
+      pan.once('end',()=>{pan._easeOut=original;});
       slidePan=pan;
-      slideEnd=()=>{slidePan=null;slideEnd=null;const next=pendingSlide;pendingSlide=null;if(next&&!disposed)slideMap(next.destination,next.live);};
-      pan.once('end',slideEnd);
+      slideEnd=()=>{slidePan=null;slideEnd=null;};pan.once('end',slideEnd);
     }
   }
   function queueLiveCommit(){
     if(liveTimer||doc.hidden||disposed)return;
     liveTimer=root.setTimeout(()=>{liveTimer=0;if(!disposed&&active&&(!drag||!drag.vertical)){if(drag)drag.previewed=true;commit(true);}},120);
   }
-  function commit(live=false){
+  function commit(live=false,slider=true){
     if(!active||!basis())return;
     const mark=nearestMark(active.marks,center);if(!mark)return;
     center=mark[0];selectedBase={key:active.key,kp:mark[0]};draw();
@@ -318,13 +325,13 @@
     try{
       root.dispatchEvent(new CustomEvent('kpmap-browse-map'));
       pickKp(mark[1],mark[2],mark[0],null,active.key);
-      slideMap([mark[1],mark[2]],live);
+      slideMap([mark[1],mark[2]],live,slider);
     }finally{ownSelection=false;}
     if(!live){pulse();announce();}
   }
   function finishKeyMove(){
     if(!keyFollowing)return;
-    clearKeyMotion();if(!disposed&&readSelection())commit();
+    clearKeyMotion();if(!disposed&&readSelection())commit(false,false);
   }
   function keyboardMove(value,repeating=false){
     clearTimeout(keySettle);keySettle=0;
@@ -332,7 +339,7 @@
     if(repeating&&!keyFollowing){cancelSlide();keyFollowing=true;}
     if(!repeating)keyFollowing=false;
     const target=active&&nearestMark(active.marks,clamp(value));if(!target)return;
-    showDirection(center,target[0]);center=target[0];draw();commit(repeating);
+    showDirection(center,target[0]);center=target[0];draw();commit(repeating,false);
     if(repeating)keySettle=root.setTimeout(finishKeyMove,180);
   }
   function moveTo(value,{select=false,smooth=true,feedback=false}={}){
@@ -422,7 +429,7 @@
     selectedBase=readSelection();
     adoptBasis();
   }
-  map.on('dragstart zoomstart',()=>{clearLiveTimer();clearTimeout(wheelTimer);if(slidePan||pendingSlide)cancelSlide();});
+  map.on('dragstart zoomstart',()=>{clearLiveTimer();clearTimeout(wheelTimer);if(slidePan)cancelSlide();});
   root.addEventListener('kpmap-kp-selected',selectionChanged);
   q.addEventListener('input',selectionChanged);
   r.addEventListener('change',selectionChanged);

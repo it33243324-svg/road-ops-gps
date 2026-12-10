@@ -96,7 +96,7 @@ for(const width of [320,390,1280]){
   assert(pans>=1,'Follow the current KP during dragging');assert(state().kp>294.1);assert.equal(panel.dataset.navigation,'right','The flow follows the finger, rather than the reversed KP value');
   pointer('pointermove',width*.6);await wait(30);assert.equal(panel.dataset.navigation,'left','Reversing the gesture updates the direction immediately');
   pointer('pointermove',width*.7);await wait(30);assert.equal(panel.dataset.navigation,'right');
-  pointer('pointerup',width*.7);await wait(1250);assert(pans>=2,'Release settles at the latest KP');assert.equal(state().baseKp,state().kp);
+  pointer('pointerup',width*.7);await wait(1250);assert(pans>=1,'Live and release share continuous navigation to the latest KP');assert.equal(state().baseKp,state().kp);
   for(let i=0;i<3;i++)await swipe(width*.75);
   assert(state().kp>304,'Repeated swipes continue beyond the initial 10km');
   const selected=w.eval('pickedKp'),current=nearestMark(D.sanyo.marks,state().kp);
