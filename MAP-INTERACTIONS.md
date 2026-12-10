@@ -358,3 +358,11 @@ Pointer cancel restores the gesture's starting KP. Vertical page scrolling is
 not a selection. Road changes, deselection, manual map gestures, page hiding
 and unload clear pending live work. Existing far-jump/reduced-motion guards
 and Hiroshima-Iwakuni's opposite axis remain in force.
+
+Held arrow keys and rapid taps (under 180ms apart) use the live Google Slide
+path too. KP/input update on each key; the map coalesces the newest destination
+while each 0.45s glide finishes. Entering repeat mode interrupts the initial
+single-key 0.95s pan once, rather than restarting it for every key. Key release
+(or 180ms without a further repeat) settles on the final KP over 0.95s. Both
+map selection shortcuts and range-input keys share this behavior; pending key
+settles are cleared with other navigation cancellation/teardown.

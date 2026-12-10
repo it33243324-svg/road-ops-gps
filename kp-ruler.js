@@ -272,8 +272,9 @@
     drawPinPlan();
   }
   function schedule(){if(!frame&&!disposed)frame=root.requestAnimationFrame(()=>{frame=0;draw();});}
-  let liveTimer=0,slidePan=null,slideEnd=null,pendingSlide=null;
-  function clearLiveTimer(){clearTimeout(liveTimer);liveTimer=0;}
+  let liveTimer=0,slidePan=null,slideEnd=null,pendingSlide=null,keyFollowing=false,keySettle=0,lastRangeKeyAt=-Infinity;
+  function clearKeyMotion(){clearTimeout(keySettle);keySettle=0;keyFollowing=false;}
+  function clearLiveTimer(){clearTimeout(liveTimer);liveTimer=0;clearKeyMotion();}
   function cancelSlide(){
     pendingSlide=null;
     if(slidePan&&slideEnd)slidePan.off('end',slideEnd);
@@ -320,6 +321,19 @@
       slideMap([mark[1],mark[2]],live);
     }finally{ownSelection=false;}
     if(!live){pulse();announce();}
+  }
+  function finishKeyMove(){
+    if(!keyFollowing)return;
+    clearKeyMotion();if(!disposed&&readSelection())commit();
+  }
+  function keyboardMove(value,repeating=false){
+    clearTimeout(keySettle);keySettle=0;
+    clearTimeout(liveTimer);liveTimer=0;cancelMotion();
+    if(repeating&&!keyFollowing){cancelSlide();keyFollowing=true;}
+    if(!repeating)keyFollowing=false;
+    const target=active&&nearestMark(active.marks,clamp(value));if(!target)return;
+    showDirection(center,target[0]);center=target[0];draw();commit(repeating);
+    if(repeating)keySettle=root.setTimeout(finishKeyMove,180);
   }
   function moveTo(value,{select=false,smooth=true,feedback=false}={}){
     cancelMotion();if(!active)return;
@@ -383,10 +397,11 @@
   range.addEventListener('keydown',event=>{
     if(!active)return;
     const step=event.shiftKey ? .5 : .1,delta={ArrowRight:-step*axis(),ArrowUp:step,ArrowLeft:step*axis(),ArrowDown:-step,PageUp:1,PageDown:-1};
-    if(event.key in delta){event.preventDefault();moveTo(center+delta[event.key],{select:true,smooth:false,feedback:true});}
+    if(event.key in delta){event.preventDefault();const now=root.performance.now(),repeating=event.repeat||now-lastRangeKeyAt<180;lastRangeKeyAt=now;keyboardMove(center+delta[event.key],repeating);}
     else if(event.key==='Home'){event.preventDefault();moveTo(active.min,{select:true,feedback:true});}
     else if(event.key==='End'){event.preventDefault();moveTo(active.max,{select:true,feedback:true});}
   });
+  range.addEventListener('keyup',finishKeyMove);
   // Native accessibility actions can adjust the range without pointer events.
   range.addEventListener('input',()=>{if(!drag)moveTo(Number(range.value),{select:true,smooth:false,feedback:true});});
   range.addEventListener('wheel',event=>{
@@ -457,7 +472,8 @@
   if(selectedBase){active=record(selectedBase.key);center=selectedBase.kp;}
   api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,requestedSpan:chosenSpan??5,fitted:!!view?.fitted,available:!!active,dragging:!!drag});
   api.fitViewport=()=>fitViewport(true);
-  api.moveSelected=direction=>{const ref=readSelection();if(!ref)return false;active=record(ref.key);center=ref.kp;moveTo(center-direction*.1*axis(),{select:true,smooth:false,feedback:true});return true;};
+  api.moveSelected=(direction,repeating=false)=>{const ref=readSelection();if(!ref)return false;active=record(ref.key);center=ref.kp;keyboardMove(center-direction*.1*axis(),repeating);return true;};
+  api.finishKeyMove=finishKeyMove;
   api.setPlan=plan=>{
     const key=JSON.stringify(plan?[plan.roadKey,plan.points.map(p=>[p.key,p.kp,p.color]),plan.segments.map(s=>[s.type,s.from,s.to,s.color])]:null);
     const same=key===pinGeometryKey,activeChanged=plan?.active!==pinPlan?.active;
