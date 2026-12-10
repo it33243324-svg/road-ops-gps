@@ -24,7 +24,7 @@
   const { distanceKm: km, isRegulation, isClosure, mapRank, nearbyGroups, eventAge } = KPMAPTrafficPresentation;
 
   const routeByName = { '山陽道': 'sanyo', '中国道': 'chugoku', '広島道': 'hiroshima', '広島岩国道路': 'hiroshima_iwakuni' };
-  // Keep the white edge and road identity visible while the alert color fades.
+  // Keep a white edge; jams fade road/red, closures fade black/red.
   const intervalStyle = document.createElement('style');
   intervalStyle.id = 'kpmap-traffic-interval-style';
   intervalStyle.textContent = `
@@ -108,14 +108,14 @@
       if (!path || path.length < 2) continue;
       const options = { renderer: intervalRenderer, pane: 'trafficIntervalPane',
         interactive: false, lineCap: 'round', lineJoin: 'round', opacity: 1, trafficRoad: event.road,
-        trafficApproximate: true };
+        trafficApproximate: true, trafficCategory: event.category };
       const weight = intervalWidth(event.road);
       const edge = L.polyline(path, { ...options, color: '#fff', weight: weight + 3, intervalEdge: true,
         className: 'kpmap-traffic-interval-edge' }).addTo(intervalLayer);
-      const base = L.polyline(path, { ...options, color: route.color, weight,
+      const base = L.polyline(path, { ...options, color: event.category === 'closed' ? '#17191e' : route.color, weight,
         className: 'kpmap-traffic-interval-road' }).addTo(intervalLayer);
       const alert = L.polyline(path, { ...options,
-        color: event.category === 'jam' ? '#e83d45' : '#17191e', weight,
+        color: '#e83d45', weight,
         className: 'kpmap-traffic-interval-alert' }).addTo(intervalLayer);
       intervalRecords.push({event,lines:[edge,base,alert],zoom:map.getZoom()});
     }

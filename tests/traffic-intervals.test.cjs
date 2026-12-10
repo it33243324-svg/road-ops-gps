@@ -47,7 +47,11 @@ async function adaptedFixture(){
    const alerts=[...doc.querySelectorAll('.kpmap-traffic-interval-alert')];assert.equal(alerts.length,2,'Both a reported-length jam and a named closure interval are painted');
    const pane=map.getPane('trafficIntervalPane');assert.equal(pane.style.pointerEvents,'none');assert.equal(pane.style.zIndex,w.getComputedStyle(map.getPane('overlayPane')).zIndex||'400','Keep normal-road priority');
    const colored=()=>Object.values(map._layers).filter(x=>x.options?.className==='kpmap-traffic-interval-alert');
-   assert.deepEqual(colored().map(x=>x.options.color),['#e83d45','#17191e'],'Red jam and black closure overlays retain closure priority');
+   assert.deepEqual(colored().map(x=>x.options.trafficCategory),['jam','closed'],'Closure strokes retain overlap priority');
+   assert(colored().every(x=>x.options.color==='#e83d45'),'Both alerts fade to red');
+   const bases=Object.values(map._layers).filter(x=>x.options?.className==='kpmap-traffic-interval-road');
+   assert.equal(bases.find(x=>x.options.trafficCategory==='jam').options.color,D.sanyo.color,'Jam alternates road colour and red');
+   assert.equal(bases.find(x=>x.options.trafficCategory==='closed').options.color,'#17191e','Closure alternates black and red, independently of road colour');
    const geometry=line=>line.getLatLngs().map(p=>[p.lat,p.lng]);
    const pixels=line=>{const points=line.getLatLngs().map(p=>map.project(p,map.getZoom()));return points.slice(1).reduce((n,p,i)=>n+p.distanceTo(points[i]),0);};
    w.L.Browser.any3d=true;map._zoomAnimated=false;map.options.zoomAnimation=false;

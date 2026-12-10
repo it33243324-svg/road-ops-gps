@@ -2,8 +2,9 @@
 
 ## Traffic interval colour changes
 
-Jam/closure sections retain the existing white edge, road-colour base and
-one-second fade to red/black, at normal road priority with traffic icons intact.
+Jam/closure sections retain the existing white edge and one-second fade at
+normal road priority with traffic icons intact. Jams alternate road colour/red;
+closures alternate black/red on every road, without a road-colour phase.
 Two recognised named endpoints supply a road-following interval as before.
 The API also preserves iHighway's separate jam `distance` field as validated
 `jamLengthKm` and fills an empty detail with that distance in km. A one-place
