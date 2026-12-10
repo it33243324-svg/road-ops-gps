@@ -2,9 +2,14 @@
   let lastArrowAt=-Infinity;
   function shortcuts(event){
     if(event.defaultPrevented||event.isComposing||event.keyCode===229||event.ctrlKey||event.altKey||event.metaKey)return;
-    const target=event.target;
-    if(target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),.kp-pin-window'))return;
+    const target=event.target,zoomKey=event.key==='ArrowUp'||event.key==='ArrowDown';
+    if(target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),.kp-pin-window')&&!(zoomKey&&target.matches?.('.kr-range')))return;
     if(document.body.classList.contains('kp-pin-modal-open'))return;
+    if(zoomKey){
+      event.preventDefault();event.stopPropagation();
+      map.setZoom(Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),map.getZoom()+(event.key==='ArrowUp'?1:-1))),{animate:!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches});
+      return;
+    }
     const focusId=event.key==='/'?'facilitySearch':event.key.toLowerCase()==='k'?'q':null;
     if(focusId){const input=document.getElementById(focusId);if(!input)return;event.preventDefault();event.stopPropagation();input.focus({preventScroll:true});input.select();return;}
     if(event.key==='ArrowLeft'||event.key==='ArrowRight'){

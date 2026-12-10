@@ -366,3 +366,12 @@ single-key 0.95s pan once, rather than restarting it for every key. Key release
 (or 180ms without a further repeat) settles on the final KP over 0.95s. Both
 map selection shortcuts and range-input keys share this behavior; pending key
 settles are cleared with other navigation cancellation/teardown.
+
+Road casings use the existing light selected-road white rather than black, so
+selection/redraw cannot expose a black road rim. Geometry/width/order and
+traffic warning colors remain unchanged. Road SVG/canvas browser focus boxes
+are suppressed independently of keyboard-control focus styles.
+Up/down keys zoom the map by one level (including with the ruler focused),
+clamped to map limits. They do not pan or alter the selected KP. Text fields,
+selects, editable content, IME, modified shortcuts and regulation inputs retain
+their normal input behavior.

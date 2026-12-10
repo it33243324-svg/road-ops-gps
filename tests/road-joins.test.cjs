@@ -10,7 +10,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const count=route.segs.length,block=normal.slice(offset,offset+count*2);
   assert.equal(block.length,count*2);
   for(let i=0;i<count;i++){
-   assert.equal(block[i].options.color,'#061219','All route casings must precede every colored segment');
+   assert.equal(block[i].options.color,'#fff','All route casings must precede every colored segment');
    assert.equal(block[i+count].options.color,route.color);
    sameGeometry(block[i],route.segs[i]);sameGeometry(block[i+count],route.segs[i]);
   }

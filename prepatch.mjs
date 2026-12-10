@@ -53,7 +53,7 @@ const roadDraw="for(const v of Object.values(D))for(const s of v.segs){L.polylin
 // next segment's rounded casing cap cuts across the previous colored segment
 // at shared IC/PA endpoints (for example 中国道 363.2KP / 筒賀PA).
 // Keep routes in their existing stacking order and retain all coordinates.
-const roadDrawNew="for(const [k,v] of Object.entries(D))if(['sanyo','chugoku','hiroshima','hiroshima_iwakuni'].includes(k)){for(const s of v.segs)L.polyline(s,{color:'#061219',weight:9,opacity:.88,interactive:false}).addTo(roads);for(const s of v.segs)L.polyline(s,{color:v.color,weight:5,opacity:.98,interactive:false}).addTo(roads)}";
+const roadDrawNew="for(const [k,v] of Object.entries(D))if(['sanyo','chugoku','hiroshima','hiroshima_iwakuni'].includes(k)){for(const s of v.segs)L.polyline(s,{color:'#fff',weight:9,opacity:.72,interactive:false}).addTo(roads);for(const s of v.segs)L.polyline(s,{color:v.color,weight:5,opacity:.98,interactive:false}).addTo(roads)}";
 if(!s.includes(roadDraw)) throw new Error('road draw block not found');s=s.replace(roadDraw,roadDrawNew);
 const selectedRoadDraw="for(const s of v.segs){L.polyline(s,{color:'#fff',weight:13,opacity:.72,interactive:false}).addTo(sel);L.polyline(s,{color:v.color,weight:8,opacity:1,interactive:false}).addTo(sel)}";
 const selectedRoadDrawNew="for(const s of v.segs)L.polyline(s,{color:'#fff',weight:13,opacity:.72,interactive:false}).addTo(sel);for(const s of v.segs)L.polyline(s,{color:v.color,weight:8,opacity:1,interactive:false}).addTo(sel);";

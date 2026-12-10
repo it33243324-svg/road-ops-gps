@@ -36,3 +36,6 @@
   #m .kplabel:hover,#m .traffic-pin:hover,#m .facility:hover,#m .detail-label:hover{translate:none;scale:1}
   #m .kplabel:hover::before,#m .traffic-pin:hover .traffic-icon-gloss::after,#m .facility:hover .fname::before,#m .detail-label:hover::before{display:none;animation:none}
 }
+
+/* The road overlay is not a focus indicator. Keep keyboard-control focus styles. */
+#m .leaflet-overlay-pane canvas:focus,#m .leaflet-pane>svg path:focus{outline:none}
