@@ -338,3 +338,11 @@ facility search input. Closing that selected popup (X, empty-map click or
 removal) clears the mirrored name. Switching facilities replaces the name;
 a newly typed search is preserved when an older popup closes. The search clear
 button also closes the selected facility popup. KP/PIN inputs are independent.
+
+Keyboard KP stepping uses a 0.95s map pan with quintic ease-in-out (gentle
+start, faster middle, gentle finish). The selected KP/input update immediately.
+Only keyboard steps opt in; ordinary slider gestures retain their existing
+pan behavior. Leaflet 1.9.4's native pan lifecycle is retained; a scoped
+`_panAnim._easeOut` adapter restores the original curve on completion or stop.
+Repeated keys replace the in-flight pan rather than queueing moves. Distant
+jumps and reduced-motion/hidden/offscreen cases retain nonanimated behavior.

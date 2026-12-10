@@ -272,7 +272,7 @@
     drawPinPlan();
   }
   function schedule(){if(!frame&&!disposed)frame=root.requestAnimationFrame(()=>{frame=0;draw();});}
-  function commit(){
+  function commit(keyboardPan=false){
     if(!active||!basis())return;
     const mark=nearestMark(active.marks,center);if(!mark)return;
     center=mark[0];selectedBase={key:active.key,kp:mark[0]};draw();
@@ -286,22 +286,32 @@
       const size=map.getSize(),offset=map.latLngToContainerPoint(destination).subtract(size.divideBy(2));
       // Do not animate through every intermediate tile on a distant jump.
       const nearby=size.contains([Math.abs(offset.x),Math.abs(offset.y)]);
-      map.panTo(destination,{animate:canAnimate()&&nearby,duration:.35,easeLinearity:.25});
+      const animated=canAnimate()&&nearby;
+      map.panTo(destination,{animate:animated,duration:keyboardPan ? .95 : .35,easeLinearity:.25});
+      // Leaflet 1.9.4 exposes duration but only ease-out for pans. Reuse its
+      // native frame/tile/event lifecycle, with a scoped ease-in-out curve for
+      // this keyboard pan only. stop()/drag/another pan also restore the curve.
+      const pan=map._panAnim;
+      if(keyboardPan&&animated&&pan?._inProgress){
+        const original=pan._easeOut;
+        pan._easeOut=t=>t*t*t*(t*(t*6-15)+10);
+        pan.once('end',()=>{pan._easeOut=original;});
+      }
     }finally{ownSelection=false;}
     pulse();announce();
   }
-  function moveTo(value,{select=false,smooth=true,feedback=false}={}){
+  function moveTo(value,{select=false,smooth=true,feedback=false,keyboardPan=false}={}){
     cancelMotion();if(!active)return;
     const target=nearestMark(active.marks,clamp(value));if(!target)return;
     if(feedback)showDirection(center,target[0]);
-    if(!smooth||!canAnimate()||Math.abs(center-target[0])<.002){center=target[0];draw();if(select)commit();return;}
+    if(!smooth||!canAnimate()||Math.abs(center-target[0])<.002){center=target[0];draw();if(select)commit(keyboardPan);return;}
     const start=center,at=root.performance.now(),duration=select?220:260;
     animationTarget={value:target[0],select};
     const step=now=>{
       const t=Math.min(1,(now-at)/duration),ease=1-Math.pow(1-t,3);
       center=start+(target[0]-start)*ease;draw();
       if(t<1)motion=root.requestAnimationFrame(step);
-      else{motion=0;animationTarget=null;center=target[0];draw();if(select)commit();}
+      else{motion=0;animationTarget=null;center=target[0];draw();if(select)commit(keyboardPan);}
     };
     motion=root.requestAnimationFrame(step);
   }
@@ -352,7 +362,7 @@
   range.addEventListener('keydown',event=>{
     if(!active)return;
     const step=event.shiftKey ? .5 : .1,delta={ArrowRight:-step*axis(),ArrowUp:step,ArrowLeft:step*axis(),ArrowDown:-step,PageUp:1,PageDown:-1};
-    if(event.key in delta){event.preventDefault();moveTo(center+delta[event.key],{select:true,smooth:false,feedback:true});}
+    if(event.key in delta){event.preventDefault();moveTo(center+delta[event.key],{select:true,smooth:false,feedback:true,keyboardPan:true});}
     else if(event.key==='Home'){event.preventDefault();moveTo(active.min,{select:true,feedback:true});}
     else if(event.key==='End'){event.preventDefault();moveTo(active.max,{select:true,feedback:true});}
   });
@@ -425,7 +435,7 @@
   if(selectedBase){active=record(selectedBase.key);center=selectedBase.kp;}
   api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,requestedSpan:chosenSpan??5,fitted:!!view?.fitted,available:!!active,dragging:!!drag});
   api.fitViewport=()=>fitViewport(true);
-  api.moveSelected=direction=>{const ref=readSelection();if(!ref)return false;active=record(ref.key);center=ref.kp;moveTo(center-direction*.1*axis(),{select:true,smooth:false,feedback:true});return true;};
+  api.moveSelected=direction=>{const ref=readSelection();if(!ref)return false;active=record(ref.key);center=ref.kp;moveTo(center-direction*.1*axis(),{select:true,smooth:false,feedback:true,keyboardPan:true});return true;};
   api.setPlan=plan=>{
     const key=JSON.stringify(plan?[plan.roadKey,plan.points.map(p=>[p.key,p.kp,p.color]),plan.segments.map(s=>[s.type,s.from,s.to,s.color])]:null);
     const same=key===pinGeometryKey,activeChanged=plan?.active!==pinPlan?.active;
