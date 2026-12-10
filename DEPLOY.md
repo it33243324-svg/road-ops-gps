@@ -48,3 +48,10 @@ Do not point the production domain at an unreviewed preview build.
 The existing project deployment-protection settings remain in force. Preview
 access may require the owner's Vercel account; use an authorized share link if
 needed, rather than disabling protection across the project.
+
+## Display version
+
+The logo shows `Ver.<number>-β`, with no date or commit hash. The first
+number is 1. For subsequent user-facing releases, increment `number` in
+`app-version.json` once per release (not for each local test build or rebuild).
+`dist/version.json` retains build provenance for deployment verification.

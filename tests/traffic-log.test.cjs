@@ -26,6 +26,6 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    doc.getElementById('trafficLogToggle').click();panel=doc.getElementById('trafficLogPanel');panel.querySelector('.traffic-log-tools button').click();assert.equal(w.KPMAPTrafficLog.getEntries().length,0);assert.deepEqual(app.errors,[]);
   }finally{app.close();}
  }
- const app=await create('dist');try{const version=JSON.parse(fs.readFileSync('dist/version.json'));const label=app.window.document.getElementById('kpmapVersion');assert(label?.closest('.kpmap-brand'));assert.equal(label.title,version.version);assert(label.textContent.includes(version.commit.slice(0,7)));assert.deepEqual(app.errors,[]);}finally{app.close();}
- console.log('PASS: bounded persistent initial/new/change/clear log, fetch failures/recovery, denied storage, background capture, filters/clear and date+commit version beside logo');
+ const app=await create('dist');try{const version=JSON.parse(fs.readFileSync('dist/version.json'));const label=app.window.document.getElementById('kpmapVersion');assert(label?.closest('.kpmap-brand'));assert.equal(label.title,version.version);assert.equal(label.textContent,version.version);assert.match(label.textContent,/^Ver\.[1-9]\d*-β$/);assert.equal(version.number,JSON.parse(fs.readFileSync('app-version.json')).number);assert.deepEqual(app.errors,[]);}finally{app.close();}
+ console.log('PASS: bounded persistent initial/new/change/clear log, fetch failures/recovery, denied storage, background capture, filters/clear and sequential beta version beside logo');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -92,16 +92,16 @@ for(const width of [320,390,1280]){
   }
   changeSpan(5);
   let pans=0,lastPanOptions=null;const panTo=map.panTo;map.panTo=function(...args){pans++;lastPanOptions=args[1];return panTo.apply(this,args);};
-  pointer('pointerdown',width*.2);pointer('pointermove',width*.7);await wait(40);
-  assert.equal(pans,0,'Do not pan the map during dragging');assert(state().kp>294.1);assert.equal(panel.dataset.navigation,'right','The flow follows the finger, rather than the reversed KP value');
+  pointer('pointerdown',width*.2);pointer('pointermove',width*.7);await wait(160);
+  assert(pans>=1,'Follow the current KP during dragging');assert(state().kp>294.1);assert.equal(panel.dataset.navigation,'right','The flow follows the finger, rather than the reversed KP value');
   pointer('pointermove',width*.6);await wait(30);assert.equal(panel.dataset.navigation,'left','Reversing the gesture updates the direction immediately');
   pointer('pointermove',width*.7);await wait(30);assert.equal(panel.dataset.navigation,'right');
-  pointer('pointerup',width*.7);await wait(380);assert.equal(pans,1,'One navigation per release');assert.equal(state().baseKp,state().kp);
+  pointer('pointerup',width*.7);await wait(1250);assert(pans>=2,'Release settles at the latest KP');assert.equal(state().baseKp,state().kp);
   for(let i=0;i<3;i++)await swipe(width*.75);
   assert(state().kp>304,'Repeated swipes continue beyond the initial 10km');
   const selected=w.eval('pickedKp'),current=nearestMark(D.sanyo.marks,state().kp);
   assert.equal(selected[2],current[0]);assert.equal(doc.querySelector('#q').value,current[0].toFixed(1));
-  await wait(300);assert.equal(map.getZoom(),zoom);
+  await wait(1250);assert.equal(map.getZoom(),zoom);
   assert(map.latLngToContainerPoint(current.slice(1)).distanceTo(map.getSize().divideBy(2))<1.5,'The recorded KP is centered within the map pixel grid');
   assert(doc.querySelector('.kplabel.picked'));
   const before=state().kp,beforePans=pans;
@@ -183,5 +183,5 @@ for(const width of [320,390,1280]){
  const css=fs.readFileSync('kp-ruler.css','utf8');
  assert(css.includes('prefers-reduced-motion'));assert(css.includes('touch-action:pan-y'));assert.equal(css.includes('kr-direction-flow'),true);
 
- console.log('PASS: reversed axis/gestures/keyboard; default ±5 at all widths plus selectable ±7/5/3; handle-centered flow follows pointer reversal on normal and fitted roads; fitted 1.5km road; integer labels; no facility stems; shared credit/scale row; real data; selected-only basis; joined callout tap/drag; GPS independence; tick reuse; release-only navigation; header/map sync; endpoints.');
+ console.log('PASS: reversed axis/gestures/keyboard; default ±5 at all widths plus selectable ±7/5/3; handle-centered flow follows pointer reversal on normal and fitted roads; fitted 1.5km road; integer labels; no facility stems; shared credit/scale row; real data; selected-only basis; joined callout tap/drag; GPS independence; tick reuse; live slider navigation; header/map sync; endpoints.');
 })().catch(error=>{console.error(error);process.exit(1);});

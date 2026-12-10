@@ -341,8 +341,20 @@ button also closes the selected facility popup. KP/PIN inputs are independent.
 
 Keyboard KP stepping uses a 0.95s map pan with quintic ease-in-out (gentle
 start, faster middle, gentle finish). The selected KP/input update immediately.
-Only keyboard steps opt in; ordinary slider gestures retain their existing
-pan behavior. Leaflet 1.9.4's native pan lifecycle is retained; a scoped
+Slider navigation now also uses this motion, under the Google Slide behavior
+described below. Leaflet 1.9.4's native pan lifecycle is retained; a scoped
 `_panAnim._easeOut` adapter restores the original curve on completion or stop.
 Repeated keys replace the in-flight pan rather than queueing moves. Distant
 jumps and reduced-motion/hidden/offscreen cases retain nonanimated behavior.
+
+### Google Slide / グーグルスライド
+
+User term for the eased map movement tied to KP navigation. The slider now
+updates the selected KP/header/map while dragging (coalesced at 120ms), as well
+as on release. Live pans take 0.45s and retain only the newest pending target
+while a pan completes; release replaces pending travel with a 0.95s ease-in-out
+settle. Taps, native range input, horizontal wheel and keys share the settle.
+Pointer cancel restores the gesture's starting KP. Vertical page scrolling is
+not a selection. Road changes, deselection, manual map gestures, page hiding
+and unload clear pending live work. Existing far-jump/reduced-motion guards
+and Hiroshima-Iwakuni's opposite axis remain in force.

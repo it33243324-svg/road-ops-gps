@@ -272,46 +272,67 @@
     drawPinPlan();
   }
   function schedule(){if(!frame&&!disposed)frame=root.requestAnimationFrame(()=>{frame=0;draw();});}
-  function commit(keyboardPan=false){
-    if(!active||!basis())return;
-    const mark=nearestMark(active.marks,center);if(!mark)return;
-    center=mark[0];selectedBase={key:active.key,kp:mark[0]};draw();
-    // Share the existing map/header selection path without a feedback animation.
-    ownSelection=true;
-    try{
-      root.dispatchEvent(new CustomEvent('kpmap-browse-map'));
-      pickKp(mark[1],mark[2],mark[0],null,active.key);
-      const destination=[mark[1],mark[2]];
+  let liveTimer=0,slidePan=null,slideEnd=null,pendingSlide=null;
+  function clearLiveTimer(){clearTimeout(liveTimer);liveTimer=0;}
+  function cancelSlide(){
+    pendingSlide=null;
+    if(slidePan&&slideEnd)slidePan.off('end',slideEnd);
+    slidePan=null;slideEnd=null;map.stop();
+  }
+  function slideMap(destination,live=false){
+    // Coalesce live samples: finish the current short glide, then follow only
+    // the newest target. Never restart ease-in on every pointer frame.
+    if(live&&slidePan?._inProgress){pendingSlide={destination,live};return;}
+    if(!live)cancelSlide();
       map.stop();
       const size=map.getSize(),offset=map.latLngToContainerPoint(destination).subtract(size.divideBy(2));
       // Do not animate through every intermediate tile on a distant jump.
       const nearby=size.contains([Math.abs(offset.x),Math.abs(offset.y)]);
       const animated=canAnimate()&&nearby;
-      map.panTo(destination,{animate:animated,duration:keyboardPan ? .95 : .35,easeLinearity:.25});
+      map.panTo(destination,{animate:animated,duration:live ? .45 : .95,easeLinearity:.25});
       // Leaflet 1.9.4 exposes duration but only ease-out for pans. Reuse its
       // native frame/tile/event lifecycle, with a scoped ease-in-out curve for
-      // this keyboard pan only. stop()/drag/another pan also restore the curve.
+      // this Google Slide only. stop()/drag/another pan also restore the curve.
       const pan=map._panAnim;
-      if(keyboardPan&&animated&&pan?._inProgress){
+      if(animated&&pan?._inProgress){
         const original=pan._easeOut;
         pan._easeOut=t=>t*t*t*(t*(t*6-15)+10);
         pan.once('end',()=>{pan._easeOut=original;});
       }
-    }finally{ownSelection=false;}
-    pulse();announce();
+    if(live&&pan?._inProgress){
+      slidePan=pan;
+      slideEnd=()=>{slidePan=null;slideEnd=null;const next=pendingSlide;pendingSlide=null;if(next&&!disposed)slideMap(next.destination,next.live);};
+      pan.once('end',slideEnd);
+    }
   }
-  function moveTo(value,{select=false,smooth=true,feedback=false,keyboardPan=false}={}){
+  function queueLiveCommit(){
+    if(liveTimer||doc.hidden||disposed)return;
+    liveTimer=root.setTimeout(()=>{liveTimer=0;if(!disposed&&active&&(!drag||!drag.vertical)){if(drag)drag.previewed=true;commit(true);}},120);
+  }
+  function commit(live=false){
+    if(!active||!basis())return;
+    const mark=nearestMark(active.marks,center);if(!mark)return;
+    center=mark[0];selectedBase={key:active.key,kp:mark[0]};draw();
+    ownSelection=true;
+    try{
+      root.dispatchEvent(new CustomEvent('kpmap-browse-map'));
+      pickKp(mark[1],mark[2],mark[0],null,active.key);
+      slideMap([mark[1],mark[2]],live);
+    }finally{ownSelection=false;}
+    if(!live){pulse();announce();}
+  }
+  function moveTo(value,{select=false,smooth=true,feedback=false}={}){
     cancelMotion();if(!active)return;
     const target=nearestMark(active.marks,clamp(value));if(!target)return;
     if(feedback)showDirection(center,target[0]);
-    if(!smooth||!canAnimate()||Math.abs(center-target[0])<.002){center=target[0];draw();if(select)commit(keyboardPan);return;}
+    if(!smooth||!canAnimate()||Math.abs(center-target[0])<.002){center=target[0];draw();if(select)commit();return;}
     const start=center,at=root.performance.now(),duration=select?220:260;
     animationTarget={value:target[0],select};
     const step=now=>{
       const t=Math.min(1,(now-at)/duration),ease=1-Math.pow(1-t,3);
       center=start+(target[0]-start)*ease;draw();
       if(t<1)motion=root.requestAnimationFrame(step);
-      else{motion=0;animationTarget=null;center=target[0];draw();if(select)commit(keyboardPan);}
+      else{motion=0;animationTarget=null;center=target[0];draw();if(select)commit();}
     };
     motion=root.requestAnimationFrame(step);
   }
@@ -323,19 +344,19 @@
     if(!same){center=ref.kp;renderKey='';draw();}
     else moveTo(ref.kp,{smooth});
   }
-  function cancelDrag(){
+  function cancelDrag(restore=false){
     if(!drag)return;
     clearDirection();
     const cancelled=drag;drag=null;panel.classList.remove('is-dragging');
     if(range.hasPointerCapture?.(cancelled.id))range.releasePointerCapture(cancelled.id);
-    center=cancelled.start;draw();
+    clearLiveTimer();center=cancelled.start;draw();if(restore&&cancelled.previewed)commit();else cancelSlide();
   }
   // Only the hanging readout extends the hit area below the ruler. Keep the
   // transparent native input inside the frame so traffic controls stay usable.
   plot.addEventListener('pointerdown',event=>{
     if(event.target!==range&&!event.target.closest?.('.kr-readout'))return;
     if(range.disabled||event.button!==0)return;
-    cancelMotion();clearTimeout(wheelTimer);stopEffects();clearDirection();
+    cancelMotion();clearLiveTimer();cancelSlide();clearTimeout(wheelTimer);stopEffects();clearDirection();
     range.focus({preventScroll:true});range.setPointerCapture?.(event.pointerId);
     const box=readout.getBoundingClientRect(),fromReadout=event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom;
     drag={fromReadout,id:event.pointerId,x:event.clientX,lastX:event.clientX,y:event.clientY,start:center,width,left:plot.getBoundingClientRect().left,pixels:view.pixels,high:view.high,fitted:view.fitted,distance:0,vertical:false};
@@ -347,22 +368,22 @@
     if(Math.abs(dy)>Math.abs(dx)+8&&Math.abs(dx)<8){drag.vertical=true;return;}
     if(drag.vertical)return;
     drag.distance=Math.max(drag.distance,Math.abs(dx));
-    if(drag.distance>3){panel.classList.add('is-dragging');const previous=center;center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels*axis():pointerKp(event.clientX-drag.left,drag.high,drag.pixels)):drag.start+dx/drag.pixels*axis());showDirection(previous,center,screenDelta);schedule();}
+    if(drag.distance>3){panel.classList.add('is-dragging');const previous=center;center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels*axis():pointerKp(event.clientX-drag.left,drag.high,drag.pixels)):drag.start+dx/drag.pixels*axis());showDirection(previous,center,screenDelta);schedule();queueLiveCommit();}
   });
   plot.addEventListener('pointerup',event=>{
     if(!drag||event.pointerId!==drag.id)return;
-    const done=drag;drag=null;panel.classList.remove('is-dragging');
+    clearLiveTimer();const done=drag;drag=null;panel.classList.remove('is-dragging');
     if(range.hasPointerCapture?.(event.pointerId))range.releasePointerCapture(event.pointerId);
-    if(done.vertical){center=done.start;draw();return;}
+    if(done.vertical){center=done.start;draw();if(done.previewed)commit();return;}
     const target=done.distance<4?(done.fromReadout?done.start:pointerKp(event.clientX-done.left,done.high,done.pixels)):center;
     moveTo(target,{select:true,feedback:done.distance<4});event.preventDefault();
   });
-  plot.addEventListener('pointercancel',cancelDrag);
-  plot.addEventListener('lostpointercapture',cancelDrag);
+  plot.addEventListener('pointercancel',()=>cancelDrag(true));
+  plot.addEventListener('lostpointercapture',()=>cancelDrag(true));
   range.addEventListener('keydown',event=>{
     if(!active)return;
     const step=event.shiftKey ? .5 : .1,delta={ArrowRight:-step*axis(),ArrowUp:step,ArrowLeft:step*axis(),ArrowDown:-step,PageUp:1,PageDown:-1};
-    if(event.key in delta){event.preventDefault();moveTo(center+delta[event.key],{select:true,smooth:false,feedback:true,keyboardPan:true});}
+    if(event.key in delta){event.preventDefault();moveTo(center+delta[event.key],{select:true,smooth:false,feedback:true});}
     else if(event.key==='Home'){event.preventDefault();moveTo(active.min,{select:true,feedback:true});}
     else if(event.key==='End'){event.preventDefault();moveTo(active.max,{select:true,feedback:true});}
   });
@@ -371,8 +392,8 @@
   range.addEventListener('wheel',event=>{
     if(!active||drag||Math.abs(event.deltaX)<Math.abs(event.deltaY)&&!event.shiftKey)return;
     const amount=event.deltaX||event.deltaY;if(!amount)return;
-    event.preventDefault();cancelMotion();const previous=center;center=clamp(center-amount/view.pixels*axis());showDirection(previous,center,view.fitted?amount:-amount);schedule();
-    clearTimeout(wheelTimer);wheelTimer=root.setTimeout(()=>moveTo(center,{select:true}),130);
+    event.preventDefault();cancelMotion();const previous=center;center=clamp(center-amount/view.pixels*axis());showDirection(previous,center,view.fitted?amount:-amount);schedule();queueLiveCommit();
+    clearTimeout(wheelTimer);wheelTimer=root.setTimeout(()=>{clearLiveTimer();moveTo(center,{select:true});},180);
   },{passive:false});
   spanSelect.addEventListener('change',()=>{
     const value=Number(spanSelect.value);if(![3,5,7].includes(value))return;
@@ -382,16 +403,17 @@
   });
   function selectionChanged(){
     if(ownSelection)return;
-    clearDirection();
+    clearDirection();clearLiveTimer();clearTimeout(wheelTimer);cancelSlide();
     selectedBase=readSelection();
     adoptBasis();
   }
+  map.on('dragstart zoomstart',()=>{clearLiveTimer();clearTimeout(wheelTimer);if(slidePan||pendingSlide)cancelSlide();});
   root.addEventListener('kpmap-kp-selected',selectionChanged);
   q.addEventListener('input',selectionChanged);
   r.addEventListener('change',selectionChanged);
   doc.getElementById('legend')?.addEventListener('click',event=>{if(event.target.closest('.chip'))selectionChanged();});
   doc.addEventListener('visibilitychange',()=>{
-    if(doc.hidden){cancelDrag();clearDirection();const target=animationTarget;cancelMotion();stopEffects();clearTimeout(wheelTimer);if(target){center=target.value;draw();if(target.select)commit();}}
+    if(doc.hidden){clearLiveTimer();cancelDrag(true);cancelSlide();clearDirection();const target=animationTarget;cancelMotion();stopEffects();clearTimeout(wheelTimer);if(target){center=target.value;draw();if(target.select)commit();}}
     else schedule();
   });
   const observer=root.ResizeObserver?new root.ResizeObserver(schedule):null;
@@ -430,12 +452,12 @@
     if(!inView&&motion){const target=animationTarget;cancelMotion();if(target){center=target.value;draw();if(target.select)commit();}}
   }):null;
   visibility?.observe(panel);
-  map.on('unload',()=>{disposed=true;cancelMotion();stopEffects();clearDirection();clearTimeout(wheelTimer);clearTimeout(blurTimer);if(frame)root.cancelAnimationFrame(frame);if(viewportFrame)root.cancelAnimationFrame(viewportFrame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();layoutObserver?.disconnect();map.off('resize',fitViewportSoon);root.removeEventListener('resize',fitViewportSoon);root.visualViewport?.removeEventListener('resize',fitViewportSoon);doc.removeEventListener('fullscreenchange',fitViewportSoon);doc.removeEventListener('focusout',afterEditing);});
+  map.on('unload',()=>{disposed=true;clearLiveTimer();cancelSlide();cancelMotion();stopEffects();clearDirection();clearTimeout(wheelTimer);clearTimeout(blurTimer);if(frame)root.cancelAnimationFrame(frame);if(viewportFrame)root.cancelAnimationFrame(viewportFrame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();layoutObserver?.disconnect();map.off('resize',fitViewportSoon);root.removeEventListener('resize',fitViewportSoon);root.visualViewport?.removeEventListener('resize',fitViewportSoon);doc.removeEventListener('fullscreenchange',fitViewportSoon);doc.removeEventListener('focusout',afterEditing);});
   selectedBase=readSelection();
   if(selectedBase){active=record(selectedBase.key);center=selectedBase.kp;}
   api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,requestedSpan:chosenSpan??5,fitted:!!view?.fitted,available:!!active,dragging:!!drag});
   api.fitViewport=()=>fitViewport(true);
-  api.moveSelected=direction=>{const ref=readSelection();if(!ref)return false;active=record(ref.key);center=ref.kp;moveTo(center-direction*.1*axis(),{select:true,smooth:false,feedback:true,keyboardPan:true});return true;};
+  api.moveSelected=direction=>{const ref=readSelection();if(!ref)return false;active=record(ref.key);center=ref.kp;moveTo(center-direction*.1*axis(),{select:true,smooth:false,feedback:true});return true;};
   api.setPlan=plan=>{
     const key=JSON.stringify(plan?[plan.roadKey,plan.points.map(p=>[p.key,p.kp,p.color]),plan.segments.map(s=>[s.type,s.from,s.to,s.color])]:null);
     const same=key===pinGeometryKey,activeChanged=plan?.active!==pinPlan?.active;
