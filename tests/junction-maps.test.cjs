@@ -25,7 +25,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    }
    const f=w.eval('D.sanyo.facilities.find(f=>f.name==="広島JCT")');map.setView([f.lat,f.lng],16,{animate:false});await wait(120);
    const label=[...d.querySelectorAll('.fname')].find(x=>x.textContent===f.name);assert(label);label.click();await wait(20);
-   const thumb=d.querySelector('.leaflet-popup .kp-jct-preview'),before=map.getCenter();assert(thumb);thumb.click();
+   const thumb=d.querySelector('.leaflet-popup .kp-jct-preview'),before=map.getCenter();assert(thumb);assert(d.querySelector('.kp-jct-dialog')?.open,'Selecting the JCT immediately opens its large diagram');
    let dialog=d.querySelector('.kp-jct-dialog');assert(dialog.open);assert.equal(dialog.querySelector('img').getAttribute('src'),sources['広島JCT'].image);assert.equal(dialog.querySelector('.kp-jct-source').href,sources['広島JCT'].source);
    const zoom=dialog.querySelector('[aria-pressed]'),level=map.getZoom(),query=d.querySelector('#facilitySearch');
    for(const key of ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','/','k']){const event=new w.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true});zoom.dispatchEvent(event);assert.equal(event.defaultPrevented,false,'Map does not consume dialog key '+key);}
@@ -38,7 +38,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     const facility=w.eval('D.sanyo.facilities').find(x=>x.name===name),s=icSources[name];assert(facility);map.setView([facility.lat,facility.lng],16,{animate:false});await wait(120);
     const marker=[...d.querySelectorAll('.fname')].find(x=>x.textContent===name);assert(marker);marker.click();await wait(20);
     const preview=d.querySelector('.leaflet-popup .kp-jct-preview');assert.equal(preview.querySelector('img').getAttribute('src'),s.thumb);assert(d.querySelector('.leaflet-popup .kp-jct-source').textContent.includes(s.credit));
-    preview.click();const modal=d.querySelector('.kp-jct-dialog');assert(modal.open);assert.equal(modal.querySelector('img').getAttribute('src'),s.image);assert.equal(modal.querySelector('.kp-jct-source').href,name==='広島東IC'?s.source:s.page);assert(modal.querySelector('.kp-jct-source').textContent.includes(s.credit));modal.close();map.closePopup();
+    const modal=d.querySelector('.kp-jct-dialog');assert(modal.open,'Selecting the IC immediately opens its large diagram');assert.equal(modal.querySelector('img').getAttribute('src'),s.image);assert.equal(modal.querySelector('.kp-jct-source').href,name==='広島東IC'?s.source:s.page);assert(modal.querySelector('.kp-jct-source').textContent.includes(s.credit));modal.close();map.closePopup();
    }
    for(const name of ['宮島スマートIC','宮島SAスマートIC','宮島SASIC'])assert(w.KPMAPFacilityDetails.content('sanyo',{name,type:'SIC',point:[34.4,132.4]}).querySelector('.kp-jct-map'));
    assert.equal(w.KPMAPFacilityDetails.content('sanyo',{name:'宮島SA',type:'SA',point:[34.4,132.4]}).querySelector('.kp-jct-map'),null,'Plain SA labels do not inherit the smart-IC diagram');

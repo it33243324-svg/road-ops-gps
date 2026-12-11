@@ -16,6 +16,7 @@
     if(item?.type==='SIC'&&['宮島SA/SIC','宮島SASIC','宮島スマートIC','宮島SAスマートIC'].includes(name))return icMaps.miyajima;
     return null;
   }
+  const diagrams=new WeakMap();
   let dialog,large,title,source,zoom,scroller,opener;
   function imageError(img,parent){
     img.hidden=true;
@@ -37,7 +38,7 @@
     opener=button;title.textContent=item.name+' 案内図';large.alt=item.name+'の接続道路・方面を示す公式案内図';large.hidden=false;
     scroller.querySelector('.kp-jct-error')?.remove();scroller.classList.remove('is-enlarged');zoom.textContent='拡大';zoom.setAttribute('aria-pressed','false');
     large.src=info.image;source.href=info.source;source.textContent='出典：'+info.credit+'・'+info.sourceLabel+'を開く';
-    (document.fullscreenElement||document.body).appendChild(dialog);dialog.showModal();scroller.scrollTop=0;scroller.scrollLeft=0;
+    (document.fullscreenElement||document.body).appendChild(dialog);if(!dialog.open)dialog.showModal();scroller.scrollTop=0;scroller.scrollLeft=0;
   }
   function append(root,item){
     const info=lookup(item);if(!info)return;
@@ -46,6 +47,12 @@
     const img=document.createElement('img');img.src=info.thumb;img.alt=item.name+' 公式案内図';img.loading='lazy';img.decoding='async';img.width=240;img.height=170;img.onerror=()=>imageError(img,button);button.appendChild(img);
     const caption=document.createElement('span');caption.textContent='案内図を拡大';button.appendChild(caption);button.onclick=()=>show(item,info,button);section.appendChild(button);
     const link=document.createElement('a');link.href=info.source;link.target='_blank';link.rel='noopener noreferrer';link.className='kp-jct-source';link.textContent='出典：'+info.credit+'（'+info.sourceLabel+'）';section.appendChild(link);root.appendChild(section);
+    diagrams.set(root,{item,info,button});
   }
+  // Selecting a supported IC/JCT opens the large drawing immediately.
+  map.on('popupopen',event=>{
+    const root=event.popup.getElement()?.querySelector('.kp-facility-detail'),entry=root&&diagrams.get(root);
+    if(entry)show(entry.item,entry.info,entry.button);
+  });
   window.KPMAPJunctionMaps={append};
 })();
