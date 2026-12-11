@@ -27,7 +27,9 @@
         if(!Array.isArray(point)||!point.every(Number.isFinite)||Math.abs(point[0])>90||Math.abs(point[1])>180)return;
         const name=String(record.name||'').split(';').at(-1).trim();if(!name)return;
         const key=normalize(name),group=seen.get(key)||[];
-        const names=[name,record.name,...(Array.isArray(record.aliases)?record.aliases:[])].map(normalize).filter(Boolean);
+        const smart=name.match(/^(.*?)(SA|PA|BS)?\/?SIC$/i);
+        const smartNames=smart?[smart[1]+'スマートIC',...(smart[2]&&smart[2]!=='BS'?[smart[1]+smart[2]+'スマートIC']:[])]:[];
+        const names=[name,record.name,...smartNames,...(Array.isArray(record.aliases)?record.aliases:[])].map(normalize).filter(Boolean);
         const duplicate=group.find(x=>near(x.point,point));
         if(duplicate){duplicate.terms=[...new Set([...duplicate.terms,...names])];return;}
         const type=labels[record.type]||record.type||'施設';

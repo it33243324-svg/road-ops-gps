@@ -14,6 +14,8 @@
       if(variant.path?.length>1)paths.push({path:variant.path,direction});
     }
     if(item.path?.length>1)paths.push({path:item.path,direction:''});
+    const publishedLength=Number(item.inspectionReference?.lengthM);
+    if(!paths.length&&Number.isFinite(publishedLength)&&publishedLength>0)row('公表延長 '+publishedLength+'m');
     for(const v of paths){let metres=0;for(let i=1;i<v.path.length;i++)metres+=map.distance(v.path[i-1],v.path[i]);row((v.direction?v.direction+' ':'')+'参考延長 約'+Math.round(metres)+'m（地図形状）');}
     if(paths.length){const b=document.createElement('button');b.type='button';b.textContent='全体を見る';b.onclick=()=>map.fitBounds(paths.flatMap(v=>v.path),{padding:[35,35],maxZoom:17,animate:false});root.appendChild(b);}
     return root;

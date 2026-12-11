@@ -384,3 +384,10 @@ native easing is restored on completion/cancellation. This Leaflet 1.9.4
 adapter uses the same pinned PosAnimation state as the existing easing hook.
 Slider travel within four viewports animates on narrow/high-zoom screens;
 more extreme jumps retain the tile-safe immediate fallback.
+
+Facility coverage 2026-12-11 appends 22 TN / 288 bridge inspection reference
+points, with provenance, nominal length and an explicit unknown-extent flag.
+All prior points/paths and KP coordinates are preserved. New entries participate
+in existing viewport-culling, search and popups, without inventing endpoints.
+See docs/facility-coverage-2026-12-11.md and facility-additions-review.json.
+Combined PA/SA/BS+SIC names also match smart-IC aliases in facility search.
