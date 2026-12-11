@@ -1,11 +1,20 @@
 # Single-mainline tunnel ranges (Ver.8-β)
 
-The approved design replaces the colored highway stroke over a verified tunnel range with a pale gray fill, a thin gray casing and stationary diagonal hatching. It always follows one existing KPMAP mainline, even at detailed zoom, and does not draw separate up/down bore lines. Existing TN labels and facility popups remain independent. Bridges receive no range overlay.
+The approved design replaces the colored highway stroke over a verified tunnel range with a pale gray fill, a thin gray casing and stationary diagonal hatching. It always follows one existing KPMAP mainline, even at detailed zoom, and does not draw separate up/down bore lines. The original labels and information content remain available. Bridges receive no range overlay.
 
 `tunnel-ranges-build.mjs` computes the display geometry during the build, using the original portal/path records and the built road geometry. Each candidate bore is projected onto a continuous mainline chain; the closest valid bore is used once per tunnel. Mainline vertices are preserved between projected endpoints. There is no point-plus-published-length estimate, new KP calibration or edit to the source road/tunnel geometry. Endpoint distance is limited to 200m and path-length consistency is checked. Disconnected chains are not joined across gaps over 1m.
 
 Current coverage: 114 tunnel ranges, with 27 catalogue entries retaining their name/point-only presentation. 22 lack portal/path geometry. Five fail the mainline alignment checks: 山陽道 中庄TN・金田TN、中国道 三尾TN・小原TN・萩原TN. Their original positions and KP are deliberately unchanged pending a separate accuracy review.
 
-The generated geometry script is about 49KB before compression and receives the normal content-addressed cache policy. The renderer creates only viewport-intersecting ranges, reuses existing vector strokes, and adjusts widths for route selection and zoom. It uses the same stacking level as highway strokes, immediately after the base overlay pane and before traffic intervals; regulation planning strokes and all existing clickable labels stay above it. Hatching is static and does not add an animation loop or pointer target.
+The generated geometry script is about 49KB before compression and receives the normal content-addressed cache policy. The renderer creates only viewport-intersecting ranges, reuses existing vector strokes, and adjusts widths for route selection and zoom. It uses the same stacking level as highway strokes, immediately after the base overlay pane and before traffic intervals; regulation planning strokes and all existing clickable labels stay above it. Hatching is static and does not add an animation loop. The top hatch stroke is an accessible pointer/keyboard target; lower strokes remain non-interactive.
 
 `tests/tunnel-ranges.test.cjs` covers dual-bore consolidation, exact mainline projection, unknown extents, disjoint chains, unchanged source data, real 武田山TN coverage, 390px/1280px layer placement, traffic priority, static pattern, reuse and widths.
+
+
+## Selection (Ver.11-β)
+
+Selecting a TN label, a facility-search result or a hatch stroke opens the same TN popup and highlights its entire verified mainline range with a teal/white outline and two portal markers. If needed, the view fits the complete range with padding. Closing the popup clears the highlight and the mirrored facility-search name. A TN selection never overwrites the current KP or PIN plan. Unknown ranges keep point-only details; no extent is guessed.
+
+The separate investigation of the 27 skipped entries found 18 review-only range candidates (8 name matches and 10 position/published-length matches). A clone-only build produces 132 ranges instead of 114. None of those candidates, representative-point changes, KP changes or mainline changes is applied in this release. The other nine need direction/split handling (上大野2), representative-point review (金近・西下野2), separate carriageway handling (三尾・小原・萩原3), or branch support (中庄・金田2 on 倉敷早島支線).
+
+Names and lengths were cross-checked against https://corp.w-nexco.co.jp/_data/newly/h25/0611/pdfs/01.pdf (2013 inventory; historical), and 金近 against the 2023 official position map https://corp.w-nexco.co.jp/_data/newly/r5/0718/images/map-01.jpg . These checks do not turn OSM geometry into surveyed portal coordinates.

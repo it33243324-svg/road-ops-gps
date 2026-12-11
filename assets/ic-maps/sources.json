@@ -20,5 +20,94 @@
     "height": 424,
     "sourceSha256": "bf95301564be22d447500af69b8aee55f66701979cdd5782c78269b09f9face7",
     "retrieved": "2026-12-11"
+  },
+  "沼田PA/SIC": {
+    "source": "https://www.w-nexco.co.jp/_pdf/etc/smartic/numata-up_down.pdf",
+    "page": "https://www.w-nexco.co.jp/etc/smartic/iclist.html",
+    "credit": "NEXCO西日本",
+    "image": "/assets/ic-maps/numata_smart.webp",
+    "thumb": "/assets/ic-maps/numata_smart-thumb.webp",
+    "width": 1800,
+    "height": 1273,
+    "sourceSha256": "284704b92bb7882c14400c4455598c11794815c90eb2585fe75d0b2431992b5d",
+    "retrieved": "2026-12-11"
+  },
+  "吉備SA/SIC": {
+    "source": "https://www.w-nexco.co.jp/_pdf/etc/smartic/kibi-up_down.pdf",
+    "page": "https://www.w-nexco.co.jp/etc/smartic/iclist.html",
+    "credit": "NEXCO西日本",
+    "image": "/assets/ic-maps/kibi_smart.webp",
+    "thumb": "/assets/ic-maps/kibi_smart-thumb.webp",
+    "width": 1800,
+    "height": 1273,
+    "sourceSha256": "e999a4ac02f94940b7d57d115ee889684342922b7001f416782790fd922fa9aa",
+    "retrieved": "2026-12-11"
+  },
+  "福山SA/SIC": {
+    "source": "https://www.w-nexco.co.jp/_pdf/etc/smartic/fukuyama-up_down.pdf",
+    "page": "https://www.w-nexco.co.jp/etc/smartic/iclist.html",
+    "credit": "NEXCO西日本",
+    "image": "/assets/ic-maps/fukuyama_smart.webp",
+    "thumb": "/assets/ic-maps/fukuyama_smart-thumb.webp",
+    "width": 1800,
+    "height": 1273,
+    "sourceSha256": "9040bdfce8bd94e1b8edb00d0b16efb1d146cf400eb1a9b4e39c8e1c0f85aa6f",
+    "retrieved": "2026-12-11"
+  },
+  "大佐SA/SIC": {
+    "source": "https://www.w-nexco.co.jp/_pdf/etc/smartic/osa-up_down.pdf",
+    "page": "https://www.w-nexco.co.jp/etc/smartic/iclist.html",
+    "credit": "NEXCO西日本",
+    "image": "/assets/ic-maps/osa_smart.webp",
+    "thumb": "/assets/ic-maps/osa_smart-thumb.webp",
+    "width": 1800,
+    "height": 1273,
+    "sourceSha256": "7e9b279456d126e63d44f1a26c13ec73a89f3170ecb7ecc696702b2828d19757",
+    "retrieved": "2026-12-11"
+  },
+  "湯田温泉PA/SIC": {
+    "source": "https://www.w-nexco.co.jp/_pdf/etc/smartic/yudaonsen-up_down.pdf",
+    "page": "https://www.w-nexco.co.jp/etc/smartic/iclist.html",
+    "credit": "NEXCO西日本",
+    "image": "/assets/ic-maps/yudaonsen_smart.webp",
+    "thumb": "/assets/ic-maps/yudaonsen_smart-thumb.webp",
+    "width": 1800,
+    "height": 1273,
+    "sourceSha256": "113f4dfefaf6f112330955786f425646edbbe8b5b9053b720006c38acf2894ae",
+    "retrieved": "2026-12-11"
+  },
+  "夢前BS/SIC": {
+    "source": "https://www.city.himeji.lg.jp/sangyo/cmsfiles/contents/0000001/1457/kurumanonagare.jpg",
+    "page": "https://www.city.himeji.lg.jp/sangyo/0000001457.html",
+    "credit": "姫路市",
+    "image": "/assets/ic-maps/yumesaki_smart.webp",
+    "thumb": "/assets/ic-maps/yumesaki_smart-thumb.webp",
+    "width": 360,
+    "height": 324,
+    "sourceSha256": "ab98ff45b5dcf8c6fd05fea86cded74c1e04a6cd15ec29cdc7fe9017164fb1e7",
+    "retrieved": "2026-12-11"
+  },
+  "小郡IC": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/ogori.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "credit": "NEXCO西日本",
+    "image": "/assets/ic-maps/ogori_ic.webp",
+    "thumb": "/assets/ic-maps/ogori_ic-thumb.webp",
+    "width": 1800,
+    "height": 2548,
+    "sourceSha256": "1aadd67e2b715d25b90a5450fa90297d176d28528b3a0f3e7e9ccd5c32036e82",
+    "retrieved": "2026-12-11"
+  },
+  "三次東IC": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/miyoshi_higashi.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/miyoshi_higashi.webp",
+    "thumb": "/assets/jct-maps/miyoshi_higashi-thumb.webp",
+    "width": 1600,
+    "height": 2265,
+    "pdfSha256": "980f4aa7d53634bdeff16fb5cdbf66dfbbb424e213b03dcdb2ff259abdcc414d",
+    "retrieved": "2026-12-11",
+    "credit": "NEXCO西日本",
+    "sourceSha256": "980f4aa7d53634bdeff16fb5cdbf66dfbbb424e213b03dcdb2ff259abdcc414d"
   }
 }
