@@ -1,0 +1,24 @@
+{
+  "広島東IC": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/hiroshima_higashi.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "credit": "NEXCO西日本",
+    "image": "/assets/ic-maps/hiroshima_higashi.webp",
+    "thumb": "/assets/ic-maps/hiroshima_higashi-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "sourceSha256": "4931db3fdc41f298c0e67d23ff0d154e30ce1f76cf55edc4fc0a0ffc3377f8c0",
+    "retrieved": "2026-12-11"
+  },
+  "宮島SA/SIC": {
+    "source": "https://www.city.hatsukaichi.hiroshima.jp/uploaded/image/1208.jpg",
+    "page": "https://www.city.hatsukaichi.hiroshima.jp/soshiki/40/75267.html",
+    "credit": "廿日市市",
+    "image": "/assets/ic-maps/miyajima_smart.webp",
+    "thumb": "/assets/ic-maps/miyajima_smart-thumb.webp",
+    "width": 730,
+    "height": 424,
+    "sourceSha256": "bf95301564be22d447500af69b8aee55f66701979cdd5782c78269b09f9face7",
+    "retrieved": "2026-12-11"
+  }
+}

@@ -296,6 +296,8 @@ fs.writeFileSync(file,html);
 
 fs.mkdirSync('dist/assets/jct-maps',{recursive:true});
 for(const name of fs.readdirSync('assets/jct-maps'))fs.copyFileSync('assets/jct-maps/'+name,'dist/assets/jct-maps/'+name);
+fs.mkdirSync('dist/assets/ic-maps',{recursive:true});
+for(const name of fs.readdirSync('assets/ic-maps'))fs.copyFileSync('assets/ic-maps/'+name,'dist/assets/ic-maps/'+name);
 fs.copyFileSync('junction-maps.js','dist/junction-maps.js');
 fs.copyFileSync('junction-maps.css','dist/junction-maps.css');
 for(const asset of ['facility-details.js','map-shortcuts.js'])fs.copyFileSync(asset,'dist/'+asset);

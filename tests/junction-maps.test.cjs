@@ -2,10 +2,12 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),create=require(
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  const sources=JSON.parse(fs.readFileSync('assets/jct-maps/sources.json'));
+ const icSources=JSON.parse(fs.readFileSync('assets/ic-maps/sources.json'));
  for(const [name,s]of Object.entries(sources)){
   assert.match(s.source,/^https:\/\/www\.w-nexco\.co\.jp\/search\/jct_map\/(chugoku|kansai)\/pdfs\/[a-z_]+\.pdf$/);
   for(const file of [s.image,s.thumb]){assert(fs.statSync('dist'+file).size>1000,name);assert.equal(fs.readFileSync('dist'+file).subarray(8,12).toString(),'WEBP');}
  }
+ for(const s of Object.values(icSources))for(const file of [s.image,s.thumb])assert.equal(fs.readFileSync('dist'+file).subarray(8,12).toString(),'WEBP');
  for(const width of [390,1280]){
   const app=await create('dist',{width});try{
    const w=app.window,d=w.document,map=app.map;
@@ -32,6 +34,14 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    dialog.querySelector('img').dispatchEvent(new w.Event('error'));assert(dialog.querySelector('.kp-jct-error'));assert.equal(dialog.querySelector('.kp-jct-source').href,sources['広島JCT'].source);
    dialog.querySelector('.kp-jct-toolbar button:last-child').click();assert.equal(d.querySelector('.kp-jct-dialog'),null);assert.equal(map.getCenter().lat,before.lat);assert.equal(map.getCenter().lng,before.lng);
    thumb.click();dialog=d.querySelector('.kp-jct-dialog');assert(dialog.open);assert.equal(dialog.querySelector('.kp-jct-error'),null);assert(!dialog.querySelector('img').hidden);assert.equal(dialog.querySelector('[aria-pressed]').getAttribute('aria-pressed'),'false');dialog.close();
+   for(const name of ['広島東IC','宮島SA/SIC']){
+    const facility=w.eval('D.sanyo.facilities').find(x=>x.name===name),s=icSources[name];assert(facility);map.setView([facility.lat,facility.lng],16,{animate:false});await wait(120);
+    const marker=[...d.querySelectorAll('.fname')].find(x=>x.textContent===name);assert(marker);marker.click();await wait(20);
+    const preview=d.querySelector('.leaflet-popup .kp-jct-preview');assert.equal(preview.querySelector('img').getAttribute('src'),s.thumb);assert(d.querySelector('.leaflet-popup .kp-jct-source').textContent.includes(s.credit));
+    preview.click();const modal=d.querySelector('.kp-jct-dialog');assert(modal.open);assert.equal(modal.querySelector('img').getAttribute('src'),s.image);assert.equal(modal.querySelector('.kp-jct-source').href,name==='広島東IC'?s.source:s.page);assert(modal.querySelector('.kp-jct-source').textContent.includes(s.credit));modal.close();map.closePopup();
+   }
+   for(const name of ['宮島スマートIC','宮島SAスマートIC','宮島SASIC'])assert(w.KPMAPFacilityDetails.content('sanyo',{name,type:'SIC',point:[34.4,132.4]}).querySelector('.kp-jct-map'));
+   assert.equal(w.KPMAPFacilityDetails.content('sanyo',{name:'宮島SA',type:'SA',point:[34.4,132.4]}).querySelector('.kp-jct-map'),null,'Plain SA labels do not inherit the smart-IC diagram');
    assert.deepEqual(app.errors,[]);console.log('PASS official JCT maps: exact matching, popup, enlargement, recovery and close',width);
   }finally{app.close();}
  }

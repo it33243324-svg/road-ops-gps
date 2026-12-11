@@ -1,0 +1,27 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),create=require('./app-harness.cjs');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const {buildTunnelRanges}=await import('../tunnel-ranges-build.mjs');
+ const routes={sanyo:{segs:[[[0,0],[0,.01]],[[0,.01],[0,.02],[0,.03]]]}};
+ const tunnel={name:'見本トンネル',type:'tunnel',point:[0,.015],variants:[{direction:'up',entry:[.0001,.005],exit:[.0001,.025],path:[[.0001,.005],[.0001,.025]]},{direction:'down',entry:[.0002,.025],exit:[.0002,.005],path:[[.0002,.025],[.0002,.005]]}]};
+ const catalogue={routes:{sanyo:[tunnel,{name:'橋',type:'bridge',point:[0,.01],path:[[0,.005],[0,.02]]},{name:'点だけTN',type:'tunnel',point:[0,.01],inspectionReference:{lengthM:1000}}]}};
+ const before=JSON.stringify({routes,catalogue}),built=buildTunnelRanges(routes,catalogue);
+ assert.equal(built.ranges.length,1,'Both bores become one mainline range');assert.deepEqual(built.ranges[0].path,[[0,.005],[0,.01],[0,.02],[0,.025]],'Projected portals and existing mainline vertices, without offset bore paths');assert.equal(built.skipped.length,1,'Do not invent endpoints from point/length');assert.equal(JSON.stringify({routes,catalogue}),before,'Original roads, KP and catalogue are not mutated');
+ const gap=buildTunnelRanges({sanyo:{segs:[[[0,0],[0,.01]],[[0,.015],[0,.03]]]}},{routes:{sanyo:[tunnel]}});assert.equal(gap.ranges.length,0,'Do not bridge a disconnected mainline gap');
+ const scope={window:{}};vm.runInNewContext(fs.readFileSync('dist/tunnel-ranges-data.js','utf8'),scope);const ranges=JSON.parse(JSON.stringify(scope.window.KPMAPTunnelRanges));
+ assert(ranges.length>100);assert.equal(ranges.filter(x=>x.name==='武田山トンネル').length,1);assert(ranges.every(x=>x.path.length>=2&&x.roadKey!=='hamada'));
+ for(const width of [390,1280]){
+  const app=await create('dist',{width});try{
+   const w=app.window,d=w.document,map=app.map,selector=d.querySelector('#r');
+   const tn=ranges.find(x=>x.name==='武田山トンネル');map.setView(tn.path[Math.floor(tn.path.length/2)],16,{animate:false});await wait(100);
+   const pane=map.getPane('tunnelRangePane'),base=map.getPane('overlayPane');assert.equal(pane.previousElementSibling,base,'TN follows base roads in the same stacking context');assert.equal(pane.style.zIndex,base.style.zIndex||'400');assert.equal(pane.style.pointerEvents,'none');
+   assert(pane.querySelectorAll('.kp-tn-fill').length>0);assert.equal(pane.querySelectorAll('.kp-tn-fill').length,pane.querySelectorAll('.kp-tn-hatch').length);assert(pane.querySelector('#kpTunnelHatch'));
+   for(const p of pane.querySelectorAll('.kp-tn-hatch')){assert(p.style.stroke.includes('kpTunnelHatch'));assert(!p.classList.contains('leaflet-interactive'));}
+   const traffic=map.getPane('trafficIntervalPane');if(traffic&&traffic.parentNode===pane.parentNode)assert(pane.compareDocumentPosition(traffic)&4,'Traffic interval remains above TN');
+   const nodes=[...pane.querySelectorAll('.kp-tn-fill')];map.fire('moveend');await wait(40);assert.deepEqual([...pane.querySelectorAll('.kp-tn-fill')],nodes,'Ordinary updates reuse existing strokes');
+   const old=nodes[0].getAttribute('stroke-width');selector.value='chugoku';w.eval('drawSelected(false)');map.fire('zoomend');await wait(80);assert(Number(nodes[0].getAttribute('stroke-width'))<Number(old),'TN width follows route selection');
+   map.setZoom(12,{animate:false});await wait(80);assert(pane.querySelector('.kp-tn-fill'),'TN remains a single mainline overlay when zoomed out');
+   assert.deepEqual(app.errors,[]);console.log('PASS single-mainline TN hatching, traffic/plan priority, zoom widths and layer reuse',width);
+  }finally{app.close();}
+ }
+})().catch(e=>{console.error(e);process.exitCode=1;});
