@@ -51,7 +51,10 @@ needed, rather than disabling protection across the project.
 
 ## Display version
 
-The logo shows `Ver.<number>-β`, with no date or commit hash. The first
-number is 1. For subsequent user-facing releases, increment `number` in
-`app-version.json` once per release (not for each local test build or rebuild).
+The logo shows `Ver.<number>-β`, with one decimal place and no date or commit
+hash. Starting with `Ver.11.1-β`, increase `number` in `app-version.json` by
+**0.1** once per user-facing release (not for each local test build or rebuild).
+For example: `11.1 → 11.2 → … → 11.9 → 12.0`. Do not renumber earlier releases.
+Use `Math.round(previousNumber * 10 + 1) / 10` when computing the next value
+so floating-point rounding never produces extra decimal digits.
 `dist/version.json` retains build provenance for deployment verification.

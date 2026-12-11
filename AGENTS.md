@@ -14,3 +14,9 @@
 - Do not push or merge to `main`, promote a deployment to production, or reassign the production domain until the user explicitly requests a production release of the reviewed change.
 - Keep test domains assigned to `staging`; do not alter the production domain or disable project-wide deployment protection to make testing easier.
 - Read `DEPLOY.md` before releasing. Build steps mutate the tracked `build.mjs`; restore that file from the current commit after a build and exclude generated `dist/` and `node_modules/` from commits.
+
+## Version increments
+
+- User-facing versions increase by **0.1** per release, starting at `Ver.11.1-β` after `Ver.11-β`; do not reset or renumber earlier versions.
+- Keep exactly one decimal place in the display: `Ver.11.1-β`, `Ver.11.2-β`, …, `Ver.12.0-β`. Keep dates out of the label.
+- Update `app-version.json` once per user-facing release; do not increment it on local builds or verification rebuilds. See `DEPLOY.md` for safe numeric rounding.
