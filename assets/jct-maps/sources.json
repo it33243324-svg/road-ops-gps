@@ -1,0 +1,172 @@
+{
+  "美祢東JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/mine_higashi.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/mine_higashi.webp",
+    "thumb": "/assets/jct-maps/mine_higashi-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "4b7e98d4811601ce2faabcf4af8b5c90e7f641172ebffb503bc9d74a1a7e0656",
+    "retrieved": "2026-12-11"
+  },
+  "下関JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/shimonoseki.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/shimonoseki.webp",
+    "thumb": "/assets/jct-maps/shimonoseki-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "204be50a2f01805e3f6005f190ce02cde1df75000c5d9aa1d2056dedc0058a0b",
+    "retrieved": "2026-12-11"
+  },
+  "山口JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/yamaguchi.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/yamaguchi.webp",
+    "thumb": "/assets/jct-maps/yamaguchi-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "24b4d7848e8b6120284f885c10e37a9b999413991ab4cef768571f7b5b3216ca",
+    "retrieved": "2026-12-11"
+  },
+  "廿日市JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/hatsukaichi.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/hatsukaichi.webp",
+    "thumb": "/assets/jct-maps/hatsukaichi-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "07eea75368526d981ea2b7ff4d650eb629bb0f4038c0442fcc6dfb91ffc35cc8",
+    "retrieved": "2026-12-11"
+  },
+  "広島北JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/hiroshima_kita.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/hiroshima_kita.webp",
+    "thumb": "/assets/jct-maps/hiroshima_kita-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "56f542054ad5454cd429671da6bf1b00cd9c9c6c9c2bb15fbcff5a80f3c40cb8",
+    "retrieved": "2026-12-11"
+  },
+  "千代田JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/chiyoda.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/chiyoda.webp",
+    "thumb": "/assets/jct-maps/chiyoda-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "921bcd075c7318d2b9c384334c6a8d126f8ade57d99dee94a3a4fbcf9cab76da",
+    "retrieved": "2026-12-11"
+  },
+  "広島JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/hiroshima.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/hiroshima.webp",
+    "thumb": "/assets/jct-maps/hiroshima-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "a8e18384353bcb0221a86e616119b8bca9e5e8915d0c443765c3f42e58d7b877",
+    "retrieved": "2026-12-11"
+  },
+  "高屋JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/takaya.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/takaya.webp",
+    "thumb": "/assets/jct-maps/takaya-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "f189028d0267597909c365a3c846626f2bfc6bd0b98d36332398058b88f6b52b",
+    "retrieved": "2026-12-11"
+  },
+  "尾道JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/onomichi.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/onomichi.webp",
+    "thumb": "/assets/jct-maps/onomichi-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "4e035dc081ec8c44e84c496250cbc53de93308a0189b611923fbb66d99036b77",
+    "retrieved": "2026-12-11"
+  },
+  "倉敷JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/kurashiki.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/kurashiki.webp",
+    "thumb": "/assets/jct-maps/kurashiki-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "85b50dad53312436715ca952be1bec786b142a8266845e7f45aa3db9312e78e4",
+    "retrieved": "2026-12-11"
+  },
+  "岡山JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/okayama.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/okayama.webp",
+    "thumb": "/assets/jct-maps/okayama-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "50aedf0952a39566452bcab1e46914a52b69ec7ddee9b39c9cbefc41e1b6eb66",
+    "retrieved": "2026-12-11"
+  },
+  "三次東JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/miyoshi_higashi.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/miyoshi_higashi.webp",
+    "thumb": "/assets/jct-maps/miyoshi_higashi-thumb.webp",
+    "width": 1600,
+    "height": 2265,
+    "pdfSha256": "980f4aa7d53634bdeff16fb5cdbf66dfbbb424e213b03dcdb2ff259abdcc414d",
+    "retrieved": "2026-12-11"
+  },
+  "北房JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/hokubou.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/hokubou.webp",
+    "thumb": "/assets/jct-maps/hokubou-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "cda17d14132cfa706692633b6100b0e260beb185211066604a6f30e8e469b643",
+    "retrieved": "2026-12-11"
+  },
+  "落合JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/chugoku/pdfs/ochiai.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/chugoku/",
+    "image": "/assets/jct-maps/ochiai.webp",
+    "thumb": "/assets/jct-maps/ochiai-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "f59814c292875ff146d98eef3b14081fd96c0758cffb584857009aaaeb3a93eb",
+    "retrieved": "2026-12-11"
+  },
+  "播磨JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/kansai/pdfs/harima.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/kansai/",
+    "image": "/assets/jct-maps/harima.webp",
+    "thumb": "/assets/jct-maps/harima-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "ae07fef73ee434cb827382386055a04f38649fb4743c95bdeb2c159e1554e6a5",
+    "retrieved": "2026-12-11"
+  },
+  "佐用JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/kansai/pdfs/sayo.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/kansai/",
+    "image": "/assets/jct-maps/sayo.webp",
+    "thumb": "/assets/jct-maps/sayo-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "1487579bdb44deee6eb7de15800b86bf035bf8bb9730ab359a978b55ca4e96bb",
+    "retrieved": "2026-12-11"
+  },
+  "宍粟JCT": {
+    "source": "https://www.w-nexco.co.jp/search/jct_map/kansai/pdfs/shiso.pdf",
+    "page": "https://www.w-nexco.co.jp/search/jct_map/kansai/",
+    "image": "/assets/jct-maps/shiso.webp",
+    "thumb": "/assets/jct-maps/shiso-thumb.webp",
+    "width": 1600,
+    "height": 1131,
+    "pdfSha256": "62df5a74ef17675340dbfca26acbc39b4adc77d968e1f6dff1cd6b1813337d52",
+    "retrieved": "2026-12-11"
+  }
+}

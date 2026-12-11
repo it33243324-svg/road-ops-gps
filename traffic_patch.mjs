@@ -294,7 +294,11 @@ fs.copyFileSync('map-hover.css','dist/map-hover.css');
 html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href="/map-hover.css"></head>');
 fs.writeFileSync(file,html);
 
+fs.mkdirSync('dist/assets/jct-maps',{recursive:true});
+for(const name of fs.readdirSync('assets/jct-maps'))fs.copyFileSync('assets/jct-maps/'+name,'dist/assets/jct-maps/'+name);
+fs.copyFileSync('junction-maps.js','dist/junction-maps.js');
+fs.copyFileSync('junction-maps.css','dist/junction-maps.css');
 for(const asset of ['facility-details.js','map-shortcuts.js'])fs.copyFileSync(asset,'dist/'+asset);
-html=fs.readFileSync(file,'utf8').replace('</body>','<script src="/facility-details.js"></script><script src="/map-shortcuts.js"></script></body>');
-html=html.replace('</head>','<style>#m .facility,#m .detail-label{pointer-events:auto}.kp-facility-detail{font:12px/1.7 system-ui;min-width:170px}.kp-facility-detail strong{display:block;font-size:14px}.kp-facility-detail button{margin-top:7px;padding:4px 8px}</style></head>');
+html=fs.readFileSync(file,'utf8').replace('</body>','<script src="/junction-maps.js"></script><script src="/facility-details.js"></script><script src="/map-shortcuts.js"></script></body>');
+html=html.replace('</head>','<link rel="stylesheet" href="/junction-maps.css"><style>#m .facility,#m .detail-label{pointer-events:auto}.kp-facility-detail{font:12px/1.7 system-ui;min-width:170px}.kp-facility-detail strong{display:block;font-size:14px}.kp-facility-detail button{margin-top:7px;padding:4px 8px}</style></head>');
 fs.writeFileSync(file,html);
