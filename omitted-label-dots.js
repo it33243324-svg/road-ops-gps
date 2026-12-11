@@ -18,6 +18,18 @@
   const pane=map.getPane('omittedLabelDotPane');pane.style.zIndex='430';pane.style.pointerEvents='none';
   // Keep the visible dot at 5px while giving taps a slightly wider hit area.
   const renderer=L.canvas({pane:'omittedLabelDotPane',padding:.3,tolerance:6}),layer=L.layerGroup().addTo(map),dots=new Map();
+  // A Canvas is one rectangular DOM target, including its transparent pixels.
+  // Paint dots there, but use one compound SVG path for input only around dots.
+  // Empty space then passes through to TN/traffic strokes underneath.
+  const hitRenderer=new L.SVG({pane:'omittedLabelDotPane',padding:.3});
+  const DotHits=L.Path.extend({
+    initialize(options){L.setOptions(this,options);this._dots=[];},
+    _project(){this._points=(this._dots||[]).map(marker=>this._map.latLngToLayerPoint(marker.getLatLng()));},
+    _update(){if(!this._map)return;const radius=9;this._renderer._setPath(this,(this._points||[]).map(p=>'M'+(p.x-radius)+' '+p.y+'a'+radius+' '+radius+' 0 1 0 '+(radius*2)+' 0a'+radius+' '+radius+' 0 1 0 '+(-radius*2)+' 0').join('')||'M0 0');},
+    setDots(markers){this._dots=markers;return this.redraw();}
+  });
+  const hitTarget=new DotHits({renderer:hitRenderer,pane:'omittedLabelDotPane',stroke:false,fill:true,fillRule:'nonzero',fillColor:'#fff',fillOpacity:0,interactive:true,bubblingMouseEvents:false,className:'kp-omitted-dot-hit'}).addTo(map);
+  hitTarget.getElement().style.pointerEvents='fill';hitTarget.getElement().style.cursor='default';hitTarget.on('click',selectDot);
   const routes=Object.entries(D),plans=new Map();
   const features=routes.flatMap(([key])=>{
     const seen=new Map();
@@ -43,7 +55,7 @@
   }
   let frame=0,moving=false,zooming=false,state=null;
   function selectDot(event){
-    // Canvas hit areas can overlap. Choose the nearest visible KP anchor,
+    // Expanded hit areas can overlap. Choose the nearest visible KP anchor,
     // rather than whichever neighbouring marker Leaflet painted last.
     // Leaflet reports a tiny circle's centre as containerPoint; recover the
     // actual pointer position so an overlapping neighbour cannot steal a tap.
@@ -64,6 +76,7 @@
     const zoom=map.getZoom();
     if(zoom<MIN_DOT_ZOOM-1e-8){
       layer.clearLayers();dots.clear();
+      hitTarget.setDots([]);
       state={zoom,diameter:5,hidden:true,thinned:false,kpCount:0,detailCount:0,candidates:0,minimumGap:0};
       return;
     }
@@ -77,7 +90,7 @@
         kpmapDotKind:kind,kpmapDotSource:key,kpmapDotMark:mark}).addTo(layer);
       if(kind==='kp'){
         marker.on('click',selectDot);
-        pane.querySelector('canvas').style.pointerEvents='auto';
+        pane.querySelector('canvas').style.pointerEvents='none';
       }
       dots.set(id,marker);
     }
@@ -94,6 +107,7 @@
       add([mark[1],mark[2]],key,'kp','kp:'+key+':'+mark[0],mark);kpCount++;
     }
     for(const [id,marker]of dots)if(!wanted.has(id)){layer.removeLayer(marker);dots.delete(id);}
+    hitTarget.setDots([...dots.values()].filter(marker=>marker.options.kpmapDotKind==='kp'));
     state={zoom,diameter:5,hidden:false,thinned:!!plan,kpCount,detailCount,candidates,minimumGap:plan?minimumGap(zoom):0};
   }
   function schedule(){if(frame||moving||zooming)return;frame=requestAnimationFrame(()=>{frame=0;if(!moving&&!zooming)draw();});}
@@ -107,7 +121,7 @@
   for(const name of ['kpPane','selectedKpPane']){
     const p=map.getPane(name);if(p)observer.observe(p,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   }
-  map.on('unload',()=>{observer.disconnect();cancel();plans.clear();dots.clear();});
+  map.on('unload',()=>{observer.disconnect();cancel();plans.clear();dots.clear();hitTarget.remove();hitRenderer.remove();});
   window.KPMAPOmittedLabelDots={getState:()=>state&&({...state})};
   schedule();
 })();

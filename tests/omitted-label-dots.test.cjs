@@ -31,13 +31,14 @@ for(const z of [7,9,10,11,12,12.4,12.6,13.2]){
  m.setView(p.slice(1),15.1,{animate:false});await wait(100);const before=new Set(layers().map(x=>{const p=x.getLatLng();return p.lat+':'+p.lng}));
  m.panBy([20,0],{animate:false});await wait(100);const overlap=layers().filter(x=>before.has(x.getLatLng().lat+':'+x.getLatLng().lng));assert(overlap.length>0);m.setBearing(47);await wait(100);
  const after=new Set(layers().map(x=>{const p=x.getLatLng();return p.lat+':'+p.lng}));assert(overlap.every(x=>after.has(x.getLatLng().lat+':'+x.getLatLng().lng)),'Rotation keeps retained world anchors stable');
- // Exercise actual Canvas DOM hit testing, including expanded hit areas in
+ // Exercise the SVG dot input path above the pass-through Canvas, including expanded hit areas in
  // dense views where Leaflet would otherwise pick a later neighbouring dot.
  let mapClicks=0;m.on('click',()=>mapClicks++);
  async function clickDot(dot,offset=0){
   const pos=dot.getLatLng(),point=m.latLngToContainerPoint(pos),canvas=m.getPane('omittedLabelDotPane').querySelector('canvas'),rect=m.getContainer().getBoundingClientRect();
-  assert.equal(canvas.style.pointerEvents,'auto','Canvas must override its pass-through pane for real input');
-  canvas.dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:rect.left+point.x+offset,clientY:rect.top+point.y}));
+  assert.equal(canvas.style.pointerEvents,'none','Transparent Canvas pixels must pass input to TNs underneath');
+  const hit=m.getPane('omittedLabelDotPane').querySelector('.kp-omitted-dot-hit');assert(hit);assert.equal(hit.style.pointerEvents,'fill');assert.equal(hit.getAttribute('fill-rule'),'nonzero','Overlapping dot hit circles must not cancel into holes');
+  hit.dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:rect.left+point.x+offset,clientY:rect.top+point.y}));
   await wait(100);
   const picked=w.eval('pickedKp'),mark=dot.options.kpmapDotMark;
   assert.equal(picked[2],mark[0],'Choose the nearest dot, not a neighbour with an overlapping hit area');

@@ -6,7 +6,7 @@ The approved design replaces the colored highway stroke over a verified tunnel r
 
 Current coverage: 114 tunnel ranges, with 27 catalogue entries retaining their name/point-only presentation. 22 lack portal/path geometry. Five fail the mainline alignment checks: 山陽道 中庄TN・金田TN、中国道 三尾TN・小原TN・萩原TN. Their original positions and KP are deliberately unchanged pending a separate accuracy review.
 
-The generated geometry script is about 49KB before compression and receives the normal content-addressed cache policy. The renderer creates only viewport-intersecting ranges, reuses existing vector strokes, and adjusts widths for route selection and zoom. It uses the same stacking level as highway strokes, immediately after the base overlay pane and before traffic intervals; regulation planning strokes and all existing clickable labels stay above it. Hatching is static and does not add an animation loop. The top hatch stroke is an accessible pointer/keyboard target; lower strokes remain non-interactive.
+The generated geometry script is about 49KB before compression and receives the normal content-addressed cache policy. The renderer creates only viewport-intersecting ranges, reuses existing vector strokes, and adjusts widths for route selection and zoom. It uses the same stacking level as highway strokes, immediately after the base overlay pane and before traffic intervals; regulation planning strokes and all existing clickable labels stay above it. Hatching is static and does not add an animation loop. A separate transparent stroke is the accessible pointer/keyboard target; visual strokes remain non-interactive.
 
 `tests/tunnel-ranges.test.cjs` covers dual-bore consolidation, exact mainline projection, unknown extents, disjoint chains, unchanged source data, real 武田山TN coverage, 390px/1280px layer placement, traffic priority, static pattern, reuse and widths.
 
@@ -18,3 +18,12 @@ Selecting a TN label, a facility-search result or a hatch stroke opens the same 
 The separate investigation of the 27 skipped entries found 18 review-only range candidates (8 name matches and 10 position/published-length matches). A clone-only build produces 132 ranges instead of 114. None of those candidates, representative-point changes, KP changes or mainline changes is applied in this release. The other nine need direction/split handling (上大野2), representative-point review (金近・西下野2), separate carriageway handling (三尾・小原・萩原3), or branch support (中庄・金田2 on 倉敷早島支線).
 
 Names and lengths were cross-checked against https://corp.w-nexco.co.jp/_data/newly/h25/0611/pdfs/01.pdf (2013 inventory; historical), and 金近 against the 2023 official position map https://corp.w-nexco.co.jp/_data/newly/r5/0718/images/map-01.jpg . These checks do not turn OSM geometry into surveyed portal coordinates.
+
+
+## Click reliability (Ver.11.2-β)
+
+Live-browser hit inspection reproduced a Canvas in omittedLabelDotPane intercepting the entire map rectangle at zoom 15+. Transparent pixels could consume a TN click or choose a nearby omitted KP instead. Dots continue to paint on Canvas, now with pointer-events:none. One compound SVG path supplies only the individual 9px dot hit circles (nonzero fill rule prevents overlapping circles cancelling into holes). Nearest-anchor selection, node reuse, rotation and GPS-follow cancellation are preserved. No per-dot DOM elements are added.
+
+TNs have their own transparent input strokes on pane 420, at least 28px wide (36px on narrow maps), independent of the original gray hatching. They remain below omitted KP hits (430), traffic interval hits (440), regulation geometry (450), and facility/KP labels. Selection, extent geometry and the existing teal/white emphasis are unchanged. The SVG input paths support Enter/Space, are reused with viewport strokes, and are removed together when a range leaves view.
+
+`tn-selection-preview.html` compares ten uncommitted emphasis designs using the same real 武田山TN mainline shape and KP anchors on a clearly labelled schematic background. It supports select/clear/replay, pause, phone width and focused comparison. Off-screen/hidden-page animation is paused and reduced-motion is respected. These proposed visual effects are not installed in the regular map.

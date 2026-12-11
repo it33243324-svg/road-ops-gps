@@ -4,6 +4,8 @@
   pane.style.zIndex=getComputedStyle(basePane).zIndex||'400';pane.style.pointerEvents='none';
   // Base/selected roads first; traffic changes and regulation plans stay above TNs.
   basePane.parentNode.insertBefore(pane,basePane.nextSibling);
+  map.createPane('tunnelRangeHitPane');const hitPane=map.getPane('tunnelRangeHitPane');hitPane.style.zIndex='420';hitPane.style.pointerEvents='none';
+  const hitRenderer=L.svg({pane:'tunnelRangeHitPane',padding:.5}),hits=new Map();
   const renderer=L.svg({pane:name,padding:.5}),layer=L.layerGroup().addTo(map),selection=L.layerGroup().addTo(map),visible=new Map();let frame=0,disposed=false,selected=null,selectedPopup=null;
   const cleanName=value=>String(value||'').split(';').at(-1).trim();
   const groups=new Map();
@@ -41,6 +43,7 @@
     const hatch=document.createElementNS(ns,'path');hatch.setAttribute('d','M-2 2 L2 -2 M0 8 L8 0 M6 10 L10 6');hatch.setAttribute('stroke','#9eb1c1');hatch.setAttribute('stroke-width','1');p.appendChild(hatch);defs.appendChild(p);svg.prepend(defs);
   }
   function width(key){const z=map.getZoom();return (key===r.value?14:11)+(z>=16?3:z>=14?1.5:0);}
+  function hitWidth(key){return Math.max(width(key)+14,map.getSize().x<=700?36:28);}
   function draw(){
     frame=0;if(disposed)return;const bounds=map.getBounds().pad(.3),wanted=new Set();
     for(const record of records){
@@ -49,19 +52,21 @@
       if(!lines){
         const options={renderer,pane:name,interactive:false,lineCap:'butt',lineJoin:'round',opacity:1};
         lines=[L.polyline(record.path,{...options,color:'#7e94a5',weight:weight+2,className:'kp-tn-edge'}).addTo(layer),L.polyline(record.path,{...options,color:'#d8e1e7',weight,className:'kp-tn-fill'}).addTo(layer),L.polyline(record.path,{...options,color:'#9eb1c1',weight,className:'kp-tn-hatch'}).addTo(layer)];
-        // Only the top hatch accepts input; clicks do not select an underlying KP.
-        lines[2].options.interactive=true;lines[2].options.bubblingMouseEvents=false;
         const stroke=lines[2].getElement();
-        if(stroke){stroke.classList.add('leaflet-interactive');stroke.style.pointerEvents='stroke';stroke.style.cursor='default';stroke.setAttribute('tabindex','0');stroke.setAttribute('role','button');stroke.setAttribute('aria-label',record.name.replace(/トンネル$/,'TN')+'の区間を選択');lines[2].addInteractiveTarget(stroke);stroke.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();choose(record,{originalEvent:event});}});}
-        lines[2].on('click',event=>choose(record,event));
+        // Widen only the input stroke. Visual weights and the selected design
+        // stay unchanged; traffic hits, KP dots and labels retain priority.
+        const hit=L.polyline(record.path,{renderer:hitRenderer,pane:'tunnelRangeHitPane',interactive:true,bubblingMouseEvents:false,color:'#fff',opacity:0,weight:hitWidth(record.roadKey),lineCap:'round',lineJoin:'round',className:'kp-tn-hit'}).addTo(layer);
+        const target=hit.getElement();target.style.pointerEvents='stroke';target.style.cursor='default';target.setAttribute('tabindex','0');target.setAttribute('role','button');target.setAttribute('aria-label',record.name.replace(/トンネル$/,'TN')+'の区間を選択');target.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();choose(record,{originalEvent:event});}});
+        hit.on('click',event=>choose(record,event));hits.set(record,hit);
         pattern();if(stroke)stroke.style.stroke='url(#kpTunnelHatch)';visible.set(record,lines);
       }else for(let i=0;i<lines.length;i++)if(lines[i].options.weight!==weight+(i===0?2:0))lines[i].setStyle({weight:weight+(i===0?2:0)});
+      const hit=hits.get(record);if(hit.options.weight!==hitWidth(record.roadKey))hit.setStyle({weight:hitWidth(record.roadKey)});
     }
-    for(const [record,lines]of visible)if(!wanted.has(record)){lines.forEach(line=>layer.removeLayer(line));visible.delete(record);}
+    for(const [record,lines]of visible)if(!wanted.has(record)){lines.forEach(line=>layer.removeLayer(line));layer.removeLayer(hits.get(record));hits.delete(record);visible.delete(record);}
     if(selected)highlight();
   }
   function schedule(){if(!frame&&!disposed)frame=requestAnimationFrame(draw);}
-  map.on('moveend zoomend',schedule);map.on('popupopen',popupOpened);map.on('popupclose',popupClosed);r.addEventListener('change',schedule);
-  map.on('unload',()=>{disposed=true;if(frame)cancelAnimationFrame(frame);map.off('moveend zoomend',schedule);map.off('popupopen',popupOpened);map.off('popupclose',popupClosed);r.removeEventListener('change',schedule);visible.clear();selection.clearLayers();selected=null;});
+  map.on('moveend zoomend resize',schedule);map.on('popupopen',popupOpened);map.on('popupclose',popupClosed);r.addEventListener('change',schedule);
+  map.on('unload',()=>{disposed=true;if(frame)cancelAnimationFrame(frame);map.off('moveend zoomend resize',schedule);map.off('popupopen',popupOpened);map.off('popupclose',popupClosed);r.removeEventListener('change',schedule);visible.clear();hits.clear();selection.clearLayers();selected=null;hitRenderer.remove();});
   draw();
 })();
