@@ -19,6 +19,7 @@ for(const url of styles){
  assert(url.endsWith('.'+hash+'.css'),'Stylesheet cache address must match its contents and CSS extension');
 }
 assert(names.indexOf('map-spatial')<names.indexOf('location-client'));
+assert(names.indexOf('map-tile-continuity')<names.indexOf('map-tile-recovery'),'Retain loaded imagery before registering image-retry observers');
 assert(names.indexOf('routes-data')<names.indexOf('traffic-client'));
 assert(names.indexOf('traffic-landmarks')<names.indexOf('traffic-client'));
 assert(!html.includes('const D={'),'KP data is reusable independently of HTML');

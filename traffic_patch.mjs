@@ -35,7 +35,7 @@ const locationPanel = '<section class="location-panel" id="locationPanel" aria-l
 if (!html.includes('id="locationPanel"')) html = html.replace(mapAnchor, mapAnchor + locationPanel + panel);
 const scriptAnchor = '</body>';
 if (!html.includes(scriptAnchor)) throw new Error('traffic script insertion point not found');
-html = html.replace(scriptAnchor, '<script src="/traffic-landmarks.js"></script><script src="/traffic-location.js"></script><script src="/traffic-presentation.js"></script><script src="/traffic-sections.js"></script><script src="/traffic-log.js"></script><script src="/traffic-client.js"></script><script src="/map-spatial.js"></script><script src="/location-client.js"></script><script src="/location-quality.js"></script><script src="/location-ui.js"></script><script src="/map-controls.js"></script><script src="/map-tile-recovery.js"></script>' + scriptAnchor);
+html = html.replace(scriptAnchor, '<script src="/traffic-landmarks.js"></script><script src="/traffic-location.js"></script><script src="/traffic-presentation.js"></script><script src="/traffic-sections.js"></script><script src="/traffic-log.js"></script><script src="/traffic-client.js"></script><script src="/map-spatial.js"></script><script src="/location-client.js"></script><script src="/location-quality.js"></script><script src="/location-ui.js"></script><script src="/map-controls.js"></script><script src="/map-tile-continuity.js"></script><script src="/map-tile-recovery.js"></script>' + scriptAnchor);
 fs.copyFileSync('traffic-sections.js', 'dist/traffic-sections.js');
 fs.copyFileSync('traffic-client.js', 'dist/traffic-client.js');
 fs.copyFileSync('traffic-location.js', 'dist/traffic-location.js');
@@ -43,7 +43,7 @@ fs.writeFileSync('dist/traffic-landmarks.js', 'window.KPMAP_TRAFFIC_LANDMARKS=' 
 fs.copyFileSync('location-client.js', 'dist/location-client.js');
 fs.copyFileSync('map-spatial.js', 'dist/map-spatial.js');
 fs.copyFileSync('location-ui.js', 'dist/location-ui.js');
-for (const script of ['google-maps-link.js', 'map-tile-recovery.js', 'traffic-presentation.js', 'location-quality.js', 'map-controls.js', 'map-rotation-compat.js']) fs.copyFileSync(script, 'dist/' + script);
+for (const script of ['google-maps-link.js', 'map-tile-continuity.js', 'map-tile-recovery.js', 'traffic-presentation.js', 'location-quality.js', 'map-controls.js', 'map-rotation-compat.js']) fs.copyFileSync(script, 'dist/' + script);
 fs.mkdirSync('dist/vendor', { recursive: true });
 for (const file of ['leaflet-rotate-0.3.0.js', 'leaflet-rotate-LICENSE.txt', 'lucide-LICENSE.txt']) fs.copyFileSync('vendor/' + file, 'dist/vendor/' + file);
 const leafletScript = '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>';
@@ -56,7 +56,7 @@ html = html.replace('maxBoundsViscosity:.8,zoomSnap:.1', 'maxBoundsViscosity:.8,
 // Labels sit above restriction canvases; only their buttons capture input.
 html = html.replace('function pickKp(', "map.createPane('kpPane');map.getPane('kpPane').style.zIndex='640';map.createPane('facilityPane');map.getPane('facilityPane').style.zIndex='650';map.getPane('markerPane').parentElement.appendChild(map.getPane('facilityPane'));map.getPane('kpPane').style.pointerEvents='none';function pickKp(");
 html = html.replace('</style>', '.leaflet-kp-pane .leaflet-marker-icon{pointer-events:none}.leaflet-kp-pane .kplabel{pointer-events:auto}.map-recenter{width:48px;height:48px;background:#fff;color:#2385ff;border:1px solid #a7bac4;border-radius:50%;box-shadow:0 2px 9px #00101855;display:flex;align-items:center;justify-content:center;padding:10px;margin:0 8px 14px 0}.map-recenter svg{width:26px;height:26px}.map-recenter:focus-visible{outline:3px solid #2385ff}</style>');
-html = html.replace("{maxZoom:19,attribution:", "{maxZoom:19,updateWhenIdle:false,updateWhenZooming:false,updateInterval:150,keepBuffer:4,attribution:");
+html = html.replace("{maxZoom:19,attribution:", "{maxZoom:19,updateWhenIdle:false,updateWhenZooming:false,updateInterval:100,keepBuffer:4,attribution:");
 const oldJump = "if(b)map.setView([b[1],b[2]],16)";
 const newJump = "if(b){pickKp(b[1],b[2],b[0],null);map.setView([b[1],b[2]],12);labels();msg.textContent=Number(b[0]).toFixed(1)+'KP を選択しました'}";
 if (!html.includes(oldJump)) throw new Error('KP jump handler missing');
