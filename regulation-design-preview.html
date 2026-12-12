@@ -3,21 +3,35 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f1f5f5;color:#1e343d;font:15px/1.65 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:26px 18px 48px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,5vw,42px);line-height:1.2;margin:7px 0 12px}h2{font-size:24px}h3{font-size:16px}.brand{font-weight:850;color:#a95718;letter-spacing:.08em}.tag{font-size:12px;color:#49626b}p{color:#4b636d}nav,.controls,.legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}a,button,select{font:inherit}a.button,button,select{background:white;border:1px solid #b7c7ce;border-radius:7px;color:#234756;padding:5px 10px;text-decoration:none}button,a.button,select{cursor:pointer}button[aria-pressed=true]{background:#dceff0;border-color:#6f9aa2}.controls label{display:flex;align-items:center;gap:5px;font-size:13px}.controls label select{font-size:13px}section{margin:30px 0;scroll-margin-top:12px}.sheet,.card{background:#fff;border:1px solid #cedbde;border-radius:11px;overflow:hidden}.sheet>div,.card>header{padding:12px 15px}.sheet p,.card p{font-size:13px}.sheet svg,.card svg{display:block;width:100%;height:auto}.icons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:9px 0 22px}.choice{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 4px;text-align:center;min-width:0;font-size:12px}.sizes{display:flex;gap:8px;align-items:end}.choice.fixed{background:#fff;border:1px solid #c7d8dc;border-radius:7px}.choice b{font-size:13px;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.card>header{min-height:90px}.card header p{margin-top:3px}.card small{font-size:12px;color:#385862}.legend span{font-size:12px;background:#e7efef;padding:3px 8px;border-radius:5px}.foot{font-size:12px;color:#526970;margin-top:15px}main.compact .grid,.compact .sheet{max-width:450px}.compact .grid{grid-template-columns:1fr}.card svg+svg,.sheet svg+svg{border-top:1px solid #d6e2e4}:focus-visible{outline:3px solid #167680;outline-offset:2px}@media(max-width:720px){main{padding:16px 10px 35px}.grid{grid-template-columns:1fr}.icons{grid-template-columns:repeat(3,minmax(0,1fr))}.card>header{min-height:0}}
 </style></head><body><main>
-<header><div class="brand">KPMAP <span class="tag">／ 規制補助 · デザイン比較</span></div><h1>ピンを、見分けやすい規制標識に。</h1><p>地図とスライダーに、同じ標識アイコンを使う案です。非常電話とエンドは前回の②で固定しています。</p><nav><a class="button" href="#icons">修正版アイコン</a><a class="button" href="#segments">区間表示10案</a><button type="button" id="compact" aria-pressed="false">スマホ幅で比較</button></nav></header>
-<section id="icons"><h2>アイコン · 立標と矢板の修正版</h2><p>各カードの大きい方が地図用、小さい方がスライダー用。立標は文字なしの縦長、矢板は横長です。候補を押すと下の見本に反映されます。</p><div id="icon-choices"></div>
+<header><div class="brand">KPMAP <span class="tag">／ 規制補助 · デザイン比較</span></div><h1>ピンを、見分けやすい規制標識に。</h1><p>地図とスライダーに、同じ標識アイコンを使う案です。非常電話とエンドは前回の②で固定しています。</p><nav><a class="button" href="#icons">修正版アイコン</a><a class="button" href="#stand-new">立看板10案</a><a class="button" href="#segments-new">新しい区間表示10案</a><a class="button" href="#segments">前の区間表示</a><button type="button" id="compact" aria-pressed="false">スマホ幅で比較</button></nav></header>
+<section id="icons"><h2>アイコン · 立標と矢板の修正版</h2><p>各カードの大きい方が地図用、小さい方がスライダー用。立標は文字なしの工事用立看板、矢板は横長です。候補を押すと下の見本に反映されます。</p><div id="icon-choices"></div>
 <div class="sheet"><div><h3>選択した組み合わせ</h3><p>上が地図、下がスライダー。区間の模様もここで切り替えられます。</p><div class="controls"><label>区間のスタイル <select id="line-select"></select></label><button type="button" id="mono" aria-pressed="false">白黒で見分ける</button></div></div><div id="combined"></div></div>
 </section>
-<section id="segments"><h2>区間表示 · 10案</h2><p>「立標区間 → テーパー → 平行部」を、色に加えて線の形や模様で区別します。非常電話は目印で、区間線には含めていません。</p><div class="legend"><span>立標区間</span><span>テーパー</span><span>平行部</span></div><div class="grid" id="line-choices"></div></section>
+<section id="segments-new"><h2>新しい区間表示 · 10案</h2><p>光沢のある素材、区間を囲う形、ラベルの配置など、前回と違う方法で3区間を表現しました。各案の上は地図、下はスライダーです。</p><div class="controls"><button type="button" id="mono-new" aria-pressed="false">白黒で見分ける</button></div><div class="grid" id="new-line-choices"></div></section>
+<section id="segments"><h2>前回の区間表示 · 10案</h2><p>「立標区間 → テーパー → 平行部」を、色に加えて線の形や模様で区別します。非常電話は目印で、区間線には含めていません。</p><div class="legend"><span>立標区間</span><span>テーパー</span><span>平行部</span></div><div class="grid" id="line-choices"></div></section>
 <p class="foot">比較用の模式図です。KPと配置、矢印の向きはサンプル。既存の地図・規制補助・スライダーには未反映です。</p>
 </main><script>
 const boardStyles=['太矢印 · 黄地に赤','太矢印 · 赤地に黄','細枠 · 黄地に赤','細枠 · 赤地に黄','高コントラスト · 黄地に赤','高コントラスト · 赤地に黄'];
 const kinds=[
  ['phone','非常電話',['白地に緑の受話器']],
- ['stand','立標開始',['黄地と黒枠','二重枠','支柱つき','角をしっかり','上下に反射帯']],
+ ['stand','立標開始',['黄地のA型','白板と折りたたみ脚','赤白のバリケード看板','黄黒フレーム','重り付きの縦板','青い工事看板','金網脚の看板','反射帯つき看板','側面が見える立看板','コーン横の立看板']],
  ['start','テーパー開始',boardStyles],
  ['finish','テーパー終了',boardStyles],
  ['end','エンド',['白地に紺のE']]
 ];
+const fresh=[
+ ['ガラスの導光帯','透明感のある帯を道路に重ねます。立標は細く、テーパーで広がり、平行部は一定幅。'],
+ ['区間フレーム','立標は片側、テーパーは斜め、平行部は両側を囲う。道路の青はそのまま見えます。'],
+ ['浮かぶデッキ','道路の脇に細い台座。テーパーだけ斜めにつなぎ、平行部は一段上の高さでそろえます。'],
+ ['見出し付きの区間札','道路に沿った色帯に、小さな区間名の札を置きます。模様を読まなくても区別できます。'],
+ ['乗換案内風の接続図','境界を丸・ひし形・二重丸で区切り、テーパーだけ脇へ分岐する形に。'],
+ ['規制レーン断面','道路の横に余白を取って、テーパーの広がりと平行部の一定幅を、車線の断面のように描きます。'],
+ ['折り返しタグ','細い立標帯、斜めに折れたテーパー、切り欠き付きの平行部で、素材と端の形を変えます。'],
+ ['サイドガイド','道の中を塗らず、外側だけを光らせます。曲がるテーパーは両端を短い線で接続します。'],
+ ['連結カプセル','丸い短節、少しずつ長くなる節、長い連結帯へ。ひとつながりの規制を節の形で示します。'],
+ ['上下で分ける区間計','立標は道路の下、テーパーは上へ斜めに渡り、平行部は上に残る。高さが区間の手がかりです。']
+];
+const sectionNames=['立標区間','テーパー','平行部'];
 const names=['点・斜線・二重線','破線・矢じり・実線','細点・扇形・太帯','短長破線・ステップ・平行レール','ドット列・三角列・短冊列','中抜き・ストライプ・ベタ塗り','目盛り・くさび・縫い目','丸端・角端・二段線','枠だけ・片側ハッチ・中央白線','路肩側のマーク帯'];
 const descriptions=['丸い点列／斜めのハッチ／細い二重線。','短い破線／向きを示さない山形記号／太い実線。','小さな点／徐々に広がる扇形／一定幅の帯。','長短交互／段階的に増える短線／一定幅の二本線。','小丸／三角／短冊。小さい表示でも形が異なります。','中を抜いた細帯／斜め縞の帯／塗りつぶした帯。','横切る目盛り／広がるくさび／交互の縫い目。','丸い破線／四角い破線／上下二段の線。','長方形の枠／片側だけの斜線／中央に白線。','道路本体から少し離し、路肩側に記号を並べる案。'];
 const selected=Object.fromEntries(kinds.map(([id])=>[id,0]));
@@ -37,12 +51,20 @@ function icon(kind,n,x=0,y=0,size=36){
   outer=rect(1,1,34,34,'#f7fbff','#263a4c',1.8,6)+rect(3,3,30,30,'none','#fff',.55,4);
   mark=text(18,26,'E','#2e4d65',23);
  }else if(kind==='stand'){
-  const greenYellow=['#ddd447','#e4db54','#e7dc53','#eeda54','#e6d74d'][n],dark='#2a2e1b';
-  // A tall blank sign face with the dark framing of the reference sign.
-  if(n===2)mark+=path('M18 27v7m-5 0h10',dark,2,'none','stroke-linecap="round"');
-  mark+=rect(n===3?9:10,3,n===3?18:16,n===2?25:30,greenYellow,dark,n===3?2.8:1.7,n===3?.4:1.5);
-  if(n===1)mark+=rect(12.5,5.5,11,25,'none','#55552b',.85,1);
-  if(n===4)mark+=path('M12 8h12M12 28h12','#fff5ac',2);
+  const dark='#2b3a43',white='#fbfcf4',amber='#f8d553',red='#b93435',blue='#246a9a';
+  const board=(x,y,w,h,c,sw=1.5)=>rect(x,y,w,h,c,dark,sw,1.5);
+  const legs=(x=10,y=24)=>path('M'+x+' '+y+'l-3 9m19-9 4 9',dark,2.1,'none','stroke-linecap="round"');
+  const stripe=(x,y,w,c)=>path('M'+x+' '+y+'h'+w,c,2);
+  if(n===0)mark=legs()+path('M10 30h15',dark,1.2)+board(9,3,18,23,amber);
+  if(n===1)mark=path('M19 18l12 15H7l5-12',dark,2)+board(8,5,19,21,white)+stripe(11,9,13,'#8aabaf');
+  if(n===2)mark=legs()+board(6,9,24,15,white)+path('M8 20l5-9m2 11 6-11m2 11 5-9',red,3);
+  if(n===3)mark=legs()+board(8,4,20,22,amber,2.7)+path('M10 22l5-5m4-9 3-3m0 18 4-4',dark,2);
+  if(n===4)mark=rect(5,29,26,5,dark,'none',0,2)+path('M18 24v8',dark,3)+board(9,3,18,23,amber)+stripe(11,7,14,white);
+  if(n===5)mark=legs()+board(8,4,20,22,blue)+path('M18 8l7 7-7 7-7-7Z','none',0,white)+path('M18 11v5m0 2v1',dark,2);
+  if(n===6)mark=path('M8 31h21M9 24l17 7m0-7-17 7m0-8v8m17-8v8',dark,1.25)+board(8,4,20,21,white)+stripe(11,8,14,amber);
+  if(n===7)mark=legs()+board(9,3,18,24,'#eaa64b')+stripe(11,8,14,'#fff6ce')+stripe(11,22,14,'#fff6ce');
+  if(n===8)mark=path('M24 5l6 4 3 24h-5L23 22Z',dark,1,'#99794d')+legs(9,23)+board(7,4,18,22,amber)+stripe(10,8,12,white);
+  if(n===9)mark=path('M8 24l-3 8m15-8 4 8',dark,2)+board(6,4,16,22,white)+path('M25 29l4-11 4 11Z',red,1,red)+path('M27 24h4',white,1.5)+rect(23,29,12,3,dark,'none',0,1);
  }else{
   const finish=kind==='finish',inverse=n%2===1,shape=Math.floor(n/2);
   const plate=inverse?'#b6222d':'#ffe370',arrow=inverse?'#ffe370':'#b6222d',ink='#362b24';
@@ -85,12 +107,91 @@ function segments(mode,flat,mono){
  });
  return parts.join('');
 }
+let sceneId=0;
+function sculpt(mode,flat,mono,uid){
+ const c=mono?['#526168','#526168','#526168']:['#9b5f25','#b64643','#267278'];
+ const light=mono?['#d7dde0','#d7dde0','#d7dde0']:['#fae3ad','#fbd2bd','#a9ded4'];
+ const white='#fff',y0=(x)=>yAt(x,flat),out=[],defs=[];
+ const coords=(x,y)=>(x.toFixed(1)+' '+y.toFixed(1));
+ function ribbon(a,b,lo,hi,c1,edge='none',w=0){
+  const pts=[];for(let x=a;x<b;x+=4)pts.push([x,y0(x)+lo((x-a)/(b-a))]);
+  pts.push([b,y0(b)+lo(1)],[b,y0(b)+hi(1)]);
+  for(let x=b-4;x>a;x-=4)pts.push([x,y0(x)+hi((x-a)/(b-a))]);pts.push([a,y0(a)+hi(0)]);
+  return path(pts.map(([x,y],i)=>(i?'L':'M')+coords(x,y)).join('')+'Z',edge,w,c1);
+ }
+ function shape(a,b,l,h,fill,stroke,w){return ribbon(a,b,typeof l==='function'?l:()=>l,typeof h==='function'?h:()=>h,fill,stroke,w);}
+ function track(a,b,off,color,w,cap='round',extra=''){return path(curve(a,b,off,flat),color,w,'none','stroke-linecap="'+cap+'" '+extra);}
+ function join(a,b,from,to,color,w){
+  const pts=[];for(let i=0;i<=24;i++){const t=i/24,x=a+(b-a)*t;pts.push((i?'L':'M')+coords(x,y0(x)+from+(to-from)*t));}
+  return path(pts.join(''),color,w,'none','stroke-linecap="round"');
+ }
+ function cap(x,l,h,ink,w=1.5){return path('M'+coords(x,y0(x)+l)+'v'+(h-l),ink,w,'none','stroke-linecap="round"');}
+ ranges.forEach(([a,b],j)=>{
+  const ink=c[j],pale=light[j],id=uid+'-'+j;
+  if(mode===0){
+   defs.push('<linearGradient id="'+id+'" x1="0" y1="0" x2=".06" y2="1"><stop stop-color="#fff" stop-opacity=".92"/><stop offset=".52" stop-color="'+pale+'" stop-opacity=".85"/><stop offset="1" stop-color="'+ink+'" stop-opacity=".77"/></linearGradient>');
+   const width=j===0?5:8;
+   out.push(shape(a,b,-3,j===1?t=>2+t*8:width,'url(#'+id+')',ink,1.1),track(a+2,b-2,-2,white,1.2));
+  }
+  if(mode===1){
+   const top=-8,bottom=j===0?4:8;
+   out.push(track(a,b,bottom,ink,2),cap(a,top,bottom,ink),cap(b,top,bottom,ink));
+   if(j===1)out.push(join(a,b,3,top,ink,1.7));if(j===2)out.push(track(a,b,top,ink,2));
+  }
+  if(mode===2){
+   if(j===1)out.push(join(a,b,6,-9,ink,8),join(a,b,6,-9,pale,5));
+   else{const off=j===0?6:-9;out.push(track(a,b,off+3,'#435663',7),track(a,b,off,ink,8),track(a,b,off-1,pale,4));}
+  }
+  if(mode===3){
+   out.push(track(a,b,0,ink,8,'butt'),track(a+2,b-2,0,pale,4,'butt'));
+  }
+  if(mode===4){
+   if(j===1)out.push(join(a,b,0,10,white,8),join(a,b,0,10,ink,3));
+   else {const off=j===0?0:10;out.push(track(a,b,off,white,8),track(a,b,off,ink,3));}
+   const y=y0(a),off=j===2?10:0;
+   out.push(j===1?'<g transform="translate('+a+' '+y+') rotate(45)">'+rect(-4,-4,8,8,white,ink,2,1)+'</g>':circle(a,y+off,5,white,ink,2));
+   if(j===2)out.push(circle(b,y0(b)+10,6,white,ink,2),circle(b,y0(b)+10,2.3,ink));
+  }
+  if(mode===5){
+   const bottom=j===0?10:j===1?t=>10+9*t:19;
+   out.push(shape(a,b,6,bottom,pale,ink,1.3),track(a,b,5,white,1.6));
+   if(j===2)for(let x=a+12;x<b;x+=23)out.push(path('M'+coords(x,y0(x)+13)+'h10',ink,1.3));
+  }
+  if(mode===6){
+   const mid=(a+b)/2;
+   out.push(shape(a+2,b-2,-4,j===1?t=>1+9*t:j===0?4:8,pale,ink,1.3));
+   if(j===1)out.push(path('M'+coords(mid,y0(mid)-4)+'l10 0-10 10Z','none',0,ink));
+   if(j===2)out.push(path('M'+coords(b-2,y0(b)-3)+'l-7 5 7 5Z','none',0,white));
+  }
+  if(mode===7){
+   const side=j===0?11:j===2?-10:null;
+   if(side!==null)out.push(track(a,b,side,pale,10,'butt','opacity=".57"'),track(a,b,side,ink,2));
+   else out.push(join(a,b,11,-10,pale,10),join(a,b,11,-10,ink,2),cap(a,7,15,ink),cap(b,-14,-6,ink));
+  }
+  if(mode===8){
+   out.push(track(a,b,0,pale,2,'butt'));
+   let x=a+3;while(x<b-5){const w=j===0?13:j===2?40:12+20*(x-a)/(b-a),end=Math.min(b-3,x+w);out.push(track(x,end,0,ink,j===0?6:9),track(x+1,end-1,-.6,pale,2));x=end+4;}
+  }
+  if(mode===9){
+   out.push(j===1?join(a,b,8,-8,ink,4):track(a,b,j===0?8:-8,ink,4));
+   if(j===0)out.push(cap(a,1,12,ink),cap(b,1,12,ink));
+   if(j===2)out.push(cap(a,-12,1,ink),cap(b,-12,1,ink),track(a,b,-8,pale,1.2));
+  }
+ });
+ return (defs.length?'<defs>'+defs.join('')+'</defs>':'')+out.join('');
+}
+
 function scene(mode,flat,mono){
- const height=flat?112:176;
+ const height=flat?112:176,isFresh=mode>=10,uid='reg-material-'+sceneId++;
  const bg=flat?rect(0,0,620,height,'#eaf2f5'):rect(0,0,620,height,'#e4ecd8')+path('M0 0H220L186 62 0 93Z M620 176H405L433 102 620 111Z','none',0,'#cfddbb')+path('M0 47Q170 123 353 80T620 35M138 0Q234 94 228 180M432 0l44 176','#fdfcf2',5);
  let map=bg+text(10,17,flat?'スライダー':'地図の模式図','#4a626c',12,'start');
- const road=curve(6,612,0,flat);const strokes=path(road,'#ffffff',14)+path(road,mono?'#81909a':'#579ed2',10)+segments(mode,flat,mono);
+ if(isFresh&&mode!==13)ranges.forEach(([a,b],j)=>{const x=flat?620-(a+b)/2:(a+b)/2;map+=rect(x-40,4,80,20,'#ffffff','#bccfd1',.7,5)+text(x,18,sectionNames[j],'#36535c',11);});
+ const road=curve(6,612,0,flat);const strokes=path(road,'#ffffff',14)+path(road,mono?'#81909a':'#579ed2',10)+(isFresh?sculpt(mode-10,flat,mono,uid):segments(mode,flat,mono));
  map+=flat?'<g transform="translate(620 0) scale(-1 1)">'+strokes+'</g>':strokes;
+ if(mode===13)ranges.forEach(([a,b],j)=>{
+  const mid=(a+b)/2,x=flat?620-mid:mid,y=yAt(mid,flat);
+  map+=path('M'+x+' '+(y-16)+'v12','#59757d',1.2)+rect(x-30,y-25,60,15,'#fff','#9cb7bf',1,4)+text(x,y-14,sectionNames[j],'#2b4855',10);
+ });
  for(let i=0;i<xp.length;i++){
   const x=flat?620-xp[i]:xp[i],y=yAt(x,flat),size=flat?22:30,top=flat?29:y-47;
   const [kind,name]=kinds[i];
@@ -99,14 +200,14 @@ function scene(mode,flat,mono){
   map+=text(x,flat?103:y+35,kps[i]+' KP','#345263',flat?11:12);
  }
  if(flat){for(let x=12;x<611;x+=12)map+=path('M'+x+' '+(mode===9?88:77)+'v'+(x%60===12?9:5),'#657f8b',.8);}
- return '<svg viewBox="0 0 620 '+height+'" role="img" aria-label="'+(flat?'スライダー':'地図')+'：'+esc(names[mode])+'">'+map+'</svg>';
+ return '<svg viewBox="0 0 620 '+height+'" role="img" aria-label="'+(flat?'スライダー':'地図')+'：'+esc(isFresh?fresh[mode-10][0]:names[mode])+'">'+map+'</svg>';
 }
 let mono=false;const choiceContainer=document.getElementById('icon-choices'),lineSelect=document.getElementById('line-select');
 function number(n){return String(n+1).padStart(2,'0');}
 function renderIcons(){
  choiceContainer.innerHTML=kinds.map(([id,name,styles])=>{
   const fixed=id==='phone'||id==='end';
-  return '<h3>'+name+(fixed?' <small>②で決定</small>':'')+'</h3><div class="icons">'+styles.map((label,i)=>{
+  return '<h3'+(id==='stand'?' id="stand-new"':'')+'>'+name+(fixed?' <small>②で決定</small>':'')+'</h3><div class="icons">'+styles.map((label,i)=>{
    const body='<span class="sizes">'+iconSvg(id,i,35)+iconSvg(id,i,19)+'</span><b>'+number(fixed?1:i)+'</b><span>'+label+'</span>';
    return fixed?'<div class="choice fixed">'+body+'</div>':'<button type="button" class="choice" data-kind="'+id+'" data-option="'+i+'" aria-label="'+name+' '+(i+1)+' '+label+'" aria-pressed="'+(selected[id]===i)+'">'+body+'</button>';
   }).join('')+'</div>';
@@ -114,14 +215,15 @@ function renderIcons(){
 
 }
 function render(){
- const mode=Number(lineSelect.value);
+ const mode=Number(lineSelect.value);sceneId=0;
  document.getElementById('combined').innerHTML=scene(mode,false,mono)+scene(mode,true,mono);
+ document.getElementById('new-line-choices').innerHTML=fresh.map(([name,desc],i)=>'<article class="card" id="new-line-'+number(i)+'"><header><h3>新'+number(i)+' · '+name+'</h3><p>'+desc+'</p></header>'+scene(i+10,false,mono)+scene(i+10,true,mono)+'</article>').join('');
  document.getElementById('line-choices').innerHTML=names.map((name,i)=>'<article class="card" id="line-'+number(i)+'"><header><h3>'+number(i)+' · '+name+'</h3><p>'+descriptions[i]+'</p></header>'+scene(i,false,mono)+scene(i,true,mono)+'</article>').join('');
 }
-lineSelect.innerHTML=names.map((name,i)=>'<option value="'+i+'">'+number(i)+' '+name+'</option>').join('');
+lineSelect.innerHTML=fresh.map(([name],i)=>'<option value="'+(i+10)+'">新'+number(i)+' '+name+'</option>').join('')+names.map((name,i)=>'<option value="'+i+'">'+number(i)+' '+name+'</option>').join('');
 lineSelect.onchange=render;
 choiceContainer.onclick=e=>{const b=e.target.closest('[data-kind]');if(!b)return;selected[b.dataset.kind]=+b.dataset.option;for(const other of choiceContainer.querySelectorAll('[data-kind="'+b.dataset.kind+'"]'))other.setAttribute('aria-pressed',String(other===b));render();};
 document.getElementById('compact').onclick=function(){const on=root.classList.toggle('compact');this.setAttribute('aria-pressed',String(on));this.textContent=on?'通常幅で比較':'スマホ幅で比較';};
-document.getElementById('mono').onclick=function(){mono=!mono;this.setAttribute('aria-pressed',String(mono));this.textContent=mono?'カラーに戻す':'白黒で見分ける';render();};
+for(const b of [document.getElementById('mono'),document.getElementById('mono-new')])b.onclick=()=>{mono=!mono;for(const id of ['mono','mono-new']){const button=document.getElementById(id);button.setAttribute('aria-pressed',String(mono));button.textContent=mono?'カラーに戻す':'白黒で見分ける';}render();};
 renderIcons();render();
 </script></body></html>
