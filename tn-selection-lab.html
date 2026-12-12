@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{margin:0;background:#eef2f4;color:#233a47;font:15px/1.6 system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:24px 20px 48px}header{margin-bottom:24px}h1{margin:4px 0;font-size:clamp(23px,4vw,34px)}h2{margin:0;font-size:21px}h3,p{margin:0}header p,section>p{color:#4c6573}small{font-size:12px}.brand{font-size:22px;color:#ae6522;letter-spacing:.03em}section{scroll-margin:18px;margin:28px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}.card{border:1px solid #c5d3da;border-radius:12px;background:white;overflow:hidden}.caption,.controls{padding:12px 15px}.caption p{color:#516674;font-size:13px;min-height:2.6em}.card svg{display:block;width:100%;height:auto;background:#dbe4ce;overflow:hidden}.controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.controls span{font-size:12px;color:#4d6671;margin-right:auto}button,a.nav{display:inline-block;background:white;color:#244d62;border:1px solid #9db5c3;border-radius:6px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #d38c24;outline-offset:2px}nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hit{cursor:pointer}.hit:focus-visible{stroke-opacity:.22}.line{fill:none;stroke-linecap:butt;stroke-linejoin:round}.hatch{fill:none;stroke-linecap:butt;stroke-linejoin:bevel}.pill{paint-order:stroke;stroke:#fff;stroke-width:4;stroke-linejoin:round}.phone .grid{max-width:420px;grid-template-columns:1fr;margin-inline:auto}[hidden]{display:none!important}@media(max-width:690px){main{padding:16px 10px}.grid{grid-template-columns:1fr}.caption p{min-height:0}}
 </style></head><body><main>
 <header><b class="brand">KPMAP</b><h1>TNを選んだときの見え方</h1><p>武田山TNの形で比較。地図の背景は模式図です。カードの「再生」またはTNの線を押すと、選択の演出が始まります。</p><nav><a class="nav" href="#slow-pulse">ゆっくり明滅 · 4案</a><a class="nav" href="#flash">TN全体の点滅</a><a class="nav" href="#refined">帯と斜線の改善案</a><a class="nav" href="#alternatives">新しい強調 10案</a><button id="phone" aria-pressed="false">スマホ幅にする</button></nav></header>
-<section id="slow-pulse"><h2>TN全体がゆっくり明滅 · 4案</h2><p>斜線の太さ・間隔・位置はそのまま。光の帯は流しません。「再生」で見比べられます。</p><div class="grid"></div></section>
+<section id="slow-pulse"><h2>TN全体がゆっくり明滅 · 4案</h2><p>斜線の太さ・間隔・位置はそのまま。光の帯は流しません。「再生」で見比べられます。</p><div class="controls"><button id="pulse-loop-toggle" type="button" aria-pressed="false">4案すべてループ</button><span id="pulse-loop-status" aria-live="polite"></span></div><div class="grid"></div></section>
 <section id="flash"><h2>TN全体がピカッと光る案</h2><p>斜線はクリック前と同じ見た目で固定。TN全体が一斉に2回光り、その後は落ち着いた選択色で止まります。</p><div class="grid"></div></section>
 <section id="refined"><h2>帯と斜線の改善案</h2><p>新旧を比較できます。調整案は同じ8px間隔で、斜線を1.5pxから1pxへ。流れの周期は3.2秒のままです。</p><div class="grid"></div></section>
 <section id="alternatives"><h2>新しいクリック強調 10案</h2><p>斜線は細いまま固定して、区間の伝え方だけを変えています。気になった案を番号で比較できます。</p><div class="grid"></div></section>
@@ -32,6 +32,7 @@ const variants=[
 ];
 const points=[...DATA.tn.matchAll(/[ML]([0-9.-]+) ([0-9.-]+)/g)].map(m=>[+m[1],+m[2]]);
 const H=KPMAPTunnelHatching,road=H.prepare(points),length=road.length,normal=H.path(road,16,8);
+let loopAll=new URLSearchParams(location.search).get('loop')==='1';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-clamp(x))**3;
 function diagram(index){
@@ -69,7 +70,7 @@ function paint(item,ms){
  const {id,i,selected:on,els:e}=item,motion=!reduced.matches,t=on?(motion?ms:1600):0,progress=ease(t/680);
  if(item.pulse){
   const {period,count,strength,rim}=item.pulse;
-  const phase=on&&motion&&t<period*count?(t%period)/period:0;
+  const phase=on&&motion&&(loopAll||t<period*count)?(t%period)/period:0;
   const brightness=strength*(1-Math.cos(2*Math.PI*phase))/2;
   const mix=(dark,light)=>'rgb('+dark.map((x,i)=>Math.round(x+(light[i]-x)*brightness)).join(' ')+')';
   attr(e.edge,{stroke:on?mix([98,140,152],rim?[211,248,254]:[147,194,203]):'#7e94a5','stroke-width':18});
@@ -119,7 +120,7 @@ function paint(item,ms){
  if(id==='ticks')for(const tick of item.card.querySelectorAll('.endpoint'))attr(tick,{opacity:on?progress:0});
 }
 function schedule(item){
- const duration=item.pulse?item.pulse.period*item.pulse.count:item.i<2?Infinity:item.id==='flash'?920:1600;
+ const duration=item.pulse?(loopAll?Infinity:item.pulse.period*item.pulse.count):item.i<2?Infinity:item.id==='flash'?920:1600;
  if(item.frame||!item.selected||!item.visible||document.hidden||reduced.matches||item.elapsed>=duration)return;
  item.frame=requestAnimationFrame(now=>{
    item.frame=0;item.elapsed+=item.start===null?0:Math.min(50,now-item.start);item.start=now;
@@ -130,5 +131,16 @@ function stop(item){if(item.frame)cancelAnimationFrame(item.frame);item.frame=0;
 if(window.IntersectionObserver){const observer=new IntersectionObserver(entries=>{for(const entry of entries){const item=cards.find(c=>c.card===entry.target);item.visible=entry.isIntersecting;if(!item.visible)stop(item);else schedule(item);}});for(const item of cards)observer.observe(item.card);}
 document.addEventListener('visibilitychange',()=>cards.forEach(item=>{if(document.hidden)stop(item);else schedule(item);}));
 reduced.addEventListener?.('change',()=>cards.forEach(item=>{stop(item);paint(item,item.elapsed);schedule(item);}));
+const loopToggle=document.getElementById('pulse-loop-toggle');
+function showLoopMode(){
+ loopToggle.setAttribute('aria-pressed',String(loopAll));
+ loopToggle.textContent=loopAll?'元の回数に戻す':'4案すべてループ';
+ document.getElementById('pulse-loop-status').textContent=loopAll?'ループ比較中：各案とも選択解除まで繰り返します。':'通常モード：各案の説明どおりの回数で再生します。';
+}
+loopToggle.onclick=()=>{
+ loopAll=!loopAll;showLoopMode();
+ for(const item of cards){if(!item.pulse||!item.selected)continue;stop(item);item.elapsed=0;paint(item,0);schedule(item);}
+};
+showLoopMode();
 document.getElementById('phone').onclick=function(){const on=document.querySelector('main').classList.toggle('phone');this.setAttribute('aria-pressed',String(on));this.textContent=on?'通常幅に戻す':'スマホ幅にする';};
 </script></body></html>
