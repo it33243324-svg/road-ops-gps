@@ -1,9 +1,22 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>KPMAP｜流れるお知らせ 11案</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#edf2f4;color:#223b48;font:14px/1.55 system-ui,sans-serif}main{max-width:1520px;margin:auto;padding:24px 16px 40px}h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,36px);margin-bottom:6px}h2{font-size:16px}p{color:#496370}.brand{color:#a4521c;font-weight:900;letter-spacing:.06em}.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:12px;margin-bottom:14px}.actions{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}button,select{border:1px solid #aebfc8;border-radius:7px;background:#fff;color:#284858;font:inherit;padding:5px 8px;cursor:pointer}button[aria-pressed=true]{background:#dceef3}button:focus-visible,select:focus-visible{outline:2px solid #13788d;outline-offset:2px}.cards{display:grid;gap:12px}.card{border:1px solid #c6d4d9;border-radius:10px;background:white;overflow:hidden}.card[hidden]{display:none}.detail{padding:9px 12px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.detail p{font-size:12px}.toolbar{display:flex;align-items:center;gap:8px;min-height:57px;padding:8px 10px;border-top:1px solid #e1e8ed;background:#f8fbfc}.toolbar .mock{display:flex;align-items:center;gap:5px;flex:none;white-space:nowrap}.mock span{display:inline-flex;align-items:center;height:30px;border:1px solid #becfd4;border-radius:4px;padding:0 7px;background:#fff;color:#49606c;font-size:11px}.mock .road{color:#734b81;border-color:#bf9bcf}.mock .kp{background:#fffaee;border-color:#d9be87}.mock .search{width:clamp(120px,13vw,205px);border-radius:7px}.mock .pin{background:#00755d;color:white;border-color:#006852}.ticker{--ink:#214450;--sub:#596f7b;--tag:#e7f2f5;--border:#bdcfd7;--bg:#fff;--gap:27px;display:flex;align-items:center;min-width:0;width:clamp(435px,44vw,645px);height:38px;margin-left:clamp(0px,1.2vw,20px);border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg);color:var(--ink);box-shadow:0 1px 2px #16384410}.badge{display:flex;align-items:center;justify-content:center;height:100%;padding:0 10px;border-right:1px solid var(--border);background:var(--tag);font-weight:800;white-space:nowrap;font-size:11px;flex:none}.window{flex:1;min-width:0;overflow:hidden;position:relative}.track,.items{display:flex;width:max-content;align-items:center}.track{animation:scroll var(--time) linear infinite;will-change:transform}.items{gap:var(--gap);padding-left:12px;padding-right:var(--gap)}.entry{white-space:nowrap;display:flex;gap:5px;align-items:center;font-weight:650;font-size:13px}.entry small{font-size:10px;color:var(--sub)}.toggle-list{white-space:nowrap;flex:none;padding:3px 7px;margin-right:3px;border:0;background:transparent;color:inherit;font-size:11px}.fade .window{mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}.card.off .track,.paused .track,.ticker:hover .track,.ticker:focus-within .track{animation-play-state:paused}.card[data-i="2"] .ticker{--bg:linear-gradient(#fff,#e6f3fa);--tag:#fff9;--border:#a9c4d4;--ink:#234951;border-radius:16px;box-shadow:inset 0 1px white,0 2px 6px #43677819}.card[data-i="3"] .ticker{--bg:#172934;--tag:#203c4a;--border:#375563;--ink:#eff7fd;--sub:#b9d6e0}.card[data-i="3"] .entry{font-family:ui-monospace,monospace;font-size:12px}.card[data-i="4"] .ticker{--bg:#fff9ee;--tag:#ffe8bc;--border:#d7b87b;--ink:#634217}.card[data-i="4"] .entry small{background:#fff;border:1px solid #d0b273;border-radius:12px;padding:0 5px}.card[data-i="5"] .ticker{--bg:#f7ffff;--tag:#e4f7f3;--border:#a7c8c8}.card[data-i="5"] .entry{background:#fff;border:1px solid #c0d9dc;padding:1px 7px;border-radius:10px}.card[data-i="6"] .ticker{--tag:#cedfe9;--bg:#eff5f7;--border:#a8bfcd;--gap:22px}.card[data-i="6"] .entry::before{content:'◆';color:#48788f;font-size:9px}.card[data-i="7"] .ticker{--bg:#fff;--tag:#eaf4ff;--border:#bad0df;border-bottom:3px solid #4776a2;border-radius:7px}.card[data-i="7"] .entry small{color:#215990;border-bottom:1px solid #5284b3}.card[data-i="8"] .ticker{--bg:#f3fbfd;--tag:#fff;--border:#a8c5ce;--gap:31px;box-shadow:inset 0 -3px #cce3eb}.card[data-i="8"] .entry::after{content:'●';font-size:8px;color:#668b9b;margin-left:10px}.card[data-i="9"] .ticker{--ink:#42355b;--sub:#635980;--bg:#f7f1fb;--tag:#e9dff4;--border:#cbbada;border-radius:19px}.card[data-i="9"] .entry small{border-left:3px solid #9a78ba;padding-left:4px}.card[data-i="10"] .ticker{height:40px;--bg:#fcfdfd;--tag:#fff;--border:#a9bfc9;--gap:24px}.card[data-i="10"] .entry small{color:#2e687c;font-weight:850}.card[data-i="10"] .entry{border-left:1px solid #c7d5dc;padding-left:7px}.card[data-i="11"] .ticker{--bg:#17150d;--tag:#312719;--border:#705636;--ink:#ffc35d;--sub:#ffe4b4;border:2px solid #58432b;border-radius:5px;box-shadow:inset 0 1px 5px #000}.card[data-i="11"] .window{background:radial-gradient(#86613369 .7px,transparent .9px) 0 0/4px 4px}.card[data-i="11"] .track{filter:drop-shadow(0 0 2px #b36d1a80)}.card[data-i="11"] .entry{font-family:ui-monospace,monospace;letter-spacing:.08em;font-weight:850}.card[data-i="11"] .badge{letter-spacing:.15em}.mobile .card{max-width:440px;width:100%;margin:auto}.mobile .toolbar{flex-wrap:wrap}.mobile .ticker{margin-left:0;width:100%}.mobile .mock{flex-wrap:wrap;white-space:normal}.mobile .mock .search{width:auto}.mock .google{font-size:10px}.footer{padding-top:14px;font-size:12px;color:#496370}dialog{border:1px solid #9cb4c0;border-radius:12px;max-width:min(90vw,520px);color:#274351}dialog::backdrop{background:#14324580}dialog header{display:flex;align-items:center;justify-content:space-between;gap:15px}dialog ul{padding-left:18px}dialog li{margin:8px 0}@keyframes scroll{to{transform:translateX(-50%)}}@media(max-width:1070px){.toolbar{flex-wrap:wrap}.ticker{flex:1;min-width:min(100%,435px);margin-left:0}}@media(max-width:570px){main{padding:16px 8px}.toolbar{gap:5px;padding:6px}.toolbar .mock{white-space:normal;flex-wrap:wrap}.mock .search{width:auto}.ticker{width:100%;height:35px}.badge{font-size:10px;padding-inline:6px}.entry{font-size:12px}}@media(prefers-reduced-motion:reduce){.track{animation-play-state:paused!important}}
+
+.soft-led .ticker{height:36px;border-radius:var(--led-radius,7px);box-shadow:inset 0 1px 1px #0000000c}
+.soft-led .badge{letter-spacing:.07em;font:750 10px/1.2 ui-monospace,monospace}
+.soft-led .window{background:radial-gradient(var(--led-dot) .55px,transparent .9px) 0 0/var(--led-grid,4px) var(--led-grid,4px)}
+.soft-led .entry{font-weight:700;letter-spacing:var(--led-spacing,.035em);font-size:13px}
+.soft-led .track{filter:drop-shadow(0 0 1px var(--led-glow,transparent))}
+.soft-led[data-i="11-03"] .entry small,.soft-led[data-i="11-08"] .entry small{border:1px solid var(--border);border-radius:3px;padding:0 4px}
+.soft-led[data-i="11-05"] .ticker{border-inline:none;border-radius:2px}
+.soft-led[data-i="11-06"] .entry::after{content:'·';color:var(--sub);margin-left:6px}
+.soft-led[data-i="11-07"] .badge{border-right:0}
+.soft-led[data-i="11-09"] .entry{border-left:1px solid var(--border);padding-left:8px}
+.soft-led[data-i="11-10"] .ticker{box-shadow:inset 0 -1px var(--border),inset 0 1px #ffffff80}
+.soft-lead{max-width:740px;margin:10px 0;font-size:13px}
 </style></head><body><main>
 <header><div class="head"><div><div class="brand">KPMAP · お知らせ欄の配置見本</div><h1>上部バーに流れるお知らせ</h1><p>検索欄の形を参考にした横長の枠を、操作列の中央付近に。スマホ幅では下の段へ回して、検索とお知らせがぶつからない配置です。</p></div></div>
-<div class="actions"><label>比較する案 <select id="focus"><option value="all">全11案</option></select></label><button id="pause" type="button" aria-pressed="false">動きを止める</button><button id="mobile" type="button" aria-pressed="false">スマホ幅で見る</button></div></header>
+<div class="actions"><label>比較する案 <select id="focus"><option value="all">すべての案</option><option value="soft">元の11番＋控えめ10案</option></select></label><button id="pause" type="button" aria-pressed="false">動きを止める</button><button id="mobile" type="button" aria-pressed="false">スマホ幅で見る</button></div><p class="soft-lead"><a href="?soft=1">電光掲示板の控えめ10案を見る</a>。流れる文面と位置は同じにし、色や発光の違いを比較できます。</p></header>
 <div class="cards" id="cards"></div><p class="footer">文面はサンプルです。通常のKPMAPの検索欄・地図は変更していません。「一覧」から流れている内容を止まった文字で確認できます。</p>
 </main><dialog id="list" aria-labelledby="list-title"><header><h2 id="list-title">お知らせ（サンプル）</h2><button type="button">閉じる</button></header><ul></ul></dialog>
 <script>
@@ -20,19 +33,45 @@ const styles=[
  ['見出しと本文','分類と本文の役割を分け、細い仕切りで読み分ける。',44],
  ['電光掲示板風','黒地に琥珀色の光。細かなドットと控えめなにじみ。',36]
 ];
+// Same layout and movement in all ten options. Vary the board and LED treatments.
+const softened=[
+ ['墨色と淡い琥珀','黒をやわらかい墨色に。発光を切り、11番の雰囲気だけ残す。','#34312b','#423c32','#e8cd9c','#dacbb2','#5d5445','#a3804b42'],
+ ['薄いスモーク','グレー寄りの背景に、小さな金色のドット。文字はアイボリー。','#46443e','#4c4941','#f4ebd9','#ded1ba','#6a6257','#b0997338'],
+ ['砂色の基板','明るい砂色に深い茶文字。ドットを控えめにして昼でも馴染む。','#f2eadb','#e9dec9','#5d4227','#695139','#b6a48b','#9271512b'],
+ ['グレーの筐体','ニュースの文字だけ温かい色。背景と縁から黄みを引く。','#3d4447','#454b4d','#eae0c6','#d4c8b2','#586266','#d1b47f2b'],
+ ['乳白色に小さなドット','検索欄に近い乳白色。両端の枠を外して掲示板の主張を減らす。','#f9f7ef','#efeddf','#504734','#635a44','#bcb5a3','#bca66732'],
+ ['くすみグリーン','暗い緑に淡いクリーム。規制ボタンの近くでも色がケンカしにくい。','#343f37','#3b4a40','#efe3bf','#d4d0b4','#627468','#b1a47b34'],
+ ['ブロンズの光を少しだけ','文字のにじみは1pxだけ。周囲はマットな薄茶色。','#4d4236','#51463c','#ffdfa4','#e9d8b9','#726158','#c5a56836','#c591465e'],
+ ['紙色と機械表示','明るい紙色＋茶の文字。種別を小さな角枠で区切る。','#eee8da','#e3dccb','#4b3b2b','#695542','#b8ac99','#66513e27'],
+ ['ほぼ無彩色','霧がかったグレー地に、見出しだけ控えめなアンバー。','#e9eced','#e1e5e7','#38474c','#785831','#aeb8bd','#5e738329'],
+ ['薄いシャンパン色','白っぽい金属色に濃い茶文字。離れて見ると普通の入力欄に近い。','#f6f1e7','#ebe4d4','#4e402e','#67553b','#b9ad99','#9b80612a']
+];
 const notices=[['更新','航空写真と通常地図の切り替えを追加'],['規制補助','地図とKPスライダーで地点を確認できます'],['テスト版','表示や操作についてのフィードバックを受付中']];
 const cards=document.getElementById('cards'),focus=document.getElementById('focus'),modal=document.getElementById('list');
 modal.querySelector('ul').innerHTML=notices.map(([tag,title])=>'<li><b>'+tag+'</b>　'+title+'</li>').join('');
 modal.querySelector('button').onclick=()=>modal.close();
 const mock='<div class="mock" aria-hidden="true"><span class="road">広島道 ▾</span><span class="kp">KPを入力</span><span>KPへ</span><span class="search">⌕　施設名･TN･橋を検索</span><span class="google">Google Map</span><span class="pin">規制</span></div>';
-styles.forEach(([name,desc,seconds],i)=>{
- const n=i+1,card=document.createElement('article');card.className='card'+([2,5,8].includes(n)?' fade':'');card.dataset.i=n;
+function addCard(key,name,desc,seconds,theme=null){
+ const n=Number(key),card=document.createElement('article');card.className='card'+(theme?' soft-led':([2,5,8].includes(n)?' fade':''));
+ card.dataset.i=key;
  const items='<div class="items">'+notices.map(([tag,title])=>'<span class="entry"><small>'+tag+'</small>'+title+'</span>').join('')+'</div>';
- card.innerHTML='<header class="detail"><h2>'+String(n).padStart(2,'0')+' · '+name+'</h2><p>'+desc+'</p></header><div class="toolbar">'+mock+
- '<div class="ticker" style="--time:'+seconds+'s"><span class="badge">'+(n===11?'NEWS':'お知らせ')+'</span><div class="window" aria-hidden="true"><div class="track">'+items+items+'</div></div><button type="button" class="toggle-list" aria-label="'+name+'のお知らせ一覧">一覧</button></div></div>';
- card.querySelector('button').onclick=()=>modal.showModal();cards.append(card);focus.add(new Option(n+' · '+name,String(n)));
-});
-focus.onchange=()=>{for(const card of cards.children)card.hidden=focus.value!=='all'&&card.dataset.i!==focus.value;};
+ card.innerHTML='<header class="detail"><h2>'+key+' · '+name+'</h2><p>'+desc+'</p></header><div class="toolbar">'+mock+
+ '<div class="ticker" style="--time:'+seconds+'s"><span class="badge">'+(key==='11'||theme?'NEWS':'お知らせ')+'</span><div class="window" aria-hidden="true"><div class="track">'+items+items+'</div></div><button type="button" class="toggle-list" aria-label="'+name+'のお知らせ一覧">一覧</button></div></div>';
+ if(theme){
+   const ticker=card.querySelector('.ticker');
+   const values=['--bg','--tag','--ink','--sub','--border','--led-dot','--led-glow'];
+   theme.forEach((v,i)=>ticker.style.setProperty(values[i],v));
+ }
+ card.querySelector('button').onclick=()=>modal.showModal();cards.append(card);focus.add(new Option(key+' · '+name,key));
+}
+styles.forEach(([name,desc,seconds],i)=>addCard(String(i+1).padStart(2,'0'),name,desc,seconds));
+softened.forEach(([name,desc,...theme],i)=>addCard('11-'+String(i+1).padStart(2,'0'),name,desc,36,theme));
+function applyFilter(){
+ for(const card of cards.children)card.hidden=focus.value!=='all'&&(focus.value==='soft'?card.dataset.i!=='11'&&!card.classList.contains('soft-led'):card.dataset.i!==focus.value);
+}
+focus.onchange=applyFilter;
+if(new URLSearchParams(location.search).get('soft')==='1')focus.value='soft';
+applyFilter();
 const press=(id,cls,active,idle)=>{const b=document.getElementById(id);b.onclick=()=>{const on=document.querySelector('main').classList.toggle(cls);b.setAttribute('aria-pressed',String(on));b.textContent=on?active:idle;};};
 press('pause','paused','動きを再開','動きを止める');press('mobile','mobile','通常幅で見る','スマホ幅で見る');
 if(window.IntersectionObserver){const observer=new IntersectionObserver(entries=>entries.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)));for(const card of cards.children)observer.observe(card);}
