@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f1f5f5;color:#1e343d;font:15px/1.65 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:26px 18px 48px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,5vw,42px);line-height:1.2;margin:7px 0 12px}h2{font-size:24px}h3{font-size:16px}.brand{font-weight:850;color:#a95718;letter-spacing:.08em}.tag{font-size:12px;color:#49626b}p{color:#4b636d}nav,.controls,.legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}a,button,select{font:inherit}a.button,button,select{background:white;border:1px solid #b7c7ce;border-radius:7px;color:#234756;padding:5px 10px;text-decoration:none}button,a.button,select{cursor:pointer}button[aria-pressed=true]{background:#dceff0;border-color:#6f9aa2}.controls label{display:flex;align-items:center;gap:5px;font-size:13px}.controls label select{font-size:13px}section{margin:30px 0;scroll-margin-top:12px}.sheet,.card{background:#fff;border:1px solid #cedbde;border-radius:11px;overflow:hidden}.sheet>div,.card>header{padding:12px 15px}.sheet p,.card p{font-size:13px}.sheet svg,.card svg{display:block;width:100%;height:auto}.icons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:9px 0 22px}.choice{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 4px;text-align:center;min-width:0;font-size:12px}.sizes{display:flex;gap:8px;align-items:end}.choice.fixed{background:#fff;border:1px solid #c7d8dc;border-radius:7px}.choice b{font-size:13px;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.card>header{min-height:90px}.card header p{margin-top:3px}.card small{font-size:12px;color:#385862}.legend span{font-size:12px;background:#e7efef;padding:3px 8px;border-radius:5px}.foot{font-size:12px;color:#526970;margin-top:15px}main.compact .grid,.compact .sheet{max-width:450px}.compact .grid{grid-template-columns:1fr}.card svg+svg,.sheet svg+svg{border-top:1px solid #d6e2e4}:focus-visible{outline:3px solid #167680;outline-offset:2px}@media(max-width:720px){main{padding:16px 10px 35px}.grid{grid-template-columns:1fr}.icons{grid-template-columns:repeat(3,minmax(0,1fr))}.card>header{min-height:0}}
 </style></head><body><main>
-<header><div class="brand">KPMAP <span class="tag">／ 規制補助 · デザイン比較</span></div><h1>ピンを、見分けやすい規制標識に。</h1><p>地図とスライダーに、同じ標識アイコンを使う案です。非常電話②・テーパー開始①・テーパー終了②・エンド②を選択済みとして反映しています。</p><nav><a class="button" href="#icons">修正版アイコン</a><a class="button" href="#stand-new">立看板10案</a><a class="button" href="#segments-new">新しい区間表示10案</a><a class="button" href="#segments">前の区間表示</a><button type="button" id="compact" aria-pressed="false">スマホ幅で比較</button></nav></header>
+<header><div class="brand">KPMAP <span class="tag">／ 規制補助 · デザイン比較</span></div><h1>ピンを、見分けやすい規制標識に。</h1><p>地図とスライダーに、同じ標識アイコンを使う案です。非常電話②・テーパー開始①・テーパー終了②・エンド②を選択済みとして反映しています。</p><nav><a class="button" href="#icons">修正版アイコン</a><a class="button" href="#stand-flags">立標フラッグ10案</a><a class="button" href="#stand-new">立看板案</a><a class="button" href="#segments-new">新しい区間表示10案</a><a class="button" href="#segments">前の区間表示</a><button type="button" id="compact" aria-pressed="false">スマホ幅で比較</button></nav></header>
 <section id="icons"><h2>アイコン · 立標と矢板の修正版</h2><p>各カードの大きい方が地図用、小さい方がスライダー用。立標は文字なしの工事用立看板、矢板は横長です。立標の「写真参考案」は見本に選択済みです。候補を押すと下の見本に反映されます。</p><div id="icon-choices"></div>
 <div class="sheet"><div><h3>選択した組み合わせ</h3><p>上が地図、下がスライダー。区間の模様もここで切り替えられます。</p><div class="controls"><label>区間のスタイル <select id="line-select"></select></label><button type="button" id="mono" aria-pressed="false">白黒で見分ける</button></div></div><div id="combined"></div></div>
 </section>
@@ -36,6 +36,19 @@ const names=['点・斜線・二重線','破線・矢じり・実線','細点・
 const descriptions=['丸い点列／斜めのハッチ／細い二重線。','短い破線／向きを示さない山形記号／太い実線。','小さな点／徐々に広がる扇形／一定幅の帯。','長短交互／段階的に増える短線／一定幅の二本線。','小丸／三角／短冊。小さい表示でも形が異なります。','中を抜いた細帯／斜め縞の帯／塗りつぶした帯。','横切る目盛り／広がるくさび／交互の縫い目。','丸い破線／四角い破線／上下二段の線。','長方形の枠／片側だけの斜線／中央に白線。','道路本体から少し離し、路肩側に記号を並べる案。'];
 const locked={phone:1,start:0,finish:1,end:1};
 const referenceStand=10;
+const flagStart=11;
+const flags=[
+ ['白地に警告旗','#fff9e6','#8b4e17','#e37325','#513925','plain'],
+ ['黄地に赤い三角旗','#ffe36b','#80532a','#b4232d','#4b3425','triangle'],
+ ['暗い青地に黄色旗','#263e53','#233746','#ffd653','#eff6fa','swallow'],
+ ['橙地に白い三角旗','#a94c1d','#7b361a','#fff7da','#fff5e1','triangle'],
+ ['白地に黄黒チェッカー','#f8faf6','#354857','#fbdc51','#263642','check'],
+ ['黄色い枠に赤い波旗','#fff5c4','#7c541e','#b92f31','#5b3924','wave'],
+ ['深緑に白い二股旗','#18584d','#123c38','#f6fff6','#f8fff7','swallow'],
+ ['濃紺に白線の旗','#283b56','#1d293d','#fff','#fff','outline'],
+ ['薄い青地に縞の旗','#e4f2f7','#31566a','#2b607d','#284b60','stripe'],
+ ['白地に橙のスタート旗','#fbfbf4','#445463','#d15920','#354957','base']
+];
 const selected={...locked,stand:referenceStand};
 const root=document.querySelector('main'),ink='#253747',paper='#fff',yellow='#ffe66a',red='#ba252e';
 const esc=s=>s.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
@@ -43,6 +56,25 @@ function text(x,y,value,color,size=12,anchor='middle'){return '<text x="'+x+'" y
 function path(d,stroke,w,fill='none',extra=''){return '<path d="'+d+'" stroke="'+stroke+'" stroke-width="'+w+'" fill="'+fill+'" stroke-linejoin="round" '+extra+'/>';}
 function rect(x,y,w,h,fill,stroke='none',sw=0,rx=0){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" rx="'+rx+'"/>';}
 function circle(x,y,r,fill,stroke='none',sw=0){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';}
+function flagIcon(n){
+ const [,bg,edge,fill,pole,style]=flags[n];
+ const shape={
+   plain:'M10 8h17l-2 5 2 5H10Z',
+   triangle:'M10 8l19 6-19 7Z',
+   swallow:'M10 8h19l-5 6 5 6H10Z',
+   check:'M10 8h18v12H10Z',
+   wave:'M10 9c6-5 12 3 18-1l-1 11c-6 4-11-4-17 0Z',
+   outline:'M10 8h18v11H10Z',
+   stripe:'M10 8h17v12H10Z',
+   base:'M11 8h17l-4 6 4 5H11Z'
+ }[style];
+ let design=path(shape,style==='outline'?fill:'none',style==='outline'?1.8:0,style==='outline'?'none':fill);
+ if(style==='check')for(const [x,y] of [[16,8],[10,14],[22,14]])design+=rect(x,y,6,6,pole);
+ if(style==='stripe')design+=path('M14 19l7-10m0 10 6-8','#fff',1.6);
+ if(style==='base')design+=path('M7 29h10',pole,2.3,'none','stroke-linecap="round"');
+ return rect(1,1,34,34,bg,edge,1.8,4)+rect(3,3,30,30,'none','#fff',.62,3)+
+  design+path(style==='base'?'M11 7v22':'M10 7v22',pole,2.1,'none','stroke-linecap="round"');
+}
 function icon(kind,n,x=0,y=0,size=36){
  let outer='',mark='';
  const w=kind==='start'||kind==='finish'?48:36,h=36;
@@ -67,6 +99,7 @@ function icon(kind,n,x=0,y=0,size=36){
   if(n===7)mark=legs()+board(9,3,18,24,'#eaa64b')+stripe(11,8,14,'#fff6ce')+stripe(11,22,14,'#fff6ce');
   if(n===8)mark=path('M24 5l6 4 3 24h-5L23 22Z',dark,1,'#99794d')+legs(9,23)+board(7,4,18,22,amber)+stripe(10,8,12,white);
   if(n===9)mark=path('M8 24l-3 8m15-8 4 8',dark,2)+board(6,4,16,22,white)+path('M25 29l4-11 4 11Z',red,1,red)+path('M27 24h4',white,1.5)+rect(23,29,12,3,dark,'none',0,1);
+  if(n>=flagStart)mark=flagIcon(n-flagStart);
   if(n===referenceStand){
    const signYellow='#ffd737',borderRed='#bd2723',legBlue='#276783';
    mark=path('M22 6l7 27m-7-5h5M10 29l-1 6m14-6 1 6',legBlue,1.55,'none','stroke-linecap="round"')+
@@ -225,7 +258,11 @@ function renderIcons(){
   const originalStyle=fixed?styles[(['phone','end'].includes(id))?0:locked[id]]:null;
   const variants=(fixed?[originalStyle]:styles).map((label,i)=>[fixed?locked[id]:i,label]);
   if(id==='stand')variants.unshift([referenceStand,'写真参考案']);
-  return '<h3'+(id==='stand'?' id="stand-new"':'')+'>'+name+(fixed?' <small>'+number(locked[id])+' で決定</small>':'')+'</h3><div class="icons">'+variants.map(([variant,label])=>{
+  const flagCards=id==='stand'?'<h3 id="stand-flags">立標開始 · フラッグ10案</h3><p>四角い標識枠。大きい方は地図、小さい方はスライダーの見え方です。</p><div class="icons">'+flags.map(([label],i)=>{
+   const option=flagStart+i;
+   return '<button type="button" class="choice" data-kind="stand" data-option="'+option+'" aria-pressed="'+(selected.stand===option)+'"><span class="sizes">'+iconSvg(id,option,35)+iconSvg(id,option,19)+'</span><b>F'+number(i)+'</b><span>'+label+'</span></button>';
+  }).join('')+'</div>':'';
+  return flagCards+ '<h3'+(id==='stand'?' id="stand-new"':'')+'>'+name+(fixed?' <small>'+number(locked[id])+' で決定</small>':'')+'</h3><div class="icons">'+variants.map(([variant,label])=>{
    const reference=id==='stand'&&variant===referenceStand;
    const body='<span class="sizes">'+iconSvg(id,variant,reference?58:35)+iconSvg(id,variant,19)+'</span><b>'+(reference?'写真参考':number(variant))+'</b><span>'+label+'</span>';
    return fixed?'<div class="choice fixed">'+body+'</div>':'<button type="button" class="choice" data-kind="'+id+'" data-option="'+variant+'" aria-label="'+name+' '+(variant+1)+' '+label+'" aria-pressed="'+(selected[id]===variant)+'">'+body+'</button>';
