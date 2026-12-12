@@ -70,3 +70,18 @@
 #m:not(.map-fullscreen):not(:fullscreen){height:var(--kpmap-overview-map-height,69vh);min-height:160px}
 
 .kpmap-kp-ruler.has-pin-controls{--kr-toolbar-space:0px}
+
+/* Reversible placement: ui-layout.json controls the default; the outside-map
+   rules above remain intact. Reserve all hanging KP content inside the map. */
+#m.kpmap-slider-inside>.kpmap-kp-ruler{position:absolute;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));top:auto;width:auto;margin:0;padding-bottom:56px;background:linear-gradient(180deg,rgba(250,253,255,.90),rgba(240,248,251,.85));border:1px solid #9ab4c37a;border-radius:10px;box-shadow:0 -3px 14px #17394c12;z-index:1050;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
+#m.kpmap-slider-inside>.kpmap-kp-ruler .kr-selection{height:93px}
+#m.kpmap-slider-inside>.kpmap-kp-ruler .kr-readout{top:40px;background:#fff7f8ed}
+#m.kpmap-slider-inside>.kpmap-kp-ruler .kr-neck{height:10px}
+#m.kpmap-slider-inside>.kpmap-kp-ruler.is-unavailable{padding-bottom:0}
+#m.kpmap-slider-inside>.kpmap-kp-ruler.is-unavailable .kr-plot{height:calc(var(--kr-toolbar-space) + 48px)}
+#m.kpmap-slider-inside .location-panel{bottom:calc(var(--kpmap-slider-dock-height,86px) + 32px + env(safe-area-inset-bottom,0px))}
+#m.kpmap-slider-inside>.kpmap-inline-credit{bottom:calc(var(--kpmap-slider-dock-height,86px) + 10px + env(safe-area-inset-bottom,0px))}
+#m.kpmap-slider-inside .leaflet-bottom{bottom:calc(var(--kpmap-slider-dock-height,86px) + 10px + env(safe-area-inset-bottom,0px))}
+#m.kpmap-slider-inside+section.traffic{margin-top:6px;padding-top:12px}
+#m.kpmap-slider-inside:is(.map-fullscreen,:fullscreen)>.kpmap-kp-ruler{max-height:calc(100% - 140px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+@media(max-width:700px){#m.kpmap-slider-inside>.kpmap-kp-ruler{left:4px;right:4px;border-radius:8px}}

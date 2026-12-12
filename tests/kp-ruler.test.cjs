@@ -54,7 +54,7 @@ for(const width of [320,390,1280]){
   async function select(key,kp){const p=D[key].marks.find(m=>m[0]===kp);w.eval(`pickKp(${p[1]},${p[2]},${p[0]},null,${JSON.stringify(key)})`);await wait(350);}
   function pointer(type,x,y=10,target=range){const e=new w.MouseEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,button:0});Object.defineProperty(e,'pointerId',{value:1});target.dispatchEvent(e);}
   async function swipe(distance){pointer('pointerdown',width*.8);pointer('pointermove',width*.8+distance);await wait(30);pointer('pointerup',width*.8+distance);await wait(380);}
-  assert.equal(panel.nextElementSibling,doc.querySelector('section.traffic'),'Insert directly before traffic information');
+  assert.equal(panel.parentElement,map.getContainer(),'The slider is docked inside the expanded map');assert.equal(map.getContainer().nextElementSibling,doc.querySelector('section.traffic'),'Traffic remains below the complete map frame');
   assert.equal(state().mode,'selected');assert.equal(state().span,5);
   assert.equal(doc.querySelector('.kpmap-map-credit'),null,'Remove the credit row between map and slider');
   assert.equal(doc.querySelector('.kpmap-inline-credit').parentElement,map.getContainer(),'Keep the credit visible inside the map, including fullscreen');

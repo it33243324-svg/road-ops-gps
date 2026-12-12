@@ -4,6 +4,7 @@ let app;
 (async()=>{
  for(const width of [390,1280]){
   app=await create('dist',{width,height:900});const w=app.window,doc=w.document,map=app.map,m=map.getContainer(),panel=doc.getElementById('kpmapKpRuler');
+  w.KPMAPKpRuler.setEmbedded(false);
   let viewportHeight=900,layoutHeight=900,mapTop=width<700?150:100,rulerHeight=width<700?176:160,scroll=0;
   Object.defineProperty(w,'innerHeight',{configurable:true,get:()=>layoutHeight});Object.defineProperty(w,'scrollY',{configurable:true,get:()=>scroll});
   const viewport=new w.EventTarget();Object.defineProperty(viewport,'height',{get:()=>viewportHeight});Object.defineProperty(w,'visualViewport',{configurable:true,value:viewport});

@@ -94,6 +94,8 @@
   }
   // Keep attribution on the map, sharing its bottom row with the scale.
   const mapElement=map.getContainer(),credit=map.attributionControl?.getContainer();
+  let embedded=false,dockHeight=0;
+  L.DomEvent.disableClickPropagation(panel);L.DomEvent.disableScrollPropagation(panel);
   let creditObserver=null;
   if(credit){
     credit.classList.add('kpmap-inline-credit');mapElement.appendChild(credit);
@@ -441,10 +443,23 @@
   const observer=root.ResizeObserver?new root.ResizeObserver(schedule):null;
   if(observer)observer.observe(plot);else root.addEventListener('resize',schedule);
   let viewportFrame=0,blurTimer=0,lastMapHeight='';
+  function measureDock(){
+    const next=embedded?Math.ceil(panel.getBoundingClientRect().height):0;
+    if(next!==dockHeight){dockHeight=next;mapElement.style.setProperty('--kpmap-slider-dock-height',next+'px');}
+    return next;
+  }
+  function setEmbedded(value){
+    value=!!value;if(value===embedded&&panel.parentElement===(value?mapElement:traffic.parentElement))return;
+    embedded=value;mapElement.classList.toggle('kpmap-slider-inside',embedded);
+    if(embedded)mapElement.appendChild(panel);else traffic.before(panel);
+    lastMapHeight='';measureDock();schedule();fitViewportSoon();
+  }
   function fitViewport(force=false){
     if(force===true&&viewportFrame)root.cancelAnimationFrame(viewportFrame);
     viewportFrame=0;
-    if(disposed||doc.hidden||mapElement.classList.contains('map-fullscreen')||doc.fullscreenElement===mapElement)return;
+    if(disposed||doc.hidden)return;
+    measureDock();
+    if(mapElement.classList.contains('map-fullscreen')||doc.fullscreenElement===mapElement)return;
     if(doc.body.classList.contains('kp-pin-modal-open'))return;
     const visibleHeight=root.visualViewport?.height||root.innerHeight,keyboardViewport=visibleHeight<root.innerHeight-100;
     if(force!==true&&(doc.activeElement?.matches('input,textarea')||keyboardViewport))return;
@@ -455,7 +470,8 @@
     const messageHeight=doc.getElementById('msg')?.getBoundingClientRect().height||0;
     // Preserve a usable map on unusually short windows; ordinary phone and PC
     // layouts fit the frame above the fold, including any visible PIN rows.
-    const height=Math.max(160,Math.floor(viewportHeight-mapTop-rulerBox.height-messageHeight-gap-16))+'px';
+    const minimum=embedded?Math.max(320,rulerBox.height+160):160;
+    const height=Math.max(minimum,Math.floor(viewportHeight-mapTop-(embedded?0:rulerBox.height)-messageHeight-gap-16))+'px';
     if(height===lastMapHeight)return;lastMapHeight=height;
     mapElement.style.setProperty('--kpmap-overview-map-height',height);
     map.invalidateSize({animate:false,pan:true});
@@ -477,8 +493,9 @@
   map.on('unload',()=>{disposed=true;clearLiveTimer();cancelSlide();cancelMotion();stopEffects();clearDirection();clearTimeout(wheelTimer);clearTimeout(blurTimer);if(frame)root.cancelAnimationFrame(frame);if(viewportFrame)root.cancelAnimationFrame(viewportFrame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();layoutObserver?.disconnect();map.off('resize',fitViewportSoon);root.removeEventListener('resize',fitViewportSoon);root.visualViewport?.removeEventListener('resize',fitViewportSoon);doc.removeEventListener('fullscreenchange',fitViewportSoon);doc.removeEventListener('focusout',afterEditing);});
   selectedBase=readSelection();
   if(selectedBase){active=record(selectedBase.key);center=selectedBase.kp;}
-  api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,requestedSpan:chosenSpan??5,fitted:!!view?.fitted,available:!!active,dragging:!!drag});
+  api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,requestedSpan:chosenSpan??5,fitted:!!view?.fitted,available:!!active,dragging:!!drag,embedded});
   api.fitViewport=()=>fitViewport(true);
+  api.setEmbedded=setEmbedded;
   api.moveSelected=(direction,repeating=false)=>{const ref=readSelection();if(!ref)return false;active=record(ref.key);center=ref.kp;keyboardMove(center-direction*.1*axis(),repeating);return true;};
   api.finishKeyMove=finishKeyMove;
   api.setPlan=plan=>{
@@ -492,4 +509,5 @@
   };
   root.KPMAPKpRuler=api;
   draw();
+  setEmbedded(root.KPMAPUiLayout?.sliderInMap===true);
 })(typeof window!=='undefined'?window:globalThis);
