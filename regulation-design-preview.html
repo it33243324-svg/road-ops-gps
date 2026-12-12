@@ -1,0 +1,115 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>KPMAP｜規制補助のアイコン・区間プレビュー</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f5;color:#1e343d;font:15px/1.65 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:26px 18px 48px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,5vw,42px);line-height:1.2;margin:7px 0 12px}h2{font-size:24px}h3{font-size:16px}.brand{font-weight:850;color:#a95718;letter-spacing:.08em}.tag{font-size:12px;color:#49626b}p{color:#4b636d}nav,.controls,.legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}a,button,select{font:inherit}a.button,button,select{background:white;border:1px solid #b7c7ce;border-radius:7px;color:#234756;padding:5px 10px;text-decoration:none}button,a.button,select{cursor:pointer}button[aria-pressed=true]{background:#dceff0;border-color:#6f9aa2}.controls label{display:flex;align-items:center;gap:5px;font-size:13px}.controls label select{font-size:13px}section{margin:30px 0;scroll-margin-top:12px}.sheet,.card{background:#fff;border:1px solid #cedbde;border-radius:11px;overflow:hidden}.sheet>div,.card>header{padding:12px 15px}.sheet p,.card p{font-size:13px}.sheet svg,.card svg{display:block;width:100%;height:auto}.icons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:9px 0 22px}.choice{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 4px;text-align:center;min-width:0;font-size:12px}.sizes{display:flex;gap:8px;align-items:end}.choice b{font-size:13px;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.card>header{min-height:90px}.card header p{margin-top:3px}.card small{font-size:12px;color:#385862}.legend span{font-size:12px;background:#e7efef;padding:3px 8px;border-radius:5px}.foot{font-size:12px;color:#526970;margin-top:15px}main.compact .grid,.compact .sheet{max-width:450px}.compact .grid{grid-template-columns:1fr}.card svg+svg,.sheet svg+svg{border-top:1px solid #d6e2e4}:focus-visible{outline:3px solid #167680;outline-offset:2px}@media(max-width:720px){main{padding:16px 10px 35px}.grid{grid-template-columns:1fr}.icons{grid-template-columns:repeat(3,minmax(0,1fr))}.card>header{min-height:0}}
+</style></head><body><main>
+<header><div class="brand">KPMAP <span class="tag">／ 規制補助 · デザイン比較</span></div><h1>ピンを、見分けやすい規制標識に。</h1><p>地図の位置記号とスライダーに、同じ四角いアイコンを使う案です。</p><nav><a class="button" href="#icons">アイコン25案</a><a class="button" href="#segments">区間表示10案</a><button type="button" id="compact" aria-pressed="false">スマホ幅で比較</button></nav></header>
+<section id="icons"><h2>アイコン · 5種類 × 5案</h2><p>各カードの大きい方が地図用、小さい方がスライダー用。押すと下の見本に反映されます。</p><div id="icon-choices"></div>
+<div class="sheet"><div><h3>選択した組み合わせ</h3><p>上が地図、下がスライダー。区間の模様もここで切り替えられます。</p><div class="controls"><label>区間のスタイル <select id="line-select"></select></label><button type="button" id="mono" aria-pressed="false">白黒で見分ける</button></div></div><div id="combined"></div></div>
+</section>
+<section id="segments"><h2>区間表示 · 10案</h2><p>「立標区間 → テーパー → 平行部」を、色に加えて線の形や模様で区別します。非常電話は目印で、区間線には含めていません。</p><div class="legend"><span>立標区間</span><span>テーパー</span><span>平行部</span></div><div class="grid" id="line-choices"></div></section>
+<p class="foot">比較用の模式図です。KPと配置はサンプル。既存の地図・規制補助・スライダーには未反映です。</p>
+</main><script>
+const kinds=[['phone','非常電話',['緑地に白い受話器','白地に緑の受話器','呼び出し波','SOS併記','標識型']],['stand','立標開始',['縦長の白看板','縞入り工事板','予告の文字板','支柱つき看板','白い縦板に警告印']],['start','テーパー開始',['赤地に黄色矢板','黄地に赤い矢印','二連の矢じり','斜めの矢板','開始の端線つき']],['finish','テーパー終了',['黄地に赤い矢板','赤地に黄色矢印','二連＋止め線','斜め＋止め線','終了の端線つき']],['end','エンド',['白いE','白地に紺のE','円の中のE','二重枠のE','下線つきE']]];
+const names=['点・斜線・二重線','破線・矢じり・実線','細点・扇形・太帯','短長破線・ステップ・平行レール','ドット列・三角列・短冊列','中抜き・ストライプ・ベタ塗り','目盛り・くさび・縫い目','丸端・角端・二段線','枠だけ・片側ハッチ・中央白線','路肩側のマーク帯'];
+const descriptions=['丸い点列／斜めのハッチ／細い二重線。','短い破線／向きを示さない山形記号／太い実線。','小さな点／徐々に広がる扇形／一定幅の帯。','長短交互／段階的に増える短線／一定幅の二本線。','小丸／三角／短冊。小さい表示でも形が異なります。','中を抜いた細帯／斜め縞の帯／塗りつぶした帯。','横切る目盛り／広がるくさび／交互の縫い目。','丸い破線／四角い破線／上下二段の線。','長方形の枠／片側だけの斜線／中央に白線。','道路本体から少し離し、路肩側に記号を並べる案。'];
+const selected=Object.fromEntries(kinds.map(([id])=>[id,0]));
+const root=document.querySelector('main'),ink='#253747',paper='#fff',yellow='#ffe66a',red='#ba252e';
+const esc=s=>s.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+function text(x,y,value,color,size=12,anchor='middle'){return '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color+'" font-size="'+size+'" font-family="system-ui,sans-serif" font-weight="750">'+esc(value)+'</text>';}
+function path(d,stroke,w,fill='none',extra=''){return '<path d="'+d+'" stroke="'+stroke+'" stroke-width="'+w+'" fill="'+fill+'" stroke-linejoin="round" '+extra+'/>';}
+function rect(x,y,w,h,fill,stroke='none',sw=0,rx=0){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" rx="'+rx+'"/>';}
+function circle(x,y,r,fill,stroke='none',sw=0){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';}
+function icon(kind,n,x=0,y=0,size=36){
+ let base,edge,mark='';
+ if(kind==='phone'){
+  base=n===1||n===4?'#f4fff7':'#147447';edge='#12533a';const fg=base.startsWith('#f')?'#16724a':'#fff';
+  if(n===4)mark+=rect(8,7,20,22,'none',fg,1.4,3);
+  mark+='<g transform="'+(n===3?'translate(4 0) scale(.79)':n===4?'translate(4 4) scale(.78)':'')+'">'+path('M11 7q-3 1-3 4c0 7 8 15 15 16q4 0 5-3l-1-3-6-3-2 3q-5-2-7-7l3-2-2-5Z','none',0,fg)+'</g>';
+  if(n===2)mark+=path('M22 8q5 0 6 5M22 12q2 0 3 3',fg,1.6,'none','stroke-linecap="round"');
+  if(n===3)mark+=text(18,30,'SOS',fg,7);
+ }else if(kind==='stand'){
+  base=['#34475a','#364956','#784823','#285867','#394954'][n];edge='#283844';
+  mark+=n===3?path('M11 28H26M14 22l-2 6m10-6 2 6','#fff',1.5):'';
+  mark+=rect(11,5,14,n===3?18:25,n===1?'#ffe568':'#fff','#edeefa',1,1);
+  mark+=n===0?path('M14 11h8m-8 5h8m-8 5h6','#3d5669',1.6):
+   n===1?path('M12 13l11-6m-11 14 12-7m-12 15 12-7','#523c16',2.5):
+   n===2?text(18,20,'予告','#744c22',6.5):
+   n===3?path('M14 11h8m-8 5h7','#285867',1.6):
+   text(18,25,'!','#9b5b21',19);
+ }else if(kind==='start'||kind==='finish'){
+  const end=kind==='finish',reverse=n===1||n===3;
+  base=(end!==reverse)?yellow:red;edge='#853830';const fg=base===red?yellow:red;
+  if(n<2)mark+=rect(5,11,26,14,'none',fg,1.1,2);
+  if(n===2)mark+=path('M9 12l7 6-7 6m8-12 7 6-7 6',fg,3,'none','stroke-linecap="round"');
+  else if(n===3)mark+=path('M8 24l14-12m-9 1 10-2-2 10',fg,2.8,'none','stroke-linecap="round"');
+  else mark+=path('M9 18h14m-5-4 5 4-5 4',fg,2.5,'none','stroke-linecap="round"');
+  mark+=end?path('M29 10v16',fg,n>=2?2.7:1.8):n===4?path('M6 10v16',fg,2.7):'';
+ }else{
+  base=n===1?'#f7fbff':['#284961','#f7fbff','#315369','#2a485b','#233c54'][n];edge='#263a4c';const fg=n===1?'#2e4d65':'#fff';
+  if(n===2)mark+=circle(18,18,12,'none',fg,1.4);
+  if(n===3)mark+=rect(6,6,24,24,'none',fg,1.2,3);
+  mark+=text(18,n===4?24:26,'E',fg,n===2?17:23);
+  if(n===4)mark+=path('M10 28h16','#9cc9dc',2);
+ }
+ return '<g transform="translate('+x+' '+y+') scale('+(size/36)+')">'+rect(1,1,34,34,base,edge,1.8,6)+rect(3,3,30,30,'none','#fff',.55,4)+mark+'</g>';
+}
+function iconSvg(kind,n,size){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'">'+icon(kind,n,0,0,size)+'</svg>';}
+const filters={color:['#8a5b24','#ad392e','#185963'],mono:['#3c4851','#3c4851','#3c4851']};
+const kps=['294.2','294.5','294.9','295.2','296.0'],xp=[34,113,226,345,553],ranges=[[113,226],[226,345],[345,553]];
+function yAt(x,flat){return flat?65:105+15*Math.sin((x-70)/91)-.025*x;}
+function pt(x,off,flat){return [x,yAt(x,flat)+off];}
+function curve(a,b,off,flat){const p=[];for(let x=a;x<b;x+=5)p.push(pt(x,off,flat));p.push(pt(b,off,flat));return p.map(([x,y],i)=>(i?'L':'M')+x+' '+y.toFixed(2)).join('');}
+function segments(mode,flat,mono){
+ const c=filters[mono?'mono':'color'],parts=[];
+ ranges.forEach(([a,b],j)=>{
+  const cc=c[j],base=mode===9?17:0;
+  const line=(off=0,w=6,dash='',cap='round',color=cc)=>path(curve(a,b,off+base,flat),color,w,'none','stroke-linecap="'+cap+'"'+(dash?' stroke-dasharray="'+dash+'"':''));
+  const motifs=(step,fn)=>{for(let x=a+step/2;x<b-2;x+=step){const y=yAt(x,flat)+base;parts.push(fn(x,y,(x-a)/(b-a)));}};
+  const slash=(x,y,dy=6)=>path('M'+(x-3)+' '+(y+dy)+'l6 '+(-2*dy),cc,2,'none','stroke-linecap="round"');
+  const dots=(r,step)=>motifs(step,(x,y)=>circle(x,y,r,cc));
+  const taper=(n)=>{const p=[];for(let x=a;x<b;x+=5){const h=(x-a)/(b-a)*n;p.push(pt(x,-h,flat));}p.push(pt(b,-n,flat),pt(b,n,flat));for(let x=b;x>a;x-=5){const h=(x-a)/(b-a)*n;p.push(pt(x,h,flat));}p.push(pt(a,0,flat));return path(p.map(([x,y],i)=>(i?'L':'M')+x+' '+y.toFixed(2)).join('')+'Z',cc,0,cc);};
+  if(mode===0){if(j===0)dots(3,12);if(j===1)motifs(12,(x,y)=>slash(x,y));if(j===2)parts.push(line(-3,2),line(3,2));}
+  if(mode===1){if(j===0)parts.push(line(0,4,'7 6'));if(j===1)motifs(15,(x,y)=>path('M'+(x-5)+' '+(y+3)+'l5 -6 5 6',cc,2));if(j===2)parts.push(line(0,9));}
+  if(mode===2){if(j===0)dots(2.1,8);if(j===1)parts.push(taper(7));if(j===2)parts.push(line(0,12,'','butt'));}
+  if(mode===3){if(j===0)parts.push(line(0,4,'10 5 2 5'));if(j===1)motifs(13,(x,y,f)=>path('M'+(x-5)+' '+(y+3)+'h10m-8 -4h'+(3+5*f),cc,2));if(j===2)parts.push(line(-4,2),line(4,2));}
+  if(mode===4){if(j===0)dots(3.5,14);if(j===1)motifs(15,(x,y)=>path('M'+(x-5)+' '+(y+4)+'l5 -9 5 9Z',cc,0,cc));if(j===2)motifs(15,(x,y)=>rect(x-5,y-3,10,6,cc,'none',0,1));}
+  if(mode===5){if(j===0)parts.push(line(0,10),line(0,5,'','round','#fff'));if(j===1){parts.push(line(0,12,'','butt','#fff'));motifs(8,(x,y)=>slash(x,y,4));}if(j===2)parts.push(line(0,10,'','butt'));}
+  if(mode===6){if(j===0)motifs(10,(x,y)=>path('M'+x+' '+(y-5)+'v10',cc,2));if(j===1)parts.push(taper(7));if(j===2){parts.push(line(0,2));motifs(12,(x,y,f)=>path('M'+x+' '+y+'l4 '+(Math.floor(f*17)%2?5:-5),cc,2));}}
+  if(mode===7){if(j===0)parts.push(line(0,6,'7 8'));if(j===1)parts.push(line(0,8,'7 7','butt'));if(j===2)parts.push(line(-4,3),line(4,3));}
+  if(mode===8){if(j===0)parts.push(line(0,9,'','butt'),line(0,5,'','butt','#fff'));if(j===1)motifs(10,(x,y)=>slash(x,y-3,4));if(j===2)parts.push(line(0,10,'','butt'),line(0,1.5,'','butt','#fff'));}
+  if(mode===9){if(j===0)dots(3,12);if(j===1)motifs(14,(x,y)=>slash(x,y,4));if(j===2)parts.push(line(0,4),line(5,1));}
+ });
+ return parts.join('');
+}
+function scene(mode,flat,mono){
+ const height=flat?112:176;
+ const bg=flat?rect(0,0,620,height,'#eaf2f5'):rect(0,0,620,height,'#e4ecd8')+path('M0 0H220L186 62 0 93Z M620 176H405L433 102 620 111Z','none',0,'#cfddbb')+path('M0 47Q170 123 353 80T620 35M138 0Q234 94 228 180M432 0l44 176','#fdfcf2',5);
+ let map=bg+text(10,17,flat?'スライダー':'地図の模式図','#4a626c',12,'start');
+ const road=curve(6,612,0,flat);const strokes=path(road,'#ffffff',14)+path(road,mono?'#81909a':'#579ed2',10)+segments(mode,flat,mono);
+ map+=flat?'<g transform="translate(620 0) scale(-1 1)">'+strokes+'</g>':strokes;
+ for(let i=0;i<xp.length;i++){
+  const x=flat?620-xp[i]:xp[i],y=yAt(x,flat),size=flat?22:30,top=flat?29:y-47;
+  map+=path('M'+x+' '+(top+size)+'V'+(y-5),'#506771',1)+icon(kinds[i][0],selected[kinds[i][0]],x-size/2,top,size);
+  map+=text(x,flat?103:y+35,kps[i]+' KP','#345263',flat?11:12);
+ }
+ if(flat){for(let x=12;x<611;x+=12)map+=path('M'+x+' '+(mode===9?88:77)+'v'+(x%60===12?9:5),'#657f8b',.8);}
+ return '<svg viewBox="0 0 620 '+height+'" role="img" aria-label="'+(flat?'スライダー':'地図')+'：'+esc(names[mode])+'">'+map+'</svg>';
+}
+let mono=false;const choiceContainer=document.getElementById('icon-choices'),lineSelect=document.getElementById('line-select');
+function number(n){return String(n+1).padStart(2,'0');}
+function renderIcons(){
+ choiceContainer.innerHTML=kinds.map(([id,name,styles])=>'<h3>'+name+'</h3><div class="icons">'+styles.map((label,i)=>'<button type="button" class="choice" data-kind="'+id+'" data-option="'+i+'" aria-label="'+name+' '+(i+1)+' '+label+'" aria-pressed="'+(selected[id]===i)+'"><span class="sizes">'+iconSvg(id,i,35)+iconSvg(id,i,19)+'</span><b>'+number(i)+'</b><span>'+label+'</span></button>').join('')+'</div>').join('');
+}
+function render(){
+ const mode=Number(lineSelect.value);
+ document.getElementById('combined').innerHTML=scene(mode,false,mono)+scene(mode,true,mono);
+ document.getElementById('line-choices').innerHTML=names.map((name,i)=>'<article class="card" id="line-'+number(i)+'"><header><h3>'+number(i)+' · '+name+'</h3><p>'+descriptions[i]+'</p></header>'+scene(i,false,mono)+scene(i,true,mono)+'</article>').join('');
+}
+lineSelect.innerHTML=names.map((name,i)=>'<option value="'+i+'">'+number(i)+' '+name+'</option>').join('');
+lineSelect.onchange=render;
+choiceContainer.onclick=e=>{const b=e.target.closest('[data-kind]');if(!b)return;selected[b.dataset.kind]=+b.dataset.option;for(const other of choiceContainer.querySelectorAll('[data-kind="'+b.dataset.kind+'"]'))other.setAttribute('aria-pressed',String(other===b));render();};
+document.getElementById('compact').onclick=function(){const on=root.classList.toggle('compact');this.setAttribute('aria-pressed',String(on));this.textContent=on?'通常幅で比較':'スマホ幅で比較';};
+document.getElementById('mono').onclick=function(){mono=!mono;this.setAttribute('aria-pressed',String(mono));this.textContent=mono?'カラーに戻す':'白黒で見分ける';render();};
+renderIcons();render();
+</script></body></html>
