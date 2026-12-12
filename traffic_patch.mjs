@@ -302,7 +302,7 @@ fs.mkdirSync('dist/assets/ic-maps',{recursive:true});
 for(const name of fs.readdirSync('assets/ic-maps'))fs.copyFileSync('assets/ic-maps/'+name,'dist/assets/ic-maps/'+name);
 fs.copyFileSync('junction-maps.js','dist/junction-maps.js');
 fs.copyFileSync('junction-maps.css','dist/junction-maps.css');
-for(const asset of ['facility-details.js','map-shortcuts.js','news-preview.html','tn-selection-preview.html','tn-hatch-flow-preview.html','tn-grey-wide-preview.html','slider-layout-preview.html'])fs.copyFileSync(asset,'dist/'+asset);
+for(const asset of ['facility-details.js','map-shortcuts.js','news-preview.html','tn-selection-preview.html','tn-hatch-flow-preview.html','tn-grey-wide-preview.html','tn-calm-motion-preview.html','slider-layout-preview.html'])fs.copyFileSync(asset,'dist/'+asset);
 html=fs.readFileSync(file,'utf8').replace('</body>','<script src="/junction-maps.js"></script><script src="/facility-details.js"></script><script src="/map-shortcuts.js"></script></body>');
 html=html.replace('</head>','<link rel="stylesheet" href="/junction-maps.css"><style>#m .facility,#m .detail-label{pointer-events:auto}.kp-facility-detail{font:12px/1.7 system-ui;min-width:170px}.kp-facility-detail strong{display:block;font-size:14px}.kp-facility-detail button{margin-top:7px;padding:4px 8px}</style></head>');
 fs.writeFileSync(file,html);
