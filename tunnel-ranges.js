@@ -7,23 +7,24 @@
   map.createPane('tunnelRangeHitPane');const hitPane=map.getPane('tunnelRangeHitPane');hitPane.style.zIndex='420';hitPane.style.pointerEvents='none';
   const hitRenderer=L.svg({pane:'tunnelRangeHitPane',padding:.5}),hits=new Map();
   const renderer=L.svg({pane:name,padding:.5}),layer=L.layerGroup().addTo(map),selection=L.layerGroup().addTo(map),visible=new Map();
-  const hatchPitch=8,flashDuration=2760;
+  const hatchPitch=8,flashDuration=2000;
   let frame=0,disposed=false,selected=null,selectedPopup=null,paintedSelection=null,onScreen=true;
   let selectedLines=null,effects=[];
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   function clearEffects(){for(const effect of effects)effect.cancel();effects=[];}
   function canAnimate(){return !disposed&&!document.hidden&&onScreen&&!reduced?.matches&&selected&&map.getBounds().intersects(L.latLngBounds(selected.path));}
-  function syncMotion(){if(!canAnimate())clearEffects();}
+  function syncMotion(){
+    if(!canAnimate()){clearEffects();return;}
+    if(selectedLines&&!effects.length)playSelection();
+  }
   function playSelection(){
-    clearEffects();
-    if(!canAnimate())return;
     const [halo,light,,core]=selectedLines.map(line=>line.getElement());
     if(!core.animate)return;
-    // The two eased pulses from the approved preview, at one-third speed.
+    // Keep both eased pulses inside each two-second cycle.
     const pulse=(time,center,width)=>{const d=Math.abs(time-center)/width;return d<1?(1+Math.cos(Math.PI*d))/2:0;};
     const times=[...new Set([...Array.from({length:47},(_,i)=>i*20),25,170,315,525,710,895])].sort((a,b)=>a-b);
     const keys=times.map(time=>({offset:time/920,brightness:Math.max(pulse(time,170,145),.82*pulse(time,710,185))}));
-    const options={duration:flashDuration,iterations:1};
+    const options={duration:flashDuration,iterations:Infinity};
     effects=[
       halo.animate(keys.map(({offset,brightness})=>({offset,opacity:brightness*.22})),options),
       light.animate(keys.map(({offset,brightness})=>({offset,opacity:brightness*.44})),options),
@@ -76,7 +77,7 @@
     const root=event.popup.getElement()?.querySelector('.kp-facility-detail');
     selected=matching(root);selectedPopup=selected?event.popup:null;
     if(selected){const bounds=L.latLngBounds(selected.path);if(!map.getBounds().pad(-.12).contains(bounds))map.fitBounds(bounds,{padding:[65,75],maxZoom:Math.min(17,map.getZoom()),animate:false});}
-    highlight();if(selected)playSelection();
+    highlight();
   }
   function popupClosed(event){if(event.popup===selectedPopup){selected=null;selectedPopup=null;highlight();}}
   function choose(record,event){
