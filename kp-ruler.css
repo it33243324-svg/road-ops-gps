@@ -73,7 +73,7 @@
 
 /* Reversible placement: ui-layout.json controls the default; the outside-map
    rules above remain intact. Reserve all hanging KP content inside the map. */
-#m.kpmap-slider-inside>.kpmap-kp-ruler{position:absolute;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));top:auto;width:auto;margin:0;padding-bottom:56px;background:linear-gradient(180deg,rgba(250,253,255,.90),rgba(240,248,251,.85));border:1px solid #9ab4c37a;border-radius:10px;box-shadow:0 -3px 14px #17394c12;z-index:1050;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
+#m.kpmap-slider-inside>.kpmap-kp-ruler{position:absolute;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));top:auto;width:auto;margin:0;padding-bottom:56px;background:linear-gradient(155deg,rgba(255,255,255,.86),rgba(236,247,253,.77) 55%,rgba(250,253,255,.83));border:1px solid #ffffffbd;border-radius:10px;box-shadow:inset 0 1px 0 #fff, inset 0 -1px 0 #a1bdd52e,0 0 0 1px #8ca9bf45,0 -4px 20px #1a40571c;z-index:1050;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
 #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-selection{height:93px}
 #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-readout{top:40px;background:#fff7f8ed}
 #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-neck{height:10px}
@@ -85,3 +85,12 @@
 #m.kpmap-slider-inside+section.traffic{margin-top:6px;padding-top:12px}
 #m.kpmap-slider-inside:is(.map-fullscreen,:fullscreen)>.kpmap-kp-ruler{max-height:calc(100% - 140px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
 @media(max-width:700px){#m.kpmap-slider-inside>.kpmap-kp-ruler{left:4px;right:4px;border-radius:8px}}
+
+/* Clear glass is scoped to the embedded dock; glyphs and controls stay opaque. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #m.kpmap-slider-inside>.kpmap-kp-ruler{background:linear-gradient(155deg,rgba(255,255,255,.72),rgba(232,245,253,.58) 55%,rgba(250,253,255,.70));-webkit-backdrop-filter:blur(8px) saturate(112%);backdrop-filter:blur(8px) saturate(112%)}
+}
+#m.kpmap-slider-inside>.kpmap-kp-ruler .kr-scale text{paint-order:stroke fill;stroke:#ffffffa6;stroke-width:2px;stroke-linejoin:round}
+#m.kpmap-slider-inside>.kpmap-kp-ruler .kr-readout{background:linear-gradient(145deg,#ffffffeb,#fff2f5e3)}
+#m.kpmap-slider-inside>.kpmap-kp-ruler .kr-span{background:linear-gradient(#fffffff5,#f2f9ffed);box-shadow:inset 0 1px 0 #fff}
+@media(max-width:700px){#m.kpmap-slider-inside>.kpmap-kp-ruler{-webkit-backdrop-filter:blur(5px) saturate(112%);backdrop-filter:blur(5px) saturate(112%)}}

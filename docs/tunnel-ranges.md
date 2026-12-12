@@ -30,3 +30,10 @@ TNs have their own transparent input strokes on pane 420, at least 28px wide (36
 
 
 `tn-hatch-flow-preview.html` (preview only, Ver.11.3-β) compares six moving diagonal hatch designs: fine/slow, standard, spaced, reversed, white on teal, and a fixed outline with moving hatching. SVG pattern translation loops by exactly one tile period. Direction is decorative rather than a travel-direction indicator. The page supports global speed, pause, replay, phone width and focused comparison; inactive/off-screen/hidden/reduced-motion SVGs pause. It adds no animation to the regular TN controller.
+
+
+## Selected light-gray moving hatch (Ver.11.5-β)
+
+Approved gray-preview option 1 replaces the teal/white selection outline with a 24px pale-gray interior (#e4e8ea), 26px neutral casing (#9aa5ac), and 3px gray diagonal hatching (#89949b). The hatch tile pitch is widened from the preview's 21px to 32px. It translates one full tile every 3.2 seconds, purely as a selection effect, not a traffic-direction signal. The two portals remain marked. Unselected TNs retain their previous static widths and appearance; clearing a selection removes the wider overlay immediately. No geometry, KP or coverage data changes.
+
+One shared SVG pattern uses native animateTransform; no JavaScript animation loop is added. It pauses when selection is absent, the selected range leaves the rendered viewport, the map leaves the screen, the document is hidden, or reduced motion is requested. Selection layers are reused on ordinary map updates. Existing input paths, keyboard/label/search selection, traffic/PIN priority, mirrored search names and KP state remain unchanged.
