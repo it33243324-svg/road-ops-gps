@@ -5,7 +5,7 @@
 </style></head><body><main>
 <header><b class="brand">KPMAP</b><h1>TNを選んだときの見え方</h1><p>武田山TNの形で比較。地図の背景は模式図です。カードの「再生」またはTNの線を押すと、選択の演出が始まります。</p><nav><a class="nav" href="#slow-pulse">ゆっくり明滅 · 4案</a><a class="nav" href="#flash">TN全体の点滅</a><a class="nav" href="#refined">帯と斜線の改善案</a><a class="nav" href="#alternatives">新しい強調 10案</a><button id="phone" aria-pressed="false">スマホ幅にする</button></nav></header>
 <section id="slow-pulse"><h2>TN全体がゆっくり明滅 · 4案</h2><p>斜線の太さ・間隔・位置はそのまま。光の帯は流しません。「再生」で見比べられます。</p><div class="controls"><button id="pulse-loop-toggle" type="button" aria-pressed="false">4案すべてループ</button><span id="pulse-loop-status" aria-live="polite"></span></div><div class="grid"></div></section>
-<section id="flash"><h2>TN全体がピカッと光る案</h2><p>斜線はクリック前と同じ見た目で固定。TN全体が一斉に2回光り、その後は落ち着いた選択色で止まります。</p><div class="grid"></div></section>
+<section id="flash"><h2>TN全体がピカッと光る案</h2><p>斜線はクリック前と同じ見た目で固定。TN全体が一斉に2回光り、その後は落ち着いた選択色で止まります。通常版と約3倍ゆっくりの版を比較できます。</p><div class="grid"></div></section>
 <section id="refined"><h2>帯と斜線の改善案</h2><p>新旧を比較できます。調整案は同じ8px間隔で、斜線を1.5pxから1pxへ。流れの周期は3.2秒のままです。</p><div class="grid"></div></section>
 <section id="alternatives"><h2>新しいクリック強調 10案</h2><p>斜線は細いまま固定して、区間の伝え方だけを変えています。気になった案を番号で比較できます。</p><div class="grid"></div></section>
 <small>比較用プレビューです。通常の地図の表示設定は変更していません。</small>
@@ -25,6 +25,7 @@ const variants=[
  ['dots','09 · 点線で外枠を示す','外側に細かい点線を添えて、クリックした区間だけ形を変える。'],
  ['ticks','10 · 始点・終点の目印','両端に小さな「入口」「出口」の代わりとして、方向に依存しない「端点」タグを出す。'],
  ['flash','TN全体 · 2回点滅','線の上を光が移動せず、端から端まで同時に明るくなります。'],
+ ['flash-slow','TN全体 · 2回点滅（ゆっくり）','元の色・明るさはそのまま。約2.8秒かけて、全体がゆっくり2回光ります。'],
  ['pulse-soft','A · やわらかく2回（おすすめ）','2.4秒周期で全体がふわっと明るくなり、2回で静かに止まる。',{period:2400,count:2,strength:.72}],
  ['pulse-once','B · 一度だけ、ゆっくり','3.8秒かけて一度だけ明るくなって戻る。地図を見続けても気になりにくい。',{period:3800,count:1,strength:.9}],
  ['pulse-loop','C · 淡い呼吸を繰り返す','選択中だけ、3.2秒周期で淡い光が繰り返す。解除すると止まる。',{period:3200,count:Infinity,strength:.45}],
@@ -51,11 +52,12 @@ function diagram(index){
  '<g class="label" transform="translate('+DATA.label[0]+' '+(DATA.label[1]+38)+')"><rect x="-49" y="-12" width="98" height="24" rx="5" fill="#fff" stroke="#9ab4be"/><text text-anchor="middle" y="4" font-size="13" fill="#345664" font-weight="650">武田山TN</text></g>'+
  path('hit','#2b6283',42,'stroke-opacity="0" role="button" tabindex="0" aria-label="武田山TNを選択して再生"')+'</svg>';
 }
+const flashSpeed={'flash':1,'flash-slow':3};
 const groups=[document.querySelector('#refined .grid'),document.querySelector('#alternatives .grid')];
 const cards=variants.map(([id,title,desc,pulse],i)=>{
  const card=document.createElement('article');card.className='card';card.dataset.variant=id;
  card.innerHTML='<div class="caption"><h3>'+title+'</h3><p>'+desc+'</p></div>'+diagram(i)+'<div class="controls"><span>未選択</span><button type="button" class="play">再生</button><button type="button" class="reset" disabled>選択解除</button></div>';
- (pulse?document.querySelector('#slow-pulse .grid'):id==='flash'?document.querySelector('#flash .grid'):groups[i<2?0:1]).append(card);
+ (pulse?document.querySelector('#slow-pulse .grid'):flashSpeed[id]?document.querySelector('#flash .grid'):groups[i<2?0:1]).append(card);
  const els=Object.fromEntries(['edge','core','detail','hatch','halo','sheen','trace','caps','portals','veil','label','leader','hit'].map(c=>[c,card.querySelector('.'+c)]));
  const item={i,id,pulse,card,els,selected:false,start:null,elapsed:0,visible:!window.IntersectionObserver,frame:0};
  const play=()=>{item.elapsed=0;item.start=null;item.selected=true;paint(item,0);status(item);schedule(item);};
@@ -79,9 +81,9 @@ function paint(item,ms){
   attr(e.halo,{stroke:'#c6f4fb','stroke-width':25,opacity:brightness*(rim?.58:.30)});
   return;
  }
- if(id==='flash'){
+ if(flashSpeed[id]){
   // Light the complete fill at once, beneath the unchanged hatch.
-  const pulse=(center,width)=>{const d=Math.abs(t-center)/width;return d<1?(1+Math.cos(Math.PI*d))/2:0;};
+  const pulse=(center,width)=>{const d=Math.abs(t/flashSpeed[id]-center)/width;return d<1?(1+Math.cos(Math.PI*d))/2:0;};
   const brightness=on&&motion?Math.max(pulse(170,145),.82*pulse(710,185)):0;
   attr(e.edge,{stroke:on?'#6896a2':'#7e94a5','stroke-width':18});
   attr(e.core,{stroke:on?'#d9edf2':'#d8e1e7','stroke-width':16});
@@ -120,7 +122,7 @@ function paint(item,ms){
  if(id==='ticks')for(const tick of item.card.querySelectorAll('.endpoint'))attr(tick,{opacity:on?progress:0});
 }
 function schedule(item){
- const duration=item.pulse?(loopAll?Infinity:item.pulse.period*item.pulse.count):item.i<2?Infinity:item.id==='flash'?920:1600;
+ const duration=item.pulse?(loopAll?Infinity:item.pulse.period*item.pulse.count):item.i<2?Infinity:flashSpeed[item.id]?920*flashSpeed[item.id]:1600;
  if(item.frame||!item.selected||!item.visible||document.hidden||reduced.matches||item.elapsed>=duration)return;
  item.frame=requestAnimationFrame(now=>{
    item.frame=0;item.elapsed+=item.start===null?0:Math.min(50,now-item.start);item.start=now;
