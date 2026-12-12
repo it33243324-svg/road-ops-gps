@@ -35,7 +35,7 @@ const locationPanel = '<section class="location-panel" id="locationPanel" aria-l
 if (!html.includes('id="locationPanel"')) html = html.replace(mapAnchor, mapAnchor + locationPanel + panel);
 const scriptAnchor = '</body>';
 if (!html.includes(scriptAnchor)) throw new Error('traffic script insertion point not found');
-html = html.replace(scriptAnchor, '<script src="/traffic-landmarks.js"></script><script src="/traffic-location.js"></script><script src="/traffic-presentation.js"></script><script src="/traffic-sections.js"></script><script src="/traffic-log.js"></script><script src="/traffic-client.js"></script><script src="/map-spatial.js"></script><script src="/location-client.js"></script><script src="/location-quality.js"></script><script src="/location-ui.js"></script><script src="/map-controls.js"></script><script src="/map-tile-continuity.js"></script><script src="/map-tile-recovery.js"></script>' + scriptAnchor);
+html = html.replace(scriptAnchor, '<script src="/traffic-landmarks.js"></script><script src="/traffic-location.js"></script><script src="/traffic-presentation.js"></script><script src="/traffic-sections.js"></script><script src="/traffic-log.js"></script><script src="/traffic-client.js"></script><script src="/map-spatial.js"></script><script src="/location-client.js"></script><script src="/location-quality.js"></script><script src="/location-ui.js"></script><script src="/map-controls.js"></script><script src="/map-tile-continuity.js"></script><script src="/map-tile-recovery.js"></script><script src="/map-aerial.js"></script>' + scriptAnchor);
 fs.copyFileSync('traffic-sections.js', 'dist/traffic-sections.js');
 fs.copyFileSync('traffic-client.js', 'dist/traffic-client.js');
 fs.copyFileSync('traffic-location.js', 'dist/traffic-location.js');
@@ -43,7 +43,7 @@ fs.writeFileSync('dist/traffic-landmarks.js', 'window.KPMAP_TRAFFIC_LANDMARKS=' 
 fs.copyFileSync('location-client.js', 'dist/location-client.js');
 fs.copyFileSync('map-spatial.js', 'dist/map-spatial.js');
 fs.copyFileSync('location-ui.js', 'dist/location-ui.js');
-for (const script of ['google-maps-link.js', 'map-tile-continuity.js', 'map-tile-recovery.js', 'traffic-presentation.js', 'location-quality.js', 'map-controls.js', 'map-rotation-compat.js']) fs.copyFileSync(script, 'dist/' + script);
+for (const script of ['google-maps-link.js', 'map-tile-continuity.js', 'map-tile-recovery.js', 'traffic-presentation.js', 'location-quality.js', 'map-controls.js', 'map-aerial.js', 'map-rotation-compat.js']) fs.copyFileSync(script, 'dist/' + script);
 fs.mkdirSync('dist/vendor', { recursive: true });
 for (const file of ['leaflet-rotate-0.3.0.js', 'leaflet-rotate-LICENSE.txt', 'lucide-LICENSE.txt']) fs.copyFileSync('vendor/' + file, 'dist/vendor/' + file);
 const leafletScript = '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>';
@@ -302,7 +302,8 @@ fs.mkdirSync('dist/assets/ic-maps',{recursive:true});
 for(const name of fs.readdirSync('assets/ic-maps'))fs.copyFileSync('assets/ic-maps/'+name,'dist/assets/ic-maps/'+name);
 fs.copyFileSync('junction-maps.js','dist/junction-maps.js');
 fs.copyFileSync('junction-maps.css','dist/junction-maps.css');
-for(const asset of ['facility-details.js','map-shortcuts.js','news-preview.html','tn-selection-preview.html','tn-hatch-flow-preview.html','tn-grey-wide-preview.html','tn-calm-motion-preview.html','tn-selection-lab.html','regulation-design-preview.html','slider-layout-preview.html'])fs.copyFileSync(asset,'dist/'+asset);
+for(const asset of ['facility-details.js','map-shortcuts.js','news-preview.html','tn-selection-preview.html','tn-hatch-flow-preview.html','tn-grey-wide-preview.html','tn-calm-motion-preview.html','tn-selection-lab.html','regulation-design-preview.html','aerial-photo-preview.html','slider-layout-preview.html'])fs.copyFileSync(asset,'dist/'+asset);
 html=fs.readFileSync(file,'utf8').replace('</body>','<script src="/junction-maps.js"></script><script src="/facility-details.js"></script><script src="/map-shortcuts.js"></script></body>');
 html=html.replace('</head>','<link rel="stylesheet" href="/junction-maps.css"><style>#m .facility,#m .detail-label{pointer-events:auto}.kp-facility-detail{font:12px/1.7 system-ui;min-width:170px}.kp-facility-detail strong{display:block;font-size:14px}.kp-facility-detail button{margin-top:7px;padding:4px 8px}</style></head>');
+html=html.replace('</head>','<style>.map-tools .map-aerial-toggle{position:absolute;left:calc(100% + 6px);bottom:0}.map-aerial-toggle span{font-size:9px;white-space:nowrap}.map-aerial-status{position:absolute;left:calc(200% + 12px);bottom:4px;border:1px solid #a6b7bf;background:white;border-radius:6px;padding:4px 7px;white-space:nowrap;color:#38515e;font-size:11px}.map-aerial-status[hidden]{display:none}#m.kpmap-aerial-enabled .kpmap-inline-credit{overflow:hidden;text-overflow:ellipsis}</style></head>');
 fs.writeFileSync(file,html);
