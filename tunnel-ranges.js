@@ -6,12 +6,30 @@
   basePane.parentNode.insertBefore(pane,basePane.nextSibling);
   map.createPane('tunnelRangeHitPane');const hitPane=map.getPane('tunnelRangeHitPane');hitPane.style.zIndex='420';hitPane.style.pointerEvents='none';
   const hitRenderer=L.svg({pane:'tunnelRangeHitPane',padding:.5}),hits=new Map();
-  const renderer=L.svg({pane:name,padding:.5}),layer=L.layerGroup().addTo(map),selection=L.layerGroup().addTo(map),visible=new Map();let frame=0,disposed=false,selected=null,selectedPopup=null,paintedSelection=null,selectionHatch=null,selectionGeometry='',onScreen=true;
+  const renderer=L.svg({pane:name,padding:.5}),layer=L.layerGroup().addTo(map),selection=L.layerGroup().addTo(map),visible=new Map();
+  const hatchPitch=8;
+  let frame=0,disposed=false,selected=null,selectedPopup=null,paintedSelection=null,onScreen=true;
+  let selectionHatch=null,selectionSheen=null,selectionEdge=null,effects=[];
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  function clearEffects(){for(const effect of effects)effect.cancel();effects=[];}
   function syncMotion(){
-    const svg=renderer._container;if(!svg)return;
-    const pause=disposed||document.hidden||!onScreen||reduced?.matches||!selected||!visible.has(selected);
-    if(pause)svg.pauseAnimations?.();else svg.unpauseAnimations?.();
+    if(disposed||document.hidden||!onScreen||reduced?.matches||!selected||
+       !map.getBounds().intersects(L.latLngBounds(selected.path)))clearEffects();
+  }
+  function playSelection(){
+    clearEffects();
+    if(document.hidden||!onScreen||reduced?.matches||!selected)return;
+    const edge=selectionEdge.getElement(),light=selectionSheen.getElement();
+    if(!edge.animate||!light.animate)return;
+    const length=light.getTotalLength?.()??0;
+    if(!Number.isFinite(length)||length<1)return;
+    const band=Math.min(112,Math.max(34,length*.34));
+    light.style.strokeDasharray=band+' '+(length+2*band);
+    const from=band+selectedWidth(),to=-(length+selectedWidth());
+    effects.push(edge.animate([{opacity:.45},{opacity:1}],{duration:420,easing:'ease-out'}));
+    effects.push(light.animate([0,.16,.82,1].map((offset,i)=>({
+      offset,opacity:[0,.76,.68,0][i],strokeDashoffset:(from+(to-from)*offset)+'px'
+    })),{duration:1450,easing:'ease-in-out'}));
   }
   const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{onScreen=entries.some(entry=>entry.isIntersecting);syncMotion();}):null;
   observer?.observe(map.getContainer());document.addEventListener('visibilitychange',syncMotion);reduced?.addEventListener?.('change',syncMotion);
@@ -25,28 +43,24 @@
   }
   function highlight(){
     if(paintedSelection!==selected){
-      selectionHatch=null;selectionGeometry='';
+      clearEffects();selectionHatch=selectionSheen=selectionEdge=null;
       selection.clearLayers();paintedSelection=selected;
       if(selected){
         const options={renderer,pane:name,interactive:false,lineCap:'butt',lineJoin:'round',opacity:1};
-        L.polyline(selected.path,{...options,color:'#9aa5ac',weight:selectedWidth()+2,className:'kp-tn-selection'}).addTo(selection);
+        selectionEdge=L.polyline(selected.path,{...options,color:'#9aa5ac',weight:selectedWidth()+2,className:'kp-tn-selection'}).addTo(selection);
         L.polyline(selected.path,{...options,color:'#e4e8ea',weight:selectedWidth(),className:'kp-tn-selected-fill'}).addTo(selection);
-        selectionHatch=L.polyline(selected.path,{...options,color:'#89949b',weight:3,className:'kp-tn-selected-hatch'}).addTo(selection);
+        selectionHatch=L.polyline(selected.path,{...options,color:'#89949b',weight:1.5,className:'kp-tn-selected-hatch'}).addTo(selection);
+        selectionSheen=L.polyline(selected.path,{...options,color:'#fff',weight:selectedWidth()-2,lineCap:'round',noClip:true,smoothFactor:0,className:'kp-tn-selected-sheen'}).addTo(selection);
+        selectionSheen.getElement().style.opacity='0';
         for(const point of [selected.path[0],selected.path.at(-1)])L.circleMarker(point,{...options,color:'#9aa5ac',weight:2,radius:5,fillColor:'#fff',fillOpacity:1,className:'kp-tn-portal'}).addTo(selection);
       }
     }
     if(selected){
       const bodyWidth=selectedWidth(),road=window.KPMAPTunnelHatching.prepare(selected.path.map(point=>map.latLngToLayerPoint(point)));
-      const geometry=window.KPMAPTunnelHatching.path(road,bodyWidth,21);
-      const layers=selection.getLayers();layers[0].setStyle({weight:bodyWidth+2});layers[1].setStyle({weight:bodyWidth});
-      const element=selectionHatch.getElement();element.setAttribute('d',geometry);
-      if(selectionGeometry!==geometry){
-        selectionGeometry=geometry;element.replaceChildren();
-        const motion=document.createElementNS('http://www.w3.org/2000/svg','animate');
-        motion.setAttribute('attributeName','d');motion.setAttribute('dur','3.2s');motion.setAttribute('repeatCount','indefinite');motion.setAttribute('calcMode','linear');
-        motion.setAttribute('values',Array.from({length:17},(_,i)=>window.KPMAPTunnelHatching.path(road,bodyWidth,21,i*21/16)).join(';'));
-        element.appendChild(motion);motion.beginElement?.();
-      }
+      const layers=selection.getLayers();
+      const sizes=[bodyWidth+2,bodyWidth,1.5,bodyWidth-2];
+      for(let i=0;i<sizes.length;i++)if(layers[i].options.weight!==sizes[i])layers[i].setStyle({weight:sizes[i]});
+      selectionHatch.getElement().setAttribute('d',window.KPMAPTunnelHatching.path(road,bodyWidth,hatchPitch));
     }
     // Newly visible normal TN paths must stay behind the selected range.
     for(const line of selection.getLayers())line.bringToFront();
@@ -54,8 +68,9 @@
   }
   function popupOpened(event){
     const root=event.popup.getElement()?.querySelector('.kp-facility-detail');
-    selected=matching(root);selectedPopup=selected?event.popup:null;highlight();
+    selected=matching(root);selectedPopup=selected?event.popup:null;
     if(selected){const bounds=L.latLngBounds(selected.path);if(!map.getBounds().pad(-.12).contains(bounds))map.fitBounds(bounds,{padding:[65,75],maxZoom:Math.min(17,map.getZoom()),animate:false});}
+    highlight();if(selected)playSelection();
   }
   function popupClosed(event){if(event.popup===selectedPopup){selected=null;selectedPopup=null;highlight();}}
   function choose(record,event){
@@ -82,7 +97,7 @@
         visible.set(record,lines);
       }else for(let i=0;i<2;i++)if(lines[i].options.weight!==weight+(i===0?2:0))lines[i].setStyle({weight:weight+(i===0?2:0)});
       const road=window.KPMAPTunnelHatching.prepare(record.path.map(point=>map.latLngToLayerPoint(point)));
-      lines[2].getElement().setAttribute('d',window.KPMAPTunnelHatching.path(road,weight,8));
+      lines[2].getElement().setAttribute('d',window.KPMAPTunnelHatching.path(road,weight,hatchPitch));
       const hit=hits.get(record);if(hit.options.weight!==hitWidth(record.roadKey))hit.setStyle({weight:hitWidth(record.roadKey)});
     }
     for(const [record,lines]of visible)if(!wanted.has(record)){lines.forEach(line=>layer.removeLayer(line));layer.removeLayer(hits.get(record));hits.delete(record);visible.delete(record);}

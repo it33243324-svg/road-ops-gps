@@ -442,10 +442,16 @@
   });
   const observer=root.ResizeObserver?new root.ResizeObserver(schedule):null;
   if(observer)observer.observe(plot);else root.addEventListener('resize',schedule);
-  let viewportFrame=0,blurTimer=0,lastMapHeight='';
+  let viewportFrame=0,blurTimer=0,lastMapHeight='',dockLeft=0;
+  const nearestPanel=mapElement.querySelector('.location-panel');
   function measureDock(){
     const next=embedded?Math.ceil(panel.getBoundingClientRect().height):0;
     if(next!==dockHeight){dockHeight=next;mapElement.style.setProperty('--kpmap-slider-dock-height',next+'px');}
+    const nearest=embedded&&nearestPanel?.getBoundingClientRect();
+    const left=nearest?.width>0?Math.ceil(nearest.right-mapElement.getBoundingClientRect().left-mapElement.clientLeft)+12:0;
+    const side=left>0&&mapElement.clientWidth>=Math.max(720,left+376);
+    if(side!==mapElement.classList.contains('kpmap-slider-beside'))mapElement.classList.toggle('kpmap-slider-beside',side);
+    if(side&&left!==dockLeft){dockLeft=left;mapElement.style.setProperty('--kpmap-slider-dock-left',left+'px');}
     return next;
   }
   function setEmbedded(value){
@@ -478,7 +484,7 @@
   }
   function fitViewportSoon(){if(!viewportFrame&&!disposed)viewportFrame=root.requestAnimationFrame(fitViewport);}
   const layoutObserver=root.ResizeObserver?new root.ResizeObserver(fitViewportSoon):null;
-  if(layoutObserver)for(const node of [panel,...doc.querySelectorAll('.kpmap-brand-header,.top,.mapactions')])layoutObserver.observe(node);
+  if(layoutObserver)for(const node of [panel,nearestPanel,...doc.querySelectorAll('.kpmap-brand-header,.top,.mapactions')].filter(Boolean))layoutObserver.observe(node);
   const afterEditing=()=>{clearTimeout(blurTimer);blurTimer=root.setTimeout(fitViewportSoon,200);};
   root.addEventListener('resize',fitViewportSoon);root.visualViewport?.addEventListener('resize',fitViewportSoon);
   map.on('resize',fitViewportSoon);
