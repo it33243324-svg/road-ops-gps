@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>KPMAP｜TN選択の比較プレビュー</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f4;color:#233a47;font:15px/1.6 system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:24px 20px 48px}header{margin-bottom:24px}h1{margin:4px 0;font-size:clamp(23px,4vw,34px)}h2{margin:0;font-size:21px}h3,p{margin:0}header p,section>p{color:#4c6573}small{font-size:12px}.brand{font-size:22px;color:#ae6522;letter-spacing:.03em}section{scroll-margin:18px;margin:28px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}.card{border:1px solid #c5d3da;border-radius:12px;background:white;overflow:hidden}.caption,.controls{padding:12px 15px}.caption p{color:#516674;font-size:13px;min-height:2.6em}.card svg{display:block;width:100%;height:auto;background:#dbe4ce;overflow:hidden}.controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.controls span{font-size:12px;color:#4d6671;margin-right:auto}button,a.nav{display:inline-block;background:white;color:#244d62;border:1px solid #9db5c3;border-radius:6px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #d38c24;outline-offset:2px}nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hit{cursor:pointer}.hit:focus-visible{stroke-opacity:.22}.line{fill:none;stroke-linecap:butt;stroke-linejoin:round}.hatch{fill:none;stroke-linecap:butt;stroke-linejoin:bevel}.pill{paint-order:stroke;stroke:#fff;stroke-width:4;stroke-linejoin:round}.phone .grid{max-width:420px;grid-template-columns:1fr;margin-inline:auto}[hidden]{display:none!important}@media(max-width:690px){main{padding:16px 10px}.grid{grid-template-columns:1fr}.caption p{min-height:0}}
+</style></head><body><main>
+<header><b class="brand">KPMAP</b><h1>TNを選んだときの見え方</h1><p>武田山TNの形で比較。地図の背景は模式図です。カードの「再生」またはTNの線を押すと、選択の演出が始まります。</p><nav><a class="nav" href="#refined">帯と斜線の改善案</a><a class="nav" href="#alternatives">新しい強調 10案</a><button id="phone" aria-pressed="false">スマホ幅にする</button></nav></header>
+<section id="refined"><h2>帯と斜線の改善案</h2><p>新旧を比較できます。調整案は同じ8px間隔で、斜線を1.5pxから1pxへ。流れの周期は3.2秒のままです。</p><div class="grid"></div></section>
+<section id="alternatives"><h2>新しいクリック強調 10案</h2><p>斜線は細いまま固定して、区間の伝え方だけを変えています。気になった案を番号で比較できます。</p><div class="grid"></div></section>
+<small>比較用プレビューです。通常の地図の表示設定は変更していません。</small>
+</main><script src="/tunnel-hatching.js"></script><script>
+const DATA={"tn": "M685.0 199.42 L644.47 207.39 L618.09 210.95 L592.91 213.09 L551.58 215.43 L525.23 214.95 L475.57 213.53 L458.95 212.61 L429.0 209.74 L391.7 203.84 L356.79 197.46 L326.62 191.07 L297.87 184.45 L273.89 177.78 L258.44 171.4 L239.68 163.6 L223.26 155.81 L182.43 134.03 L114.48 95.89 L75.51 74.85 L75.0 74.57", "road": "M867.8 167.64 L824.8 174.02 L774.17 182.79 L739.96 188.45 L710.05 194.14 L685.34 199.35 L644.47 207.39 L618.09 210.95 L592.91 213.09 L551.58 215.43 L525.23 214.95 L475.57 213.53 L458.95 212.61 L429.0 209.74 L391.7 203.84 L356.79 197.46 L326.62 191.07 L297.87 184.45 L273.89 177.78 L258.44 171.4 L239.68 163.6 L223.26 155.81 L182.43 134.03 L114.48 95.89 L75.51 74.85 L51.3 61.6 L24.92 49.27 L-7.86 34.81 L-39.7 21.56 L-72.97 10.21 L-97.92 3.83", "ends": [[685.0, 199.42], [75.0, 74.57]], "label": [356.79, 197.46], "marks": [{"kp": 287.5, "point": [581.82, 213.74]}, {"kp": 288, "point": [402.92, 205.62]}, {"kp": 288.5, "point": [230.33, 159.16]}, {"kp": 289, "point": [72.71, 73.31]}]};
+const variants=[
+ ['old','現行版','太めの斜線が流れ、選択時に白い帯が通る。比較用です。'],
+ ['soft','調整案 · 柔らかい光','斜線を細く。広い帯は残しつつ、白さを抑えて前後をグラデーションで溶かす。'],
+ ['rim','01 · インクの縁','細い青灰の輪郭がすっと現れる。最も静かに選択範囲を示す。'],
+ ['ends','02 · 入口と出口のリング','両端に小さなリングが一度だけ広がる。どこからどこまでかが主役。'],
+ ['draw','03 · 区間をなぞる','一本の細い色線が端から端まで一度だけ伸び、範囲を描く。'],
+ ['center','04 · 中央から両端へ','クリックした区間が中央から両端に開く。進行方向を示さない対称の動き。'],
+ ['fade','05 · 周囲を一段しずめる','周辺だけ淡くして、選んだトンネルとKPを読みやすくする。'],
+ ['caps','06 · 端点ブラケット','始点と終点に短い横棒が付く。境界を地図記号のように示す。'],
+ ['label','07 · 名前を持ち上げる','名前が地図から少し浮き、細い引き出し線で選択したTNにつながる。'],
+ ['halo','08 · 柔らかい縁光','全区間に淡い輪郭光が一度だけ広がって消える。白い帯は走らない。'],
+ ['dots','09 · 点線で外枠を示す','外側に細かい点線を添えて、クリックした区間だけ形を変える。'],
+ ['ticks','10 · 始点・終点の目印','両端に小さな「入口」「出口」の代わりとして、方向に依存しない「端点」タグを出す。']
+];
+const points=[...DATA.tn.matchAll(/[ML]([0-9.-]+) ([0-9.-]+)/g)].map(m=>[+m[1],+m[2]]);
+const H=KPMAPTunnelHatching,road=H.prepare(points),length=road.length,normal=H.path(road,16,8);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>1-(1-clamp(x))**3;
+function diagram(index){
+ const path=(cls,stroke,w,extra='')=>'<path class="line '+cls+'" d="'+DATA.tn+'" stroke="'+stroke+'" stroke-width="'+w+'" '+extra+'/>';
+ const dash=(p,n)=>p.map((v,j)=>v+(j===0?n:0)).join(' ');
+ const caps=[0,length].map(at=>{const p=road.at(at,-14),q=road.at(at,14);return '<path d="M'+p.x+' '+p.y+'L'+q.x+' '+q.y+'" stroke="#375f70" stroke-width="2.2"/>';}).join('');
+ const ends=DATA.ends.map(([x,y],i)=>'<g><circle cx="'+x+'" cy="'+y+'" r="4" fill="#fff" stroke="#70939f" stroke-width="1.5"/><circle class="ring" cx="'+x+'" cy="'+y+'" r="10" fill="none" stroke="#447891" stroke-width="2" opacity="0"/><text class="endpoint" x="'+(x+(i===0?-25:24))+'" y="'+(y-16)+'" font-size="12" text-anchor="middle" fill="#284f64" opacity="0">端点</text></g>').join('');
+ const marks=DATA.marks.map((m,i)=>'<text class="pill" x="'+dash(m.point,0).split(' ')[0]+'" y="'+(m.point[1]+(i%2?-24:26))+'" text-anchor="middle" fill="#22628b" font-size="13" font-weight="650">'+m.kp.toFixed(1)+' KP</text>').join('');
+ return '<svg viewBox="0 0 760 320" aria-label="武田山TNの模式図"><defs><linearGradient id="light-'+index+'" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".26" stop-color="#f5fcff" stop-opacity=".38"/><stop offset=".52" stop-color="#fff" stop-opacity=".66"/><stop offset=".77" stop-color="#f5fcff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>'+
+ '<rect width="760" height="320" fill="#e6ead8"/><path fill="#cfddba" d="M0 0H230L270 100 200 215 0 270ZM760 0H505L565 110 690 177 760 92Z"/><path stroke="#f7f3e9" stroke-width="53" fill="none" d="M0 267Q172 164 318 267T760 248"/><path stroke="#fffcf4" stroke-width="4" fill="none" opacity=".8" d="M70 0l90 320M180 0l90 320M520 0l96 320M660 0l70 320M0 75l268 -38M490 25l270 56M0 185l230 -52"/>'+
+ '<path class="line" d="'+DATA.road+'" stroke="#fff" stroke-width="20"/><path class="line" d="'+DATA.road+'" stroke="#2b8ee5" stroke-width="16"/><rect class="veil" width="760" height="320" fill="#f5f4ee" opacity="0"/>'+
+ path('halo','#f4feff',34,'opacity="0"')+path('detail','#447589',25,'opacity="0"')+path('edge','#7e94a5',18)+path('core','#d8e1e7',16)+
+ '<path class="hatch" d="'+normal+'" stroke="#89949b" stroke-width="1"/>'+path('sheen','#fff',16,'opacity="0"')+path('trace','#4b8498',2.2,'opacity="0" transform="translate(0 -11)"')+
+ '<g class="caps" opacity="0">'+caps+'</g><g class="portals" opacity="0">'+ends+'</g>'+marks+
+ '<path class="leader" stroke="#577f92" stroke-width="1.5" opacity="0" d="M'+DATA.label[0]+' '+(DATA.label[1]+8)+'v22"/>'+
+ '<g class="label" transform="translate('+DATA.label[0]+' '+(DATA.label[1]+38)+')"><rect x="-49" y="-12" width="98" height="24" rx="5" fill="#fff" stroke="#9ab4be"/><text text-anchor="middle" y="4" font-size="13" fill="#345664" font-weight="650">武田山TN</text></g>'+
+ path('hit','#2b6283',42,'stroke-opacity="0" role="button" tabindex="0" aria-label="武田山TNを選択して再生"')+'</svg>';
+}
+const groups=[document.querySelector('#refined .grid'),document.querySelector('#alternatives .grid')];
+const cards=variants.map(([id,title,desc],i)=>{
+ const card=document.createElement('article');card.className='card';card.dataset.variant=id;
+ card.innerHTML='<div class="caption"><h3>'+title+'</h3><p>'+desc+'</p></div>'+diagram(i)+'<div class="controls"><span>未選択</span><button type="button" class="play">再生</button><button type="button" class="reset" disabled>選択解除</button></div>';
+ groups[i<2?0:1].append(card);
+ const els=Object.fromEntries(['edge','core','detail','hatch','halo','sheen','trace','caps','portals','veil','label','leader','hit'].map(c=>[c,card.querySelector('.'+c)]));
+ const item={i,id,card,els,selected:false,start:null,elapsed:0,visible:!window.IntersectionObserver,frame:0};
+ const play=()=>{item.elapsed=0;item.start=null;item.selected=true;paint(item,0);status(item);schedule(item);};
+ const reset=()=>{item.selected=false;if(item.frame)cancelAnimationFrame(item.frame);item.frame=0;paint(item,0);status(item);};
+ card.querySelector('.play').onclick=play;card.querySelector('.reset').onclick=reset;els.hit.onclick=play;
+ els.hit.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play();}};
+ return item;
+});
+function attr(el,props){for(const [key,value] of Object.entries(props))el.setAttribute(key,value);}
+function status(item){item.card.querySelector('.controls span').textContent=item.selected?'選択中':'未選択';item.card.querySelector('.reset').disabled=!item.selected;item.els.hit.setAttribute('aria-pressed',String(item.selected));}
+function paint(item,ms){
+ const {id,i,selected:on,els:e}=item,motion=!reduced.matches,t=on?(motion?ms:1600):0,progress=ease(t/680);
+ const compared=i<2,flow=on&&compared&&motion?(t%3200)/3200*8:0;
+ attr(e.edge,{stroke:on?'#9aa5ac':'#7e94a5','stroke-width':on?20:18});
+ attr(e.core,{stroke:on?'#e4e8ea':'#d8e1e7','stroke-width':on?18:16});
+ attr(e.hatch,{d:on?H.path(road,18,8,flow):normal,'stroke-width':on&&id==='old'?1.5:1,stroke:on?'#89949b':'#9eb1c1'});
+ attr(e.portals,{opacity:on?1:0});
+ if(compared){
+  const sweep=clamp(t/1450),band=id==='soft'?142:104;
+  if(id==='soft'){
+   const at=sweep*(length+band)-band/2;
+   const p=road.at(Math.max(0,at-75),0),q=road.at(Math.min(length,at+75),0);
+   attr(item.card.querySelector('linearGradient'),{x1:p.x,y1:p.y,x2:q.x,y2:q.y});
+   attr(e.sheen,{stroke:'url(#light-'+i+')','stroke-width':16});
+  }
+  attr(e.sheen,{'stroke-dasharray':band+' '+(length+2*band),'stroke-dashoffset':band-(length+2*band)*sweep,opacity:on?(id==='soft'?.46:.76)*Math.sin(Math.PI*sweep):0});
+ }
+ if(id==='rim')attr(e.detail,{opacity:on?.85*progress:0,'stroke-width':23,stroke:'#668d9d'});
+ if(id==='ends')for(const ring of item.card.querySelectorAll('.ring'))attr(ring,{r:5+14*progress,opacity:on?.85*(1-clamp(t/950)):0});
+ if(id==='draw')attr(e.trace,{'stroke-dasharray':length*progress+' '+length,opacity:on?.92:0});
+ if(id==='center')attr(e.detail,{'stroke-dasharray':length*progress+' '+(3*length),'stroke-dashoffset':-length*(1-progress)/2,opacity:on?.82:0});
+ if(id==='fade')attr(e.veil,{opacity:on?.64*progress:0});
+ if(id==='caps')attr(e.caps,{opacity:on?progress:0});
+ if(id==='label'){attr(e.label,{transform:'translate('+DATA.label[0]+' '+(DATA.label[1]+38-(on?13*progress:0))+')'});attr(e.leader,{opacity:on?progress:0});}
+ if(id==='halo')attr(e.halo,{'stroke-width':20+16*progress,opacity:on?.93*Math.sin(Math.PI*clamp(t/1150)):0});
+ if(id==='dots')attr(e.detail,{'stroke-width':25,'stroke-dasharray':'2 7',opacity:on?progress:0});
+ if(id==='ticks')for(const tick of item.card.querySelectorAll('.endpoint'))attr(tick,{opacity:on?progress:0});
+}
+function schedule(item){
+ if(item.frame||!item.selected||!item.visible||document.hidden||reduced.matches||item.elapsed>=1600&&item.i>=2)return;
+ item.frame=requestAnimationFrame(now=>{
+   item.frame=0;item.elapsed+=item.start===null?0:Math.min(50,now-item.start);item.start=now;
+   paint(item,item.elapsed);schedule(item);
+ });
+}
+function stop(item){if(item.frame)cancelAnimationFrame(item.frame);item.frame=0;item.start=null;}
+if(window.IntersectionObserver){const observer=new IntersectionObserver(entries=>{for(const entry of entries){const item=cards.find(c=>c.card===entry.target);item.visible=entry.isIntersecting;if(!item.visible)stop(item);else schedule(item);}});for(const item of cards)observer.observe(item.card);}
+document.addEventListener('visibilitychange',()=>cards.forEach(item=>{if(document.hidden)stop(item);else schedule(item);}));
+reduced.addEventListener?.('change',()=>cards.forEach(item=>{stop(item);paint(item,item.elapsed);schedule(item);}));
+document.getElementById('phone').onclick=function(){const on=document.querySelector('main').classList.toggle('phone');this.setAttribute('aria-pressed',String(on));this.textContent=on?'通常幅に戻す':'スマホ幅にする';};
+</script></body></html>
