@@ -63,7 +63,14 @@ for(const width of [320,390,736,1280,1815]){
   assert(ruler.classList.contains('has-pin-controls'),'倍率 shares a packed PIN row without a separate top strip');
   assert.equal(doc.querySelectorAll('.kp-pin-map-anchor').length,5);assert.equal(doc.querySelectorAll('.kp-pin-map-label').length,5);assert.equal(ruler.querySelectorAll('.kr-pin-label').length,5);
   for(const label of Object.values(core.names)){assert([...doc.querySelectorAll('.kp-pin-map-label>span')].some(e=>e.textContent===label));assert([...ruler.querySelectorAll('.kr-pin-label>span')].some(e=>e.textContent===label));}
-  assert.equal(ruler.querySelectorAll('.kr-pin-sections line').length,3);assert.equal(doc.querySelectorAll('.kp-pin-section').length,3);
+  assert.equal(ruler.querySelectorAll('.kr-pin-sections line').length,0);assert.equal(doc.querySelectorAll('.kp-pin-section').length,0);
+  assert(doc.querySelector('.kp-pin-key').hidden);
+  for(const key of core.keys){
+    const mapIcon=doc.querySelector('.kp-pin-map-anchor[data-pin-point="'+key+'"] svg[data-pin-icon="'+key+'"]'),rulerIcon=ruler.querySelector('.kr-pin-label[data-pin-point="'+key+'"] svg[data-pin-icon="'+key+'"]');
+    assert(mapIcon&&rulerIcon);assert.equal(mapIcon.getAttribute('aria-hidden'),'true');
+    if(key==='stand'){assert.equal(mapIcon.textContent,'工事中');assert.equal(rulerIcon.textContent,'');}
+    if(key==='start'||key==='finish')assert.equal(mapIcon.querySelector('rect').getAttribute('fill'),key==='start'?'#ffe370':'#b6222d');
+  }
   assert(ruler.classList.contains('has-pin-plan'));assert(w.KPMAPKpRuler.getState().available,'PIN can supply a ruler reference before the first normal KP selection');
   assert.equal(w.eval('pickedKp'),null,'PIN input does not overwrite the ordinary KP selection');
   const entered=()=>Array.from(dialog.querySelectorAll('[data-pin-value]'),e=>e.value);
@@ -87,12 +94,12 @@ for(const width of [320,390,736,1280,1815]){
   const automatic=$('[data-pin-value="finish"]');automatic.focus();enter(automatic);assert.equal(doc.activeElement,automatic);
   $('[data-distance="custom"]').click();const customDistance=$('[data-pin-value="distance"]');customDistance.focus();enter(customDistance);assert.equal(doc.activeElement,customDistance,'Enter does not navigate from taper-distance input');$('[data-distance="300"]').click();
   const view=$('.kp-pin-view');assert(!view.disabled);assert.equal(view.parentElement.lastElementChild,view);
-  const fit=map.fitBounds;let fitCalls=0,fitOptions,expectedOverview;
-  map.fitBounds=function(bounds,options){fitCalls++;fitOptions=options;const padding=w.L.point(options.paddingTopLeft).add(w.L.point(options.paddingBottomRight));expectedOverview=Math.max(this.getMinZoom(),Math.min(17,this.getBoundsZoom(bounds,false,padding))-1);return fit.call(this,bounds,options);};
+  const fit=map.fitBounds;let fitCalls=0,fitOptions,expectedOverview,fitBounds;
+  map.fitBounds=function(bounds,options){fitCalls++;fitOptions=options;fitBounds=bounds;const padding=w.L.point(options.paddingTopLeft).add(w.L.point(options.paddingBottomRight));expectedOverview=Math.max(this.getMinZoom(),Math.min(17,this.getBoundsZoom(bounds,false,padding))-1);return fit.call(this,bounds,options);};
   view.click();await wait(50);map.fitBounds=fit;
   assert.equal(fitCalls,1,'View fits once without an extra mobile close fit');assert(Math.abs(fitOptions.maxZoom-expectedOverview)<1e-7);assert(Math.abs(map.getZoom()-expectedOverview)<1e-7,'View leaves one full zoom level beyond the previous padded fit');assert.equal(fitOptions.animate,false);
   assert.equal(api.getState().open,width>700,'Desktop keeps its window; mobile closes the modal');
-  map.eachLayer(line=>{if(line.options.pinPhase)assert(map.getBounds().contains(line.getBounds()),'The full regulation geometry fits inside the map');});
+  assert(fitBounds.isValid()&&map.getBounds().contains(fitBounds),'Overview still fits the full hidden regulation geometry');
   const overviewZoom=map.getZoom();api.open();view.click();await wait(40);assert.equal(map.getZoom(),overviewZoom,'Repeated viewing keeps the same overview rather than zooming out again');
   assert.equal(api.getState().start,294.8);assert.equal(w.eval('pickedKp'),null);api.open();
   const paths=Array.from(doc.querySelectorAll('.kp-pin-section'));const marker=doc.querySelector('.kp-pin-map-label[data-pin-point="start"]');

@@ -74,6 +74,7 @@
   let drag=null,frame=0,motion=0,animationTarget=null,ownSelection=false,inView=true,disposed=false;
   let renderKey='',movingGroup=null,numericLabels=[],facilityNodes=[],track=null,lastValue='';
   let wheelTimer=0,pulseTimer=0,directionTimer=0,effects=[];
+  const showPinSections=root.KPMAPUiLayout?.pinSections!==false;
   let pinPlan=null,pinTrack=null,pinGeometryKey='',pinDrawKey='';
   const pinLeaders=make('svg',{class:'kr-pin-leaders','aria-hidden':'true'}),pinLabels=doc.createElement('div'),pinButtons=new Map(),pinSegments=new Map(),pinDots=new Map(),pinLinks=new Map(),pinStyles=new WeakMap();
   const pinAttr=(node,key,value)=>{value=String(value);if(node.getAttribute(key)!==value)node.setAttribute(key,value);};
@@ -204,11 +205,11 @@
     const controlSlot=packed.labels.find(p=>p.key==='controls');packed.labels=packed.labels.filter(p=>p.key!=='controls');
     if(panel.classList.contains('has-pin-controls')!==!!controlSlot)panel.classList.toggle('has-pin-controls',!!controlSlot);
     pinStyle(controls,'left',controlSlot?controlSlot.left+'px':'auto');pinStyle(controls,'right',controlSlot?'auto':'8px');pinStyle(controls,'top',controlSlot?(8+controlSlot.lane*53+(46-controlHeight)/2)+'px':'4px');
-    const show=packed.labels.length>0||visible&&pinPlan.segments.some(s=>Math.max(s.from,s.to)>=view.high-width/view.pixels&&Math.min(s.from,s.to)<=view.high);
+    const show=packed.labels.length>0||showPinSections&&visible&&pinPlan.segments.some(s=>Math.max(s.from,s.to)>=view.high-width/view.pixels&&Math.min(s.from,s.to)<=view.high);
     if(panel.classList.contains('has-pin-plan')!==!!show)panel.classList.toggle('has-pin-plan',!!show);pinStyle(panel,'--kr-pin-space',(show?packed.space:0)+'px');
     pinAttr(pinLeaders,'viewBox','0 0 '+width+' '+(122+(show?packed.space:0)));
     const wantedSegments=new Set();
-    if(visible&&pinTrack)for(const s of pinPlan.segments){
+    if(showPinSections&&visible&&pinTrack)for(const s of pinPlan.segments){
       const a=Math.max(0,Math.min(width,position(s.from))),b=Math.max(0,Math.min(width,position(s.to)));
       if(Math.abs(a-b)<.001)continue;
       wantedSegments.add(s.type);let line=pinSegments.get(s.type);if(!line){line=make('line',{y1:96,y2:96,'stroke-width':18,'data-phase':s.type});pinTrack.appendChild(line);pinSegments.set(s.type,line);}
@@ -218,9 +219,9 @@
     const wanted=new Set();
     for(const p of packed.labels){
       wanted.add(p.key);let button=pinButtons.get(p.key);
-      if(!button){button=doc.createElement('button');button.type='button';button.className='kr-pin-label';button.dataset.pinPoint=p.key;button.innerHTML='<span></span><small></small>';button.onclick=()=>root.dispatchEvent(new CustomEvent('kpmap-pin-point-selected',{detail:{roadKey:pinPlan.roadKey,key:p.key}}));pinLabels.appendChild(button);pinButtons.set(p.key,button);}
+      if(!button){button=doc.createElement('button');button.type='button';button.className='kr-pin-label';button.dataset.pinPoint=p.key;button.innerHTML='<span></span><small></small>'+root.KPMAPPinPointIcon(p.key,true);button.onclick=()=>root.dispatchEvent(new CustomEvent('kpmap-pin-point-selected',{detail:{roadKey:pinPlan.roadKey,key:p.key}}));pinLabels.appendChild(button);pinButtons.set(p.key,button);}
       const top=8+p.lane*53;pinStyle(button,'left',(p.left+p.width/2)+'px');pinStyle(button,'top',top+'px');pinStyle(button,'width',p.width+'px');pinStyle(button,'--pin-color',p.color);
-      pinText(button.firstElementChild,p.label);pinText(button.lastElementChild,root.KPMAPPinPlanCore.format(p.kp)+' KP');pinAttr(button,'aria-label',p.label+' '+p.kp+' KP');pinAttr(button,'aria-pressed',pinPlan.active===p.key);
+      pinText(button.firstElementChild,p.label);pinText(button.children[1],root.KPMAPPinPlanCore.format(p.kp)+' KP');pinAttr(button,'aria-label',p.label+' '+p.kp+' KP');pinAttr(button,'aria-pressed',pinPlan.active===p.key);
       let link=pinLinks.get(p.key);if(!link){link=make('path',{fill:'none','stroke-width':1.2,opacity:.8});pinLeaders.appendChild(link);pinLinks.set(p.key,link);}pinAttr(link,'d','M'+(p.left+p.width/2)+' '+(top+46)+'L'+p.x+' '+(packed.space+86));pinAttr(link,'stroke',p.color);
       let dot=pinDots.get(p.key);if(!dot&&pinTrack){dot=make('circle',{cy:96,r:5,stroke:'#fff','stroke-width':1.5});pinTrack.appendChild(dot);pinDots.set(p.key,dot);}if(dot){pinAttr(dot,'cx',p.x);pinAttr(dot,'fill',p.color);}
     }

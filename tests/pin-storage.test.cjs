@@ -53,7 +53,7 @@ function controls(app){
   c.api.open();assert(c.dialog.querySelector('[data-pin-value="stand"]').parentElement.classList.contains('is-empty'));
   c.slot(3);assert.equal(c.api.getState().stand,.2,'Explicit slot loading is independent of the newer automatic draft');
   c.api.close();const fullscreenLaunch=c.doc.querySelector('.map-fullscreen-google').nextElementSibling.querySelector('.kp-pin-launch');fullscreenLaunch.click();await wait(40);assert(c.dialog.open);assert.equal(c.api.getState().enabled,true,'Fullscreen enables the shared editor and display');
-  assert.equal(c.doc.querySelectorAll('.kp-pin-section').length,3);assert.equal(c.doc.querySelectorAll('.kr-pin-label').length,5);
+  assert.equal(c.doc.querySelectorAll('.kp-pin-section').length,0);assert.equal(c.doc.querySelectorAll('.kr-pin-label').length,5);
   assert(!c.doc.querySelector('.kp-pin-map-overlay').hidden);assert.equal(c.doc.querySelectorAll('.kp-pin-launch.is-enabled').length,2);
   fullscreenLaunch.click();assert(!c.dialog.open);assert.equal(c.api.getState().enabled,false);assert.equal(c.doc.activeElement,fullscreenLaunch);
   assert.equal(c.doc.querySelectorAll('.kp-pin-section,.kr-pin-label').length,0);

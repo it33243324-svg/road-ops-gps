@@ -2,6 +2,7 @@
   'use strict';
   if(typeof map==='undefined'||typeof D==='undefined'||!window.KPMAPPinPlanCore)return;
   const core=KPMAPPinPlanCore,container=map.getContainer(),positionCache=new Map();
+  const showSections=window.KPMAPUiLayout?.pinSections!==false;
   const colors={phone:'#8752bf',stand:'#d99a10',taper:'#ed6543',parallel:'#189777'};
   const phases={phone:'phone',stand:'stand',start:'taper',finish:'parallel',end:'parallel'};
   const launches=[],launchGroups=[],markers=new Map(),svgNS='http://www.w3.org/2000/svg';
@@ -39,6 +40,7 @@
   const dialog=document.createElement('dialog');dialog.id='kpmapPinWindow';dialog.className='kp-pin-window';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-labelledby','kpmapPinTitle');dialog.setAttribute('aria-modal','false');dialog.dataset.modal='false';
   const field=(key,readonly=false)=>'<label class="kp-pin-field '+(key==='end'?'kp-pin-end':'')+'" data-field="'+key+'"><span class="kp-pin-caption">'+core.names[key]+(readonly?'<small>自動</small>':'')+'</span><span class="kp-pin-input"><input type="number" step="0.001" inputmode="decimal" data-pin-value="'+key+'" aria-label="'+core.names[key]+'" aria-describedby="kpmapPinError" '+(readonly?'readonly':'')+'><span>KP</span></span></label>';
   dialog.innerHTML='<div class="kp-pin-head"><span id="kpmapPinTitle" class="kp-pin-title">規制補助</span><button type="button" class="kp-pin-close" aria-label="規制操作画面を閉じる">×</button></div><div class="kp-pin-summary"><div class="kp-pin-road-line"><select class="kp-pin-road-select" aria-label="規制の道路"></select><output class="kp-pin-road-direction" aria-label="規制の上下線" aria-live="polite"></output></div><div class="kp-pin-total-row"><span>規制距離</span><output class="kp-pin-total" aria-label="規制距離">—<small>km</small></output></div></div><div class="kp-pin-form">'+field('phone')+field('stand')+field('start')+field('finish',true)+'<div class="kp-pin-distance"><span class="kp-pin-caption">テーパー距離</span><div class="kp-pin-presets" role="group" aria-label="テーパー距離"><button type="button" data-distance="300" aria-pressed="true">300 m</button><button type="button" data-distance="200" aria-pressed="false">200 m</button><button type="button" data-distance="custom" aria-pressed="false">自由入力</button></div><label class="kp-pin-custom" hidden><span class="kp-pin-input"><input type="number" min="1" step="1" inputmode="numeric" data-pin-value="distance" aria-label="自由入力のテーパー距離" aria-describedby="kpmapPinError"><span>m</span></span></label></div>'+field('end')+'</div><p class="kp-pin-error" id="kpmapPinError" role="alert"></p><div class="kp-pin-key"><span style="--pin-color:'+colors.stand+'"><i></i>立標区間</span><span style="--pin-color:'+colors.taper+'"><i></i>テーパー</span><span style="--pin-color:'+colors.parallel+'"><i></i>平行部</span></div><div class="kp-pin-foot"><button type="button" class="kp-pin-view" disabled>規制区間を見る</button></div>';
+  dialog.querySelector('.kp-pin-key').hidden=!showSections;
   const form=dialog.querySelector('.kp-pin-form'),phoneField=form.querySelector('[data-field="phone"]'),distanceField=form.querySelector('.kp-pin-distance');
   const routeFlow=document.createElement('div');routeFlow.className='kp-pin-route';
   const phaseRows=[];
@@ -94,7 +96,7 @@
   const overlay=document.createElement('div');overlay.className='kp-pin-map-overlay';overlay.setAttribute('aria-label','規制補助の地点');
   const leaders=svg('svg',{class:'kp-pin-leaders','aria-hidden':'true'});overlay.appendChild(leaders);container.appendChild(overlay);L.DomEvent.disableClickPropagation(overlay);
   map.createPane('pinPlanPane');map.getPane('pinPlanPane').style.zIndex='450';map.getPane('pinPlanPane').style.pointerEvents='none';
-  const renderer=L.svg({pane:'pinPlanPane',padding:.4}),lines=L.layerGroup().addTo(map),sectionLayers=new Map();
+  const renderer=L.svg({pane:'pinPlanPane',padding:.4}),lines=L.layerGroup(),sectionLayers=new Map();
   function addLaunch(after){
     if(!after)return;
     const group=document.createElement('span');group.className='kp-pin-launch-group';
@@ -111,7 +113,7 @@
   }
   function setEnabled(value){
     value=!!value;if(value===enabled)return;enabled=value;lastGeometry='';lastPinView='';
-    if(enabled)lines.addTo(map);else{cancelPins();lines.remove();}
+    if(enabled){if(showSections)lines.addTo(map);}else{cancelPins();lines.remove();}
     syncEnabled();update();
   }
   const compact=()=>window.innerWidth<=700;
@@ -252,9 +254,9 @@
     map.fitBounds(bounds,{paddingTopLeft,paddingBottomRight,maxZoom:overviewZoom,animate:false});
     container.scrollIntoView?.({block:'start',behavior:'auto'});schedule();
   }
-  function marker(point,index){
+  function marker(point){
     let record=markers.get(point.key);if(record)return record;
-    const anchor=document.createElement('button');anchor.type='button';anchor.className='kp-pin-map-anchor';anchor.dataset.pinPoint=point.key;anchor.innerHTML='<span class="kp-pin-drop"><b>'+(index+1)+'</b></span>';
+    const anchor=document.createElement('button');anchor.type='button';anchor.className='kp-pin-map-anchor';anchor.dataset.pinPoint=point.key;anchor.innerHTML=window.KPMAPPinPointIcon(point.key);
     const label=document.createElement('button');label.type='button';label.className='kp-pin-map-label';label.dataset.pinPoint=point.key;label.innerHTML='<span></span><small></small>';
     anchor.onclick=label.onclick=e=>{e.preventDefault();e.stopPropagation();const p=shape?.points.find(p=>p.key===point.key);if(p)navigate(p);};
     const leader=svg('line',{'stroke-width':1.7,opacity:.85});leaders.appendChild(leader);
@@ -276,7 +278,7 @@
     }
     const blocked=blockedRect;
     for(const point of plan.points){
-      wanted.add(point.key);const record=marker(point,core.keys.indexOf(point.key)),p=map.latLngToContainerPoint(point.point),onScreen=p.x>=-24&&p.y>=-24&&p.x<=w+24&&p.y<=h+24;
+      wanted.add(point.key);const record=marker(point),p=map.latLngToContainerPoint(point.point),onScreen=p.x>=-24&&p.y>=-24&&p.x<=w+24&&p.y<=h+24;
       for(const e of [record.anchor,record.label]){if(e.hidden!==!onScreen)e.hidden=!onScreen;style(e,'--pin-color',point.color);attr(e,'aria-pressed',plan.active===point.key);attr(e,'aria-label',point.label+' '+core.format(point.kp)+' KP');}
       attr(record.leader,'visibility',onScreen?'visible':'hidden');text(record.name,point.label);text(record.value,core.format(point.kp)+' KP');if(!onScreen)continue;
       style(record.anchor,'transform','translate3d('+p.x.toFixed(2)+'px,'+p.y.toFixed(2)+'px,0) translate(-50%,-100%) scale(var(--pin-scale))');
@@ -312,5 +314,5 @@
   window.KPMAPPinPlan={getState:()=>({...model(),open,modal,enabled,selectedSlot}),open:()=>openWindow(launches[0]),close:closeWindow,setEnabled};
   map.on('unload',()=>{disposed=true;closeWindow();cancelPins();lines.remove();sectionLayers.clear();renderer.remove();overlay.remove();dialog.remove();backdrop.remove();launchGroups.forEach(e=>e.remove());resizeObserver?.disconnect();visibilityObserver?.disconnect();map.off('move rotate',schedule);map.off('resize',resize);map.off('zoomstart',zoomStart);map.off('zoomend',zoomEnd);document.removeEventListener('keydown',keydown,true);document.removeEventListener('focusin',keepFocus,true);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('resize',resize);document.removeEventListener('fullscreenchange',resize);r.removeEventListener('change',syncRoad);window.removeEventListener('kpmap-kp-selected',syncRoad);window.removeEventListener('kpmap-pin-point-selected',choose);document.getElementById('legend')?.removeEventListener('click',legendChanged);window.KPMAPKpRuler?.setPlan(null);});
   if(restored&&r.value!==roadKey){r.value=roadKey;r.dispatchEvent(new Event('change',{bubbles:true}));}
-  if(!enabled)lines.remove();syncEnabled();update();
+  if(enabled&&showSections)lines.addTo(map);syncEnabled();update();
 })();
