@@ -7,14 +7,25 @@
   map.createPane('tunnelRangeHitPane');const hitPane=map.getPane('tunnelRangeHitPane');hitPane.style.zIndex='420';hitPane.style.pointerEvents='none';
   const hitRenderer=L.svg({pane:'tunnelRangeHitPane',padding:.5}),hits=new Map();
   const renderer=L.svg({pane:name,padding:.5}),layer=L.layerGroup().addTo(map),selection=L.layerGroup().addTo(map),visible=new Map();
-  const hatchPitch=8;
+  const hatchPitch=8,flowDuration='3.2s';
   let frame=0,disposed=false,selected=null,selectedPopup=null,paintedSelection=null,onScreen=true;
-  let selectionHatch=null,selectionSheen=null,selectionEdge=null,effects=[];
+  let selectionHatch=null,selectionSheen=null,selectionEdge=null,effects=[],flowFrames='',flowGeometry='';
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   function clearEffects(){for(const effect of effects)effect.cancel();effects=[];}
   function syncMotion(){
-    if(disposed||document.hidden||!onScreen||reduced?.matches||!selected||
-       !map.getBounds().intersects(L.latLngBounds(selected.path)))clearEffects();
+    const element=selectionHatch?.getElement();
+    const stopped=disposed||document.hidden||!onScreen||reduced?.matches||!selected||
+       !map.getBounds().intersects(L.latLngBounds(selected.path));
+    if(stopped){clearEffects();element?.querySelector('animate')?.remove();return;}
+    if(!element||!flowFrames||element.querySelector('animate'))return;
+    const motion=document.createElementNS('http://www.w3.org/2000/svg','animate');
+    motion.setAttribute('attributeName','d');
+    motion.setAttribute('begin','indefinite');
+    motion.setAttribute('dur',flowDuration);
+    motion.setAttribute('repeatCount','indefinite');
+    motion.setAttribute('calcMode','linear');
+    motion.setAttribute('values',flowFrames);
+    element.appendChild(motion);motion.beginElement?.();
   }
   function playSelection(){
     clearEffects();
@@ -43,7 +54,7 @@
   }
   function highlight(){
     if(paintedSelection!==selected){
-      clearEffects();selectionHatch=selectionSheen=selectionEdge=null;
+      clearEffects();selectionHatch=selectionSheen=selectionEdge=null;flowFrames=flowGeometry='';
       selection.clearLayers();paintedSelection=selected;
       if(selected){
         const options={renderer,pane:name,interactive:false,lineCap:'butt',lineJoin:'round',opacity:1};
@@ -60,7 +71,14 @@
       const layers=selection.getLayers();
       const sizes=[bodyWidth+2,bodyWidth,1.5,bodyWidth-2];
       for(let i=0;i<sizes.length;i++)if(layers[i].options.weight!==sizes[i])layers[i].setStyle({weight:sizes[i]});
-      selectionHatch.getElement().setAttribute('d',window.KPMAPTunnelHatching.path(road,bodyWidth,hatchPitch));
+      const hatching=window.KPMAPTunnelHatching,element=selectionHatch.getElement();
+      const geometry=hatching.path(road,bodyWidth,hatchPitch);
+      element.setAttribute('d',geometry);
+      if(flowGeometry!==geometry){
+        flowGeometry=geometry;
+        flowFrames=geometry?Array.from({length:17},(_,i)=>hatching.path(road,bodyWidth,hatchPitch,i*hatchPitch/16)).join(';'):'';
+        element.querySelector('animate')?.remove();
+      }
     }
     // Newly visible normal TN paths must stay behind the selected range.
     for(const line of selection.getLayers())line.bringToFront();
