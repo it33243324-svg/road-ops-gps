@@ -35,7 +35,7 @@ const locationPanel = '<section class="location-panel" id="locationPanel" aria-l
 if (!html.includes('id="locationPanel"')) html = html.replace(mapAnchor, mapAnchor + locationPanel + panel);
 const scriptAnchor = '</body>';
 if (!html.includes(scriptAnchor)) throw new Error('traffic script insertion point not found');
-html = html.replace(scriptAnchor, '<script src="/traffic-landmarks.js"></script><script src="/traffic-location.js"></script><script src="/traffic-presentation.js"></script><script src="/traffic-sections.js"></script><script src="/traffic-log.js"></script><script src="/traffic-client.js"></script><script src="/map-spatial.js"></script><script src="/location-client.js"></script><script src="/location-quality.js"></script><script src="/location-ui.js"></script><script src="/map-controls.js"></script><script src="/map-tile-continuity.js"></script><script src="/map-tile-recovery.js"></script><script src="/map-aerial.js"></script>' + scriptAnchor);
+html = html.replace(scriptAnchor, '<script src="/traffic-landmarks.js"></script><script src="/traffic-location.js"></script><script src="/traffic-presentation.js"></script><script src="/traffic-sections.js"></script><script src="/traffic-log.js"></script><script src="/traffic-client.js"></script><script src="/map-spatial.js"></script><script src="/location-client.js"></script><script src="/location-quality.js"></script><script src="/location-ui.js"></script><script src="/map-controls.js"></script><script src="/map-tile-continuity.js"></script><script src="/map-tile-recovery.js"></script>' + scriptAnchor);
 fs.copyFileSync('traffic-sections.js', 'dist/traffic-sections.js');
 fs.copyFileSync('traffic-client.js', 'dist/traffic-client.js');
 fs.copyFileSync('traffic-location.js', 'dist/traffic-location.js');
@@ -279,7 +279,7 @@ html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href
 html=html.replace('</head>','<link rel="stylesheet" href="/pin-plan.css"></head>');
 const uiLayout=JSON.parse(fs.readFileSync('ui-layout.json','utf8'));
 if(typeof uiLayout.sliderInMap!=='boolean')throw Error('sliderInMap must be a boolean');
-html=html.replace('</body>','<script>window.KPMAPUiLayout='+JSON.stringify(uiLayout)+';</script><script src="/pin-plan-core.js"></script><script src="/pin-point-icons.js"></script><script src="/kp-ruler.js"></script><script src="/pin-plan.js"></script></body>');
+html=html.replace('</body>','<script>window.KPMAPUiLayout='+JSON.stringify(uiLayout)+';</script><script src="/pin-plan-core.js"></script><script src="/pin-point-icons.js"></script><script src="/kp-ruler.js"></script><script src="/pin-plan.js"></script>'+(uiLayout.aerialBasemap===true?'<script src="/map-aerial.js"></script>':'')+'</body>');
 fs.writeFileSync(file,html);
 
 // Name-only facility search reuses the already-loaded four-route catalogue.

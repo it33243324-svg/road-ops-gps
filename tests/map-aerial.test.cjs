@@ -1,8 +1,10 @@
-const assert=require('node:assert/strict'),create=require('./app-harness.cjs');
+const assert=require('node:assert/strict'),fs=require('node:fs'),create=require('./app-harness.cjs');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 (async()=>{for(const width of [390,1280]){
  const app=await create('dist',{width});try{
-  const w=app.window,d=w.document,map=app.map,btn=d.querySelector('.map-aerial-toggle');
+  const w=app.window,d=w.document,map=app.map;
+  if(w.KPMAPUiLayout.aerialBasemap!==true){assert(!d.querySelector('.map-aerial-toggle'),'Gallery-only build keeps usual map unchanged');w.eval(fs.readFileSync('dist/map-aerial.js','utf8'));}
+  const btn=d.querySelector('.map-aerial-toggle');
   const tileLayers=()=>{const layers=[];map.eachLayer(layer=>{if(layer instanceof w.L.TileLayer)layers.push(layer);});return layers;};
   const [base]=tileLayers();assert.equal(tileLayers().length,1,'Ordinary map does not request photo tiles');
   const mark=w.eval('D.sanyo.marks.find(m=>m[0]===294)');
