@@ -20,10 +20,11 @@
   function playSelection(){
     const [halo,light,,core]=selectedLines.map(line=>line.getElement());
     if(!core.animate)return;
-    // Keep both eased pulses inside each two-second cycle.
-    const pulse=(time,center,width)=>{const d=Math.abs(time-center)/width;return d<1?(1+Math.cos(Math.PI*d))/2:0;};
-    const times=[...new Set([...Array.from({length:47},(_,i)=>i*20),25,170,315,525,710,895])].sort((a,b)=>a-b);
-    const keys=times.map(time=>({offset:time/920,brightness:Math.max(pulse(time,170,145),.82*pulse(time,710,185))}));
+    // One smooth rise and fall, with matching brightness at the loop seam.
+    const keys=Array.from({length:41},(_,i)=>{
+      const offset=i/40;
+      return{offset,brightness:(1-Math.cos(2*Math.PI*offset))/2};
+    });
     const options={duration:flashDuration,iterations:Infinity};
     effects=[
       halo.animate(keys.map(({offset,brightness})=>({offset,opacity:brightness*.22})),options),
