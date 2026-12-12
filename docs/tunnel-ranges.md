@@ -37,3 +37,12 @@ TNs have their own transparent input strokes on pane 420, at least 28px wide (36
 Approved gray-preview option 1 replaces the teal/white selection outline with a 24px pale-gray interior (#e4e8ea), 26px neutral casing (#9aa5ac), and 3px gray diagonal hatching (#89949b). The hatch tile pitch is widened from the preview's 21px to 32px. It translates one full tile every 3.2 seconds, purely as a selection effect, not a traffic-direction signal. The two portals remain marked. Unselected TNs retain their previous static widths and appearance; clearing a selection removes the wider overlay immediately. No geometry, KP or coverage data changes.
 
 One shared SVG pattern uses native animateTransform; no JavaScript animation loop is added. It pauses when selection is absent, the selected range leaves the rendered viewport, the map leaves the screen, the document is hidden, or reduced motion is requested. Selection layers are reused on ordinary map updates. Existing input paths, keyboard/label/search selection, traffic/PIN priority, mirrored search names and KP state remain unchanged.
+
+
+## Road-relative hatch and restrained selection (Ver.11.6-β)
+
+Selection now adds only 2px to the normal zoom/route-dependent TN width, rather than using a fixed 24px interior. The selected hatch interval returns to 21px, with the same light-gray colors, 3px stripe weight and 3.2-second period. Unselected hatching also follows the local road direction.
+
+A map-wide diagonal tile can become parallel to a north-east/south-west road. `tunnel-hatching.js` instead builds stripe geometry in longitudinal/transverse road coordinates from the existing projected TN centerline: each stripe crosses at 45 degrees relative to its local road tangent. It clips both ends in road coordinates so stripes do not extend beyond the portals, and follows bends. A single SVG path per visible TN contains the ordinary hatch marks. The selected path uses native SVG d interpolation over 17 phases per 21px period, with fixed command counts and an identical visible stripe set at the loop boundary. Geometry regenerates only on map/selection updates, with no JavaScript animation loop or per-stripe DOM nodes. Motion pause and reduced-motion handling are retained.
+
+Orientation tests cover east-west, north-south and four oblique directions, curve geometry, portal clipping, full-period continuity, selection width updates, native-animation attributes, lifecycle pause, and input/geometry reuse on 390px and 1280px maps.

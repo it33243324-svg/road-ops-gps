@@ -52,7 +52,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  let html=fs.readFileSync('dist/index.html','utf8');const match=html.match(/const D=(\{.*?\}),\$=x=>/s);if(!match)throw Error('Missing built route data');
  const built=buildTunnelRanges(JSON.parse(match[1]),JSON.parse(fs.readFileSync('traffic-landmarks.json','utf8')));
  fs.writeFileSync('dist/tunnel-ranges-data.js','window.KPMAPTunnelRanges='+JSON.stringify(built.ranges)+';');
- fs.copyFileSync('tunnel-ranges.js','dist/tunnel-ranges.js');
- html=html.replace('</body>','<script src="/tunnel-ranges-data.js"></script><script src="/tunnel-ranges.js"></script></body>');fs.writeFileSync('dist/index.html',html);
+ fs.copyFileSync('tunnel-ranges.js','dist/tunnel-ranges.js');fs.copyFileSync('tunnel-hatching.js','dist/tunnel-hatching.js');
+ html=html.replace('</body>','<script src="/tunnel-ranges-data.js"></script><script src="/tunnel-hatching.js"></script><script src="/tunnel-ranges.js"></script></body>');fs.writeFileSync('dist/index.html',html);
  console.log('Single-mainline TN ranges:',built.ranges.length,'; skipped without safe extents:',built.skipped.length,'; bytes:',fs.statSync('dist/tunnel-ranges-data.js').size);
 }

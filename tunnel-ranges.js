@@ -6,7 +6,7 @@
   basePane.parentNode.insertBefore(pane,basePane.nextSibling);
   map.createPane('tunnelRangeHitPane');const hitPane=map.getPane('tunnelRangeHitPane');hitPane.style.zIndex='420';hitPane.style.pointerEvents='none';
   const hitRenderer=L.svg({pane:'tunnelRangeHitPane',padding:.5}),hits=new Map();
-  const renderer=L.svg({pane:name,padding:.5}),layer=L.layerGroup().addTo(map),selection=L.layerGroup().addTo(map),visible=new Map();let frame=0,disposed=false,selected=null,selectedPopup=null,paintedSelection=null,onScreen=true;
+  const renderer=L.svg({pane:name,padding:.5}),layer=L.layerGroup().addTo(map),selection=L.layerGroup().addTo(map),visible=new Map();let frame=0,disposed=false,selected=null,selectedPopup=null,paintedSelection=null,selectionHatch=null,selectionGeometry='',onScreen=true;
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   function syncMotion(){
     const svg=renderer._container;if(!svg)return;
@@ -25,14 +25,27 @@
   }
   function highlight(){
     if(paintedSelection!==selected){
+      selectionHatch=null;selectionGeometry='';
       selection.clearLayers();paintedSelection=selected;
       if(selected){
         const options={renderer,pane:name,interactive:false,lineCap:'butt',lineJoin:'round',opacity:1};
-        L.polyline(selected.path,{...options,color:'#9aa5ac',weight:26,className:'kp-tn-selection'}).addTo(selection);
-        L.polyline(selected.path,{...options,color:'#e4e8ea',weight:24,className:'kp-tn-selected-fill'}).addTo(selection);
-        const hatch=L.polyline(selected.path,{...options,color:'#89949b',weight:24,className:'kp-tn-selected-hatch'}).addTo(selection);
-        pattern();hatch.getElement().style.stroke='url(#kpTunnelSelectedHatch)';
+        L.polyline(selected.path,{...options,color:'#9aa5ac',weight:selectedWidth()+2,className:'kp-tn-selection'}).addTo(selection);
+        L.polyline(selected.path,{...options,color:'#e4e8ea',weight:selectedWidth(),className:'kp-tn-selected-fill'}).addTo(selection);
+        selectionHatch=L.polyline(selected.path,{...options,color:'#89949b',weight:3,className:'kp-tn-selected-hatch'}).addTo(selection);
         for(const point of [selected.path[0],selected.path.at(-1)])L.circleMarker(point,{...options,color:'#9aa5ac',weight:2,radius:5,fillColor:'#fff',fillOpacity:1,className:'kp-tn-portal'}).addTo(selection);
+      }
+    }
+    if(selected){
+      const bodyWidth=selectedWidth(),road=window.KPMAPTunnelHatching.prepare(selected.path.map(point=>map.latLngToLayerPoint(point)));
+      const geometry=window.KPMAPTunnelHatching.path(road,bodyWidth,21);
+      const layers=selection.getLayers();layers[0].setStyle({weight:bodyWidth+2});layers[1].setStyle({weight:bodyWidth});
+      const element=selectionHatch.getElement();element.setAttribute('d',geometry);
+      if(selectionGeometry!==geometry){
+        selectionGeometry=geometry;element.replaceChildren();
+        const motion=document.createElementNS('http://www.w3.org/2000/svg','animate');
+        motion.setAttribute('attributeName','d');motion.setAttribute('dur','3.2s');motion.setAttribute('repeatCount','indefinite');motion.setAttribute('calcMode','linear');
+        motion.setAttribute('values',Array.from({length:17},(_,i)=>window.KPMAPTunnelHatching.path(road,bodyWidth,21,i*21/16)).join(';'));
+        element.appendChild(motion);motion.beginElement?.();
       }
     }
     // Newly visible normal TN paths must stay behind the selected range.
@@ -51,19 +64,8 @@
     if(!item)return;
     const popup=L.popup({autoPan:false}).setLatLng(event.latlng||record.path[Math.floor(record.path.length/2)]).setContent(window.KPMAPFacilityDetails.content(record.roadKey,item));popup.openOn(map);
   }
-  function pattern(){
-    const svg=renderer._container;if(!svg||svg.querySelector('#kpTunnelHatch'))return;
-    const ns='http://www.w3.org/2000/svg',defs=document.createElementNS(ns,'defs'),p=document.createElementNS(ns,'pattern');
-    p.id='kpTunnelHatch';p.setAttribute('patternUnits','userSpaceOnUse');p.setAttribute('width','8');p.setAttribute('height','8');
-    const hatch=document.createElementNS(ns,'path');hatch.setAttribute('d','M-2 2 L2 -2 M0 8 L8 0 M6 10 L10 6');hatch.setAttribute('stroke','#9eb1c1');hatch.setAttribute('stroke-width','1');p.appendChild(hatch);defs.appendChild(p);svg.prepend(defs);
-    // One native SVG animation shared by the selected range; no JS frame loop.
-    const moving=document.createElementNS(ns,'pattern');moving.id='kpTunnelSelectedHatch';
-    moving.setAttribute('patternUnits','userSpaceOnUse');moving.setAttribute('width','32');moving.setAttribute('height','32');
-    const stripe=document.createElementNS(ns,'path');stripe.setAttribute('d',[-2,-1,0,1,2,3].map(i=>`M${i*32} 32L${(i+1)*32} 0`).join(''));stripe.setAttribute('fill','none');stripe.setAttribute('stroke','#89949b');stripe.setAttribute('stroke-width','3');
-    const motion=document.createElementNS(ns,'animateTransform');motion.setAttribute('attributeName','patternTransform');motion.setAttribute('type','translate');motion.setAttribute('from','0 0');motion.setAttribute('to','32 0');motion.setAttribute('dur','3.2s');motion.setAttribute('repeatCount','indefinite');
-    moving.append(stripe,motion);defs.appendChild(moving);syncMotion();
-  }
   function width(key){const z=map.getZoom();return (key===r.value?14:11)+(z>=16?3:z>=14?1.5:0);}
+  function selectedWidth(){return width(selected.roadKey)+2;}
   function hitWidth(key){return Math.max(width(key)+14,map.getSize().x<=700?36:28);}
   function draw(){
     frame=0;if(disposed)return;const bounds=map.getBounds().pad(.3),wanted=new Set();
@@ -72,14 +74,15 @@
       wanted.add(record);let lines=visible.get(record);const weight=width(record.roadKey);
       if(!lines){
         const options={renderer,pane:name,interactive:false,lineCap:'butt',lineJoin:'round',opacity:1};
-        lines=[L.polyline(record.path,{...options,color:'#7e94a5',weight:weight+2,className:'kp-tn-edge'}).addTo(layer),L.polyline(record.path,{...options,color:'#d8e1e7',weight,className:'kp-tn-fill'}).addTo(layer),L.polyline(record.path,{...options,color:'#9eb1c1',weight,className:'kp-tn-hatch'}).addTo(layer)];
-        const stroke=lines[2].getElement();
-        // Input remains wider than the 26px selected casing, below traffic and labels.
+        lines=[L.polyline(record.path,{...options,color:'#7e94a5',weight:weight+2,className:'kp-tn-edge'}).addTo(layer),L.polyline(record.path,{...options,color:'#d8e1e7',weight,className:'kp-tn-fill'}).addTo(layer),L.polyline(record.path,{...options,color:'#9eb1c1',weight:1,className:'kp-tn-hatch'}).addTo(layer)];
+        // Input stays wider than the visible range, below traffic and labels.
         const hit=L.polyline(record.path,{renderer:hitRenderer,pane:'tunnelRangeHitPane',interactive:true,bubblingMouseEvents:false,color:'#fff',opacity:0,weight:hitWidth(record.roadKey),lineCap:'round',lineJoin:'round',className:'kp-tn-hit'}).addTo(layer);
         const target=hit.getElement();target.style.pointerEvents='stroke';target.style.cursor='default';target.setAttribute('tabindex','0');target.setAttribute('role','button');target.setAttribute('aria-label',record.name.replace(/トンネル$/,'TN')+'の区間を選択');target.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();choose(record,{originalEvent:event});}});
         hit.on('click',event=>choose(record,event));hits.set(record,hit);
-        pattern();if(stroke)stroke.style.stroke='url(#kpTunnelHatch)';visible.set(record,lines);
-      }else for(let i=0;i<lines.length;i++)if(lines[i].options.weight!==weight+(i===0?2:0))lines[i].setStyle({weight:weight+(i===0?2:0)});
+        visible.set(record,lines);
+      }else for(let i=0;i<2;i++)if(lines[i].options.weight!==weight+(i===0?2:0))lines[i].setStyle({weight:weight+(i===0?2:0)});
+      const road=window.KPMAPTunnelHatching.prepare(record.path.map(point=>map.latLngToLayerPoint(point)));
+      lines[2].getElement().setAttribute('d',window.KPMAPTunnelHatching.path(road,weight,8));
       const hit=hits.get(record);if(hit.options.weight!==hitWidth(record.roadKey))hit.setStyle({weight:hitWidth(record.roadKey)});
     }
     for(const [record,lines]of visible)if(!wanted.has(record)){lines.forEach(line=>layer.removeLayer(line));layer.removeLayer(hits.get(record));hits.delete(record);visible.delete(record);}
