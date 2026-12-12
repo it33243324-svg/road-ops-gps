@@ -20,18 +20,22 @@
   function playSelection(){
     const [halo,light,,core]=selectedLines.map(line=>line.getElement());
     if(!core.animate)return;
-    // One smooth rise and fall, with matching brightness at the loop seam.
-    const keys=Array.from({length:41},(_,i)=>{
-      const offset=i/40;
-      return{offset,brightness:(1-Math.cos(2*Math.PI*offset))/2};
-    });
+    // Short transitions separated by steady brightness; one pulse per cycle.
+    const keys=[
+      {offset:0,brightness:0},
+      {offset:.26,brightness:0,easing:'ease-in-out'},
+      {offset:.38,brightness:1},
+      {offset:.62,brightness:1,easing:'ease-in-out'},
+      {offset:.74,brightness:0},
+      {offset:1,brightness:0}
+    ];
     const options={duration:flashDuration,iterations:Infinity};
     effects=[
-      halo.animate(keys.map(({offset,brightness})=>({offset,opacity:brightness*.22})),options),
-      light.animate(keys.map(({offset,brightness})=>({offset,opacity:brightness*.44})),options),
-      core.animate(keys.map(({offset,brightness})=>{
+      halo.animate(keys.map(({brightness,...timing})=>({...timing,opacity:brightness*.22})),options),
+      light.animate(keys.map(({brightness,...timing})=>({...timing,opacity:brightness*.44})),options),
+      core.animate(keys.map(({brightness,...timing})=>{
         const level=Math.round(brightness*30);
-        return{offset,stroke:'rgb('+(217+level)+', '+(237+Math.round(level*.6))+', '+(242+Math.round(level*.43))+')'};
+        return{...timing,stroke:'rgb('+(217+level)+', '+(237+Math.round(level*.6))+', '+(242+Math.round(level*.43))+')'};
       }),options)
     ];
   }

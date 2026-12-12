@@ -46,10 +46,11 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    const [halo,light,core]=effects;
    for(const effect of effects){assert.equal(effect.options.duration,2000);assert.equal(effect.options.iterations,Infinity);assert(!effect.frames.some(f=>'strokeDashoffset'in f));}
    assert.equal(halo.target,pane.querySelector('.kp-tn-selected-halo'));assert.equal(light.target,pane.querySelector('.kp-tn-selected-light'));assert.equal(core.target,pane.querySelector('.kp-tn-selected-fill'));
-   const brightness=light.frames.map(f=>f.opacity),peak=brightness.indexOf(Math.max(...brightness));
-   assert.equal(light.frames[peak].offset,.5);assert.equal(brightness[peak],.44);
-   assert.equal(brightness[0],0);assert.equal(brightness.at(-1),0);
-   assert(brightness.every((v,i)=>i===0||(i<=peak?v>brightness[i-1]:v<brightness[i-1])),'One continuous rise and fall per two-second cycle');
+   const changes=light.frames.slice(1).flatMap((f,i)=>f.opacity!==light.frames[i].opacity?[{from:light.frames[i],to:f}]:[]);
+   assert.equal(changes.length,2,'One brightening and one dimming transition per cycle');
+   assert(changes[0].to.opacity>changes[0].from.opacity&&changes[1].to.opacity<changes[1].from.opacity);
+   for(const {from,to} of changes)assert((to.offset-from.offset)*light.options.duration<300,'Brightness switches in under 300 ms');
+   assert.equal(light.frames[0].opacity,light.frames.at(-1).opacity,'No jump at the loop seam');
    map.fire('moveend');await wait(40);assert.equal(pane.querySelector('.kp-tn-selected-hatch'),selectedHatch);assert.equal(selectedHatch.getAttribute('d'),staticPath);assert.equal(effects.length,3,'Map refresh does not replay the pulses');
    app.hidden=true;d.dispatchEvent(new w.Event('visibilitychange'));assert(effects.every(e=>e.cancelled));app.hidden=false;d.dispatchEvent(new w.Event('visibilitychange'));assert.equal(effects.length,6,'A visible selected TN resumes looping');
    map.setZoom(15,{animate:false});await wait(80);assert.equal(pane.querySelector('.kp-tn-selected-hatch'),selectedHatch);assert.equal(Number(pane.querySelector('.kp-tn-selected-fill').getAttribute('stroke-width')),Number(pane.querySelector('.kp-tn-fill').getAttribute('stroke-width')));
