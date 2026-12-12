@@ -270,7 +270,7 @@
     // Scale the visible markers with zoom; use the same dimensions for collision
     // layout so zooming out actually frees space rather than leaving large gaps.
     const pinScale=Math.max(.58,Math.min(1.12,.62+(map.getZoom()-10)*.095));
-    const occupied=[],wanted=new Set(),labelWidth=(compact()?122:132)*pinScale,labelHalfHeight=25*pinScale,gap=6*pinScale;
+    const occupied=[],wanted=new Set(),labelWidth=(compact()?100:132)*pinScale,labelHalfHeight=(compact()?20:25)*pinScale,gap=6*pinScale;
     style(overlay,'--pin-scale',pinScale.toFixed(3));attr(leaders,'viewBox','0 0 '+w+' '+h);
     if(blockedDirty){
       const box=open&&!modal?dialog.getBoundingClientRect():null,host=box?container.getBoundingClientRect():null;

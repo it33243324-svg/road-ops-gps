@@ -68,7 +68,7 @@ for(const width of [320,390,736,1280,1815]){
   for(const key of core.keys){
     const mapIcon=doc.querySelector('.kp-pin-map-anchor[data-pin-point="'+key+'"] svg[data-pin-icon="'+key+'"]'),rulerIcon=ruler.querySelector('.kr-pin-label[data-pin-point="'+key+'"] svg[data-pin-icon="'+key+'"]');
     assert(mapIcon&&rulerIcon);assert.equal(mapIcon.getAttribute('aria-hidden'),'true');
-    if(key==='stand'){assert.equal(mapIcon.textContent,'工事中');assert.equal(rulerIcon.textContent,'');}
+    if(key==='stand'){assert.equal(mapIcon.querySelector('rect').getAttribute('fill'),'#18584d');assert.equal(mapIcon.innerHTML,rulerIcon.innerHTML);assert.equal(mapIcon.querySelector('path').getAttribute('fill'),'#f6fff6');}
     if(key==='start'||key==='finish')assert.equal(mapIcon.querySelector('rect').getAttribute('fill'),key==='start'?'#ffe370':'#b6222d');
   }
   assert(ruler.classList.contains('has-pin-plan'));assert(w.KPMAPKpRuler.getState().available,'PIN can supply a ruler reference before the first normal KP selection');

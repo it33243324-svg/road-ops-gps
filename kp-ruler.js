@@ -199,12 +199,13 @@
     const drawKey=[pinGeometryKey,pinPlan?.active,active?.key,width,view?.high,view?.pixels].join('|');
     if(drawKey===pinDrawKey)return;pinDrawKey=drawKey;
     const visible=active&&view&&pinPlan?.roadKey===active.key;
-    const points=visible?pinPlan.points.map(p=>({...p,x:position(p.kp)})).filter(p=>p.x>=0&&p.x<=width):[];
-    const shareControls=points.length>0&&(width>=900||controlWidth+128+7<=width-12);
-    const packed=root.KPMAPPinPlanCore?.packLabels(shareControls?[...points,{key:'controls',x:width+1,width:controlWidth}]:points,width)||{labels:[],space:0};
+    const compact=width<=700,labelWidth=compact?104:128,labelHeight=compact?38:46,laneHeight=compact?45:53;
+    const points=visible?pinPlan.points.map(p=>({...p,width:labelWidth,x:position(p.kp)})).filter(p=>p.x>=0&&p.x<=width):[];
+    const shareControls=points.length>0&&(width>=900||controlWidth+labelWidth+7<=width-12);
+    const packed=root.KPMAPPinPlanCore?.packLabels(shareControls?[...points,{key:'controls',x:width+1,width:controlWidth}]:points,width,laneHeight)||{labels:[],space:0};
     const controlSlot=packed.labels.find(p=>p.key==='controls');packed.labels=packed.labels.filter(p=>p.key!=='controls');
     if(panel.classList.contains('has-pin-controls')!==!!controlSlot)panel.classList.toggle('has-pin-controls',!!controlSlot);
-    pinStyle(controls,'left',controlSlot?controlSlot.left+'px':'auto');pinStyle(controls,'right',controlSlot?'auto':'8px');pinStyle(controls,'top',controlSlot?(8+controlSlot.lane*53+(46-controlHeight)/2)+'px':'4px');
+    pinStyle(controls,'left',controlSlot?controlSlot.left+'px':'auto');pinStyle(controls,'right',controlSlot?'auto':'8px');pinStyle(controls,'top',controlSlot?(8+controlSlot.lane*laneHeight+(labelHeight-controlHeight)/2)+'px':'4px');
     const show=packed.labels.length>0||showPinSections&&visible&&pinPlan.segments.some(s=>Math.max(s.from,s.to)>=view.high-width/view.pixels&&Math.min(s.from,s.to)<=view.high);
     if(panel.classList.contains('has-pin-plan')!==!!show)panel.classList.toggle('has-pin-plan',!!show);pinStyle(panel,'--kr-pin-space',(show?packed.space:0)+'px');
     pinAttr(pinLeaders,'viewBox','0 0 '+width+' '+(122+(show?packed.space:0)));
@@ -220,9 +221,9 @@
     for(const p of packed.labels){
       wanted.add(p.key);let button=pinButtons.get(p.key);
       if(!button){button=doc.createElement('button');button.type='button';button.className='kr-pin-label';button.dataset.pinPoint=p.key;button.innerHTML='<span></span><small></small>'+root.KPMAPPinPointIcon(p.key,true);button.onclick=()=>root.dispatchEvent(new CustomEvent('kpmap-pin-point-selected',{detail:{roadKey:pinPlan.roadKey,key:p.key}}));pinLabels.appendChild(button);pinButtons.set(p.key,button);}
-      const top=8+p.lane*53;pinStyle(button,'left',(p.left+p.width/2)+'px');pinStyle(button,'top',top+'px');pinStyle(button,'width',p.width+'px');pinStyle(button,'--pin-color',p.color);
+      const top=8+p.lane*laneHeight;pinStyle(button,'left',(p.left+p.width/2)+'px');pinStyle(button,'top',top+'px');pinStyle(button,'width',p.width+'px');pinStyle(button,'--pin-color',p.color);
       pinText(button.firstElementChild,p.label);pinText(button.children[1],root.KPMAPPinPlanCore.format(p.kp)+' KP');pinAttr(button,'aria-label',p.label+' '+p.kp+' KP');pinAttr(button,'aria-pressed',pinPlan.active===p.key);
-      let link=pinLinks.get(p.key);if(!link){link=make('path',{fill:'none','stroke-width':1.2,opacity:.8});pinLeaders.appendChild(link);pinLinks.set(p.key,link);}pinAttr(link,'d','M'+(p.left+p.width/2)+' '+(top+46)+'L'+p.x+' '+(packed.space+86));pinAttr(link,'stroke',p.color);
+      let link=pinLinks.get(p.key);if(!link){link=make('path',{fill:'none','stroke-width':1.2,opacity:.8});pinLeaders.appendChild(link);pinLinks.set(p.key,link);}pinAttr(link,'d','M'+(p.left+p.width/2)+' '+(top+labelHeight)+'L'+p.x+' '+(packed.space+86));pinAttr(link,'stroke',p.color);
       let dot=pinDots.get(p.key);if(!dot&&pinTrack){dot=make('circle',{cy:96,r:5,stroke:'#fff','stroke-width':1.5});pinTrack.appendChild(dot);pinDots.set(p.key,dot);}if(dot){pinAttr(dot,'cx',p.x);pinAttr(dot,'fill',p.color);}
     }
     prunePins(pinButtons,wanted);prunePins(pinLinks,wanted);prunePins(pinDots,wanted);

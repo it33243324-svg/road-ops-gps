@@ -9,3 +9,5 @@
 .kp-jct-dialog>.kp-jct-source{flex:0 0 auto;font-size:12px;margin-top:8px}
 @media(max-width:480px){.kp-jct-dialog{padding:8px;border-radius:9px}.kp-jct-toolbar{font-size:14px;gap:5px}.kp-jct-toolbar strong{line-height:1.4}.kp-jct-toolbar button{padding:9px 8px}}
 .kp-jct-summary{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:4px 18px;padding:0 2px 9px;color:#526e80;font:14px/1.6 system-ui;border-bottom:1px solid #dfe8ed;margin-bottom:7px}.kp-jct-summary:empty{display:none}@media(max-width:480px){.kp-jct-summary{font-size:13px;gap:3px 12px}}
+
+.kp-jct-local-map{height:100%;min-height:220px;background:#e2edf1;isolation:isolate}.kp-jct-local-map[hidden],.kp-jct-scroll img[hidden],.kp-jct-toolbar button[hidden]{display:none!important}

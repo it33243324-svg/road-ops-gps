@@ -202,7 +202,7 @@
     if(document.hidden)return;
     if(!intervalMarkerLayer)intervalMarkerLayer=L.layerGroup().addTo(map);
     const bounds=map.getBounds().pad(.2),box={south:bounds.getSouth(),north:bounds.getNorth(),west:bounds.getWest(),east:bounds.getEast()},zoom=map.getZoom();
-    const scale=zoom<13?.75:zoom<15?.875:1,gap=Math.round(32*scale)+12;
+    const scale=(zoom<13?.75:zoom<15?.875:1)*(map.getSize().x<=700?.8:1),gap=Math.round(32*scale)+12;
     const primary=[...new Set(trafficData.map(event=>event.mapMarker).filter(Boolean))].map(marker=>map.latLngToContainerPoint(marker.getLatLng()));
     const anchors=[];
     for(const record of intervalRecords)for(const anchor of sectionCore.anchors(record.path,point=>map.project(point,zoom),box)){
@@ -272,7 +272,7 @@
       });
   }
   function renderMap() {
-    const scale = map.getZoom() < 13 ? .75 : map.getZoom() < 15 ? .875 : 1;
+    const scale = (map.getZoom() < 13 ? .75 : map.getZoom() < 15 ? .875 : 1) * (map.getSize().x <= 700 ? .8 : 1);
     const size = Math.round(32 * scale);
     const groups = KPMAPTrafficPresentation.screenGroups(trafficData,
       point => map.latLngToContainerPoint(point), size + 12);

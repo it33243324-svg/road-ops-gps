@@ -1,0 +1,39 @@
+/* Compact typography and chrome without scaling the map or slider hit surfaces. */
+@media (max-width:700px){
+  .kpmap-brand-header,.kpmap-toolbar>.top,.kpmap-toolbar>.mapactions,section.traffic,#m #legend{zoom:.8}
+  .kpmap-toolbar>.top input,.kpmap-toolbar>.top select{font-size:16px}
+  .kpmap-toolbar>.top button,.kpmap-toolbar>.mapactions button{min-height:42px}
+  #m .leaflet-top.leaflet-left>.map-tools,#m .leaflet-top.leaflet-left>.leaflet-control-zoom{zoom:.8}
+  #m .location-panel{padding:7px 8px;border-radius:9px}
+  #m .location-summary{font-size:clamp(11px,2.65vw,15px);gap:6px}
+  #m.map-compact-controls .location-summary,#m.map-compact-controls #locationDirection.is-known{font-size:13px}
+  #m.map-compact-controls .location-panel{left:calc(66px + env(safe-area-inset-left,0px));max-width:calc(100% - 76px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+  #m .facility{transform:translate(-7px,-7px) scale(calc(var(--kpmap-label-scale,1) * .8))}
+  #m .kpmark.up .kplabel,#m .kpmark.down .kplabel{transform:translate(-50%,-50%) scale(calc(var(--kpmap-label-scale,1) * .8))}
+  #m .kpmark.up .kplabel.picked,#m .kpmark.down .kplabel.picked{transform:translate(-50%,-50%) scale(calc(var(--kpmap-label-scale,1) * .944))}
+  #m .facility-detail .detail-label{font-size:11px;padding:2px 6px}
+  #m .leaflet-popup-content{font-size:12px}
+  #m .kp-facility-detail strong{font-size:12px}
+  .kpmap-kp-ruler .kr-number{font-size:11px}
+  .kpmap-kp-ruler .kr-number-five{font-size:14px}
+  .kpmap-kp-ruler .kr-number-ten{font-size:16px}
+  .kpmap-kp-ruler .kr-facility-text{font-size:14px}
+  .kpmap-kp-ruler .kr-value{font-size:23px}
+  .kpmap-kp-ruler .kr-road,.kpmap-kp-ruler .kr-span{font-size:11px}
+  .kpmap-kp-ruler .kr-readout{height:43px}
+  .kpmap-kp-ruler .kr-controls{font-size:9px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler{padding-bottom:47px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler.is-unavailable{padding-bottom:0}
+  .kpmap-kp-ruler .kr-pin-label{height:38px;font-size:10px!important;column-gap:2px;grid-template-columns:19px minmax(0,1fr)}
+  .kpmap-kp-ruler .kr-pin-label small{font-size:10px}
+  .kpmap-kp-ruler .kr-pin-label .kp-pin-point-icon{width:19px;height:19px}
+  .kp-pin-map-label{width:100px;min-height:39px;font-size:11px!important}
+  .kp-pin-map-label small{font-size:10px}
+  .kp-pin-map-anchor .kp-pin-point-icon{width:29px;height:29px}
+  .kp-pin-map-anchor .kp-pin-point-icon.is-wide{width:36px}
+  .kp-pin-window[data-modal="true"]{font-size:12px;width:310px}
+  .kp-pin-window .kp-pin-title{font-size:13px}
+  .kp-pin-window .kp-pin-road-select,.kp-pin-window .kp-pin-input input{font-size:16px!important}
+  .kp-jct-toolbar{font-size:12px}
+  .kp-jct-summary{font-size:11px}
+}
