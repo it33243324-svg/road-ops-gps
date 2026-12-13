@@ -76,7 +76,8 @@ const originalOptions=[
  ['09','大きな六角形','大きな蜂の巣の小片が順に出る。前案より幅は約3倍。','hex',530],
  ['10','外から閉じる額縁','上下左右の縁から地図が現れ、灰色の四角だけが中央へ縮む。','frame',390]
 ];
-const hexMode=new URLSearchParams(location.search).get('style')==='hex';
+const style=new URLSearchParams(location.search).get('style');
+const scanMode=style==='h01', hexMode=style==='hex'||scanMode;
 const hexOptions=[
  originalOptions[9],
  ['H01','光のスキャン','シアンの光が六角形の縁をなぞり、形を点灯させながら斜めに走る。','hex-scan',710,'#087c91'],
@@ -86,7 +87,20 @@ const hexOptions=[
  ['H05','パープル・アイリス','各六角形の縁が先に灯り、大きな六角の窓が内側から開く。','hex-iris',710,'#7654a4'],
  ['H06','ブルー・ジッパー','上下の列が逆方向から開き、中央でかみ合う。青い縁がかみ合わせを強調する。','hex-zip',740,'#2865ad']
 ];
-const options=hexMode?hexOptions:originalOptions;
+const scanOptions=[
+ hexOptions[1],
+ ['S01','アイスレーザー','細い氷色の線が短く走り、キレよく消える。','scan-laser',570,'#337c9e'],
+ ['S02','オーロラの帯','太めのミントの光が、前後の六角形をつなぐように流れる。','scan-aurora',850,'#14796e'],
+ ['S03','逆光スイープ','右下から左上へ。青い芯と紫の外縁を残して駆け上がる。','scan-reverse',710,'#6754a4'],
+ ['S04','中央で合流','左右の外側から光が進み、中央に向かって六角形がつながる。','scan-meet',760,'#167888'],
+ ['S05','六角トレース','縁が一周描かれ、描き終わるころに地図が見える。','scan-trace',830,'#186c94'],
+ ['S06','走る破線','短い光の破線が、それぞれの六角形の縁を巡る。','scan-dash',740,'#167d83'],
+ ['S07','流星の残光','白い先端が進んだあとを、青い余韻がゆっくり追う。','scan-comet',850,'#3669a4'],
+ ['S08','頂点の点灯','角が順に点き、細いシアンの縁が点をつないでいく。','scan-node',760,'#197a74'],
+ ['S09','二色のレーン','シアンとインディゴの列が、互いに逆向きへ流れる。','scan-weave',790,'#4d64a9'],
+ ['S10','ダブルパルス','細い光が先に走り、少し遅れて2本目の淡い光が追いつく。','scan-echo',820,'#2767a2']
+];
+const options=scanMode?scanOptions:hexMode?hexOptions:originalOptions;
 const clamp=x=>Math.min(1,Math.max(0,x));
 const ease=x=>x*x*(3-2*x);
 const set=(e,attrs)=>{for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);};
@@ -118,6 +132,17 @@ if(hexMode){
  focus.options[0].textContent='前回の09＋新6案';
  timeline.max='1750';timeline.value='790';
 }
+if(scanMode){
+ document.title='KPMAP | H01 光のスキャン 10案';
+ document.querySelector('h1').textContent='H01 光のスキャン・10案';
+ document.querySelector('.intro').textContent='大きな六角形の縁に光が走り、灰色の背景を地図に切り替えます。元のH01と同じ読み込み条件で、光の方向・太さ・余韻を比べられます。';
+ const link=$('variant-link');link.href='?style=hex';link.textContent='← 六角形の新6案に戻る';
+ focus.options[0].textContent='元のH01＋新10案';
+ timeline.max='1850';timeline.value='815';
+}else if(hexMode){
+ const link=html('a','H01 光のスキャン派生10案を見る →');
+ link.href='?style=h01';link.className='hex-link';link.style.marginInlineStart='20px';$('variant-link').after(link);
+}
 const maxTime=+timeline.max, initial=+timeline.value;
 let time=initial, frame=0, started=null, from=0;
 function cutFor(mask,kind,x,y,lights){
@@ -141,6 +166,59 @@ function cutFor(mask,kind,x,y,lights){
  if(kind==='pixels'){
   const pixels=Array.from({length:36},(_,i)=>({e:box({x:x+(i%6)*20,y:y+Math.floor(i/6)*20,width:20,height:20}),rank:(i*23+Math.round(x/5)+Math.round(y/6))%37}));
   return p=>pixels.forEach(({e,rank})=>set(e,{opacity:p*37>rank?1:0}));
+ }
+ if(kind.startsWith('scan-')){
+  const variant=kind.slice(5);
+  const palette={
+   laser:['#efffff','#83dcff',1.15,3],aurora:['#b0ffe8','#46edbf',2.7,13],
+   reverse:['#9de6ff','#8d6bf8',2,8],meet:['#aaf9ff','#28d6eb',2.1,7],
+   trace:['#a6f4ff','#46c9fb',2.1,6],dash:['#c3fff2','#42e8cc',2.0,4],
+   comet:['#f8ffff','#498cff',2.4,10],node:['#9df8ef','#48dec7',1.1,4],
+   weave:['#a2faff','#42ddff',2.0,7],echo:['#c9faff','#548cfc',2.0,7]
+  };
+  const [core,glow,stroke,width]=palette[variant];
+  const points=hex.filter(s=>s.x+s.w>x&&s.x-s.w<x+120&&s.y+s.h>y&&s.y-s.h<y+120);
+  const pieces=points.map(s=>{
+   const u=clamp((s.x-x+s.w)/(120+2*s.w)),v=clamp((s.y-y+s.h)/(120+2*s.h));
+   const even=Math.round((s.y-26)/(1.5*radius))%2===0;
+   let rank=.66*u+.34*v;
+   if(variant==='reverse')rank=1-rank;
+   if(variant==='meet')rank=.85*(1-Math.abs(.5-u)*2)+.15*v;
+   if(variant==='weave')rank=.85*(even?u:1-u)+.15*v;
+   const e=make('polygon',{points:s.points});
+   const colors=variant==='weave'&&!even?['#d7c8ff','#8267ff']:[core,glow];
+   const attributes={points:s.points,pathLength:1,fill:'none','stroke-linejoin':'round','stroke-linecap':'round'};
+   const halo=node('polygon',{...attributes,stroke:colors[1],'stroke-width':width});
+   const line=node('polygon',{...attributes,stroke:colors[0],'stroke-width':stroke});
+   lights.append(halo,line);
+   const dots=variant==='node'?s.points.split(' ').map(coord=>{
+    const [cx,cy]=coord.split(',');const dot=node('circle',{cx,cy,r:2.7,fill:core});
+    lights.append(dot);return dot;
+   }):null;
+   return {e,halo,line,dots,rank};
+  });
+  const pulse=(q,at,w)=>Math.max(0,1-Math.abs(q-at)/w);
+  return p=>pieces.forEach(({e,halo,line,dots,rank})=>{
+   const phase=variant==='aurora'?.4:variant==='laser'?.69:.56;
+   const q=clamp((p-phase*rank)/(1-phase));
+   let reveal=ease(q), l=Math.sin(Math.PI*q), h=l*.26;
+   if(variant==='laser'){reveal=ease(clamp(q*1.5));l=pulse(q,.29,.24);h=l*.22;}
+   if(variant==='aurora'){h=Math.pow(l,.7)*.45;l*=.8;}
+   if(variant==='meet'){h=l*(.22+.23*rank);}
+   if(variant==='trace'){
+    reveal=ease(clamp((q-.27)/.73));
+    const dash=clamp(q*1.55)+' 1';
+    set(line,{'stroke-dasharray':dash});set(halo,{'stroke-dasharray':dash});
+   }
+   if(variant==='dash'){
+    const dash={ 'stroke-dasharray':'.06 .035','stroke-dashoffset':-q*.85 };
+    set(line,dash);set(halo,dash);
+   }
+   if(variant==='comet'){reveal=ease(clamp(q*1.34));l=pulse(q,.27,.22);h=Math.sin(Math.PI*Math.pow(q,.64))*.43;}
+   if(variant==='echo'){l=.95*pulse(q,.24,.19)+.62*pulse(q,.68,.23);h=l*.33;reveal=ease(clamp(q*1.33));}
+   set(e,{opacity:reveal});set(halo,{opacity:h});set(line,{opacity:l*.92});
+   dots?.forEach((dot,i)=>set(dot,{opacity:pulse(q,.16+i*.105,.17)}));
+  });
  }
  if(kind.startsWith('hex-')){
   const col={scan:'#42dbef',relay:'#ffc26b',flip:'#b6d7ff',radar:'#59edb9',iris:'#c6a1ff',zip:'#71baff'};
@@ -210,7 +288,7 @@ function build(item){
   const gray=rect({x,y,width:120,height:120,fill:'#ced6db','data-tile':i});
   const outline=rect({x:x+.5,y:y+.5,width:119,height:119,fill:'none',stroke:'#b3c0c7','stroke-width':1});
   let cut, lights;
-  if(kind.startsWith('hex-')){
+  if(kind.startsWith('hex-')||kind.startsWith('scan-')){
    const id='light-clip-'+index+'-'+i;
    const clip=node('clipPath',{id});clip.append(rect({x,y,width:120,height:120}));masks.append(clip);
    lights=node('g',{'clip-path':'url(#'+id+')','class':'hex-light'});
@@ -269,9 +347,9 @@ for(const [index,[number,title,desc,kind,duration,accent]] of options.entries())
  const header=html('header'),h=html('h2');
  h.append(html('b',number),title);header.append(h,html('p',desc));
  const map=node('svg',{viewBox:'0 0 600 360','class':'map',role:'img','aria-label':title+'の背景切り替え'});
- const footer=html('footer'),badge=html('span',index===0?(hexMode?'前回案':'基準'):hexMode?'六角形の新案':index===8||index===9?'大型パターン':index===1||index===3?'軽めに作れる案':'比較案');
+ const footer=html('footer'),badge=html('span',index===0?(scanMode?'元のH01':hexMode?'前回案':'基準'):scanMode?'H01派生案':hexMode?'六角形の新案':index===8||index===9?'大型パターン':index===1||index===3?'軽めに作れる案':'比較案');
  badge.className='badge'+(index===8||index===9?' try':'');
- const button=html('button',hexMode?'この案と09を比較':'この案と現行を比較');button.type='button';
+ const button=html('button',scanMode?'この案とH01を比較':hexMode?'この案と09を比較':'この案と現行を比較');button.type='button';
  button.onclick=()=>{focus.value=String(index);filter();$('replay').focus({preventScroll:true});grid.scrollIntoView?.({block:'nearest'});};
  footer.append(badge);if(index)footer.append(button);
  card.append(header,map,footer);grid.append(card);
