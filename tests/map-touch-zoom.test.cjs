@@ -24,7 +24,7 @@ const wait = (ms = 40) => new Promise(resolve => setTimeout(resolve, ms));
       touch('touchstart',[at],[at],target);
       assert.equal(touch('touchend',[],[at],target).defaultPrevented,false);
     }
-    function dragStart() {tap();touch('touchstart',[at]);}
+    function dragStart() {tap();assert.ok(touch('touchstart',[at]).defaultPrevented);}
     const lifecycle = [];
     map.on('zoomstart zoomend dragstart', e => lifecycle.push(e.type));
     const anchor = map.containerPointToLatLng(w.L.point(at.clientX,at.clientY));
@@ -48,21 +48,26 @@ const wait = (ms = 40) => new Promise(resolve => setTimeout(resolve, ms));
 
     const zoom = map.getZoom();
     dragStart();
-    assert.equal(touch('touchend',[],[at]).defaultPrevented,false);
-    assert.equal(map.getZoom(),zoom);
+    let doubleTap = 0;
+    map.once('dblclick', () => doubleTap++);
+    assert.equal(touch('touchend',[],[at]).defaultPrevented,true);
+    assert.equal(doubleTap,1);
+    await wait(350);
+    assert.ok(map.getZoom()>zoom+.8);
+    const afterTap = map.getZoom();
     const control = el.querySelector('.map-tool');
     tap(control);
     touch('touchstart',[at],[at],control);
     assert.equal(touch('touchmove',[down],[down],control).defaultPrevented,false);
     touch('touchend',[],[down],control);
-    assert.equal(map.getZoom(),zoom);
+    assert.equal(map.getZoom(),afterTap);
 
     const left = coords(222,210), right = coords(278,210,1);
     assert.ok(touch('touchstart',[left,right]).defaultPrevented);
     const farLeft = coords(180,210), farRight = coords(320,210,1);
     touch('touchmove',[farLeft,farRight]);
     await wait();
-    assert.ok(map.getZoom()>zoom+.7);
+    assert.ok(map.getZoom()>afterTap+.7);
     touch('touchend',[],[farLeft,farRight]);
     assert.deepEqual(app.errors,[]);
     console.log('PASS one-finger touch zoom: both directions, rotated anchor, lifecycle, cancellation, native tap and pinch handoff');

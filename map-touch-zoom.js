@@ -4,6 +4,7 @@
   const noGesture = '.leaflet-control,.leaflet-popup,.leaflet-marker-icon,.map-road-legend,.location-panel,.kpmap-kp-ruler,.kp-pin-window,.kp-pin-backdrop,button,a,input,select,textarea';
   const tapTime = 280, tapRadius = 30, slop = 9, pixelsPerLevel = 85;
   const capture = {capture:true, passive:true};
+  const cancelableCapture = {capture:true, passive:false};
   let first, lastTap, gesture, frame = 0;
   const same = (touch, point) => touch?.identifier === point?.id;
   const distance = (touch, point) => Math.hypot(touch.clientX - point.x, touch.clientY - point.y);
@@ -33,8 +34,9 @@
     const point = pointFor(touch);
     if (lastTap && point.time - lastTap.time <= tapTime && distance(touch, lastTap) <= tapRadius && !map._animatingZoom) {
       gesture = point;
-      // Leave the touch uncanceled here: a stationary second tap must still
-      // produce the ordinary Leaflet double-tap click. Skip the pan handler.
+      // Claim the second contact before Safari starts text selection. A
+      // stationary second tap is forwarded to Leaflet on release.
+      event.preventDefault();
       event.stopPropagation();
       first = lastTap = null;
       return;
@@ -49,6 +51,7 @@
     if (!gesture || !same(touch, gesture) || event.touches.length !== 1) return;
     const delta = touch.clientY - gesture.y;
     if (!gesture.moved && distance(touch, gesture) <= slop) return;
+    gesture.dragged = true;
     event.preventDefault();
     if (!gesture.moved) {
       if (Math.abs(delta) <= slop) return;
@@ -69,8 +72,14 @@
   function end(event) {
     const touch = event.changedTouches[0];
     if (gesture && same(touch, gesture)) {
-      if (gesture.moved && event.cancelable) event.preventDefault();
+      event.preventDefault();
+      const isTap = !gesture.dragged && !event.touches.length &&
+        performance.now() - gesture.time <= tapTime && distance(touch, gesture) <= slop;
       finish();
+      if (isTap) {
+        const containerPoint = map.mouseEventToContainerPoint(touch);
+        map.fire('dblclick', {containerPoint, originalEvent:event});
+      }
     }
     if (first && same(touch, first)) {
       const now = performance.now();
@@ -82,9 +91,9 @@
   }
 
   function cancel() { first = lastTap = null; finish(); }
-  container.addEventListener('touchstart', start, capture);
-  container.addEventListener('touchmove', move, {capture:true, passive:false});
-  container.addEventListener('touchend', end, {capture:true, passive:false});
+  container.addEventListener('touchstart', start, cancelableCapture);
+  container.addEventListener('touchmove', move, cancelableCapture);
+  container.addEventListener('touchend', end, cancelableCapture);
   container.addEventListener('touchcancel', cancel, capture);
   window.addEventListener('pagehide', cancel);
   map.on('unload', () => {

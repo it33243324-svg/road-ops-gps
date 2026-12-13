@@ -318,5 +318,13 @@ fs.writeFileSync(file,html);
 
 // The main map also supports a one-finger double-tap drag on touchscreens.
 fs.copyFileSync('map-touch-zoom.js','dist/map-touch-zoom.js');
+html=html.replace('</head>', `<style>
+@media (any-pointer:coarse) {
+  #m {-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #m .leaflet-popup-content,#m input,#m textarea,#m [contenteditable="true"] {
+    -webkit-user-select:text;user-select:text;-webkit-touch-callout:default
+  }
+}
+</style></head>`);
 html=html.replace('</body>','<script src="/map-touch-zoom.js"></script></body>');
 fs.writeFileSync(file,html);
