@@ -1,0 +1,46 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('jsdom');
+const attach=require('../map-tile-scan.js');
+for(const width of [390,1280]){
+  const dom=new JSDOM('<div id="m"></div>',{runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
+  Object.defineProperties(w.HTMLElement.prototype,{clientWidth:{get:()=>width},clientHeight:{get:()=>700}});
+  w.eval(fs.readFileSync(require.resolve('leaflet/dist/leaflet.js'),'utf8'));
+  const L=w.L,map=L.map('m',{fadeAnimation:false,zoomAnimation:false}).setView([34.43,132.4],13);
+  const layer=L.tileLayer('https://tiles.invalid/{z}/{x}/{y}.png').addTo(map);
+  const reduced={matches:false,addEventListener(){},removeEventListener(){}};
+  w.matchMedia=()=>reduced;
+  let ticker=0;
+  const jobs=new Map();
+  w.setTimeout=(fn,ms)=>{jobs.set(++ticker,{fn,ms});return ticker;};
+  w.clearTimeout=n=>jobs.delete(n);
+  const overlays=()=>[...w.document.querySelectorAll('.kpmap-tile-scan-overlay')];
+  const success=t=>{Object.defineProperty(t.el,'naturalWidth',{value:256,configurable:true});layer._tileReady(t.coords,null,t.el);};
+  const current=()=>Object.values(layer._tiles).filter(t=>t.coords.z===layer._tileZoom);
+  const dispose=attach(layer,w,L);
+  const [first,failed,silent,...others]=current();
+  success(first);assert.equal(overlays().length,1);
+  assert.equal(overlays()[0].parentNode,first.el.parentNode);
+  assert.deepEqual(L.DomUtil.getPosition(overlays()[0]),L.DomUtil.getPosition(first.el));
+  overlays()[0].dispatchEvent(new w.Event('animationend'));assert.equal(overlays().length,0);
+  layer._tileReady(failed.coords,Error('failed'),failed.el);assert.equal(overlays().length,0);
+  reduced.matches=true;success(silent);assert.equal(overlays().length,0);reduced.matches=false;
+  for(const tile of others)success(tile);
+  assert.ok(overlays().length>0&&overlays().length<=(width<=600?6:12));
+  map.fire('zoomstart');assert.equal(overlays().length,0);
+  const target=others[0],coord=target.coords;
+  const parent=L.point(Math.floor(coord.x/2),Math.floor(coord.y/2));parent.z=coord.z-1;
+  const fallback=w.document.createElement('img');fallback.classList.add('leaflet-tile-loaded');
+  Object.defineProperty(fallback,'naturalWidth',{value:256});
+  layer._tiles.fakeFallback={coords:parent,el:fallback};
+  // Use the tileload event so Leaflet doesn't prune the fake parent during the fixture.
+  layer.fire('tileload',{tile:target.el,coords:coord});
+  assert.equal(overlays().length,0,'Retained imagery must not be covered with grey');
+  delete layer._tiles.fakeFallback;
+  layer.fire('tileload',{tile:target.el,coords:coord});assert.equal(overlays().length,1);
+  const timer=[...jobs.values()].find(j=>j.ms===550);assert.ok(timer);
+  timer.fn();assert.equal(overlays().length,0);
+  layer.fire('tileload',{tile:target.el,coords:coord});assert.equal(overlays().length,1);
+  layer._removeTile(layer._tileCoordsToKey(coord));assert.equal(overlays().length,0);
+  dispose();layer.fire('tileload',{tile:first.el,coords:first.coords});assert.equal(overlays().length,0);
+  map.remove();dom.window.close();
+  console.log('PASS tile scan: success/error, fallback, reduced motion, cap, timeout and removal',width);
+}

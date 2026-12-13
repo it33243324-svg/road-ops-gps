@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {tileScanCSS} from './map-tile-scan-style.mjs';
 
 const file = 'dist/index.html';
 let html = fs.readFileSync(file, 'utf8');
@@ -327,4 +328,10 @@ html=html.replace('</head>', `<style>
 }
 </style></head>`);
 html=html.replace('</body>','<script src="/map-touch-zoom.js"></script></body>');
+fs.writeFileSync(file,html);
+
+fs.copyFileSync('map-tile-scan.js','dist/map-tile-scan.js');
+fs.writeFileSync('dist/map-tile-scan.css',tileScanCSS);
+html=html.replace('</head>','<link rel="stylesheet" href="/map-tile-scan.css"></head>');
+html=html.replace('</body>','<script src="/map-tile-scan.js"></script></body>');
 fs.writeFileSync(file,html);
