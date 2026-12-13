@@ -138,12 +138,15 @@ if(scanMode){
  document.querySelector('.intro').textContent='大きな六角形の縁に光が走り、灰色の背景を地図に切り替えます。元のH01と同じ読み込み条件で、光の方向・太さ・余韻を比べられます。';
  const link=$('variant-link');link.href='?style=hex';link.textContent='← 六角形の新6案に戻る';
  focus.options[0].textContent='元のH01＋新10案';
+ $('replay').textContent='最初からループ再生';
+ document.querySelector('.note .shape-key').textContent='最初は途中で停止。再生すると、一時停止するまで繰り返します。';
  timeline.max='1850';timeline.value='815';
 }else if(hexMode){
  const link=html('a','H01 光のスキャン派生10案を見る →');
  link.href='?style=h01';link.className='hex-link';link.style.marginInlineStart='20px';$('variant-link').after(link);
 }
 const maxTime=+timeline.max, initial=+timeline.value;
+const loopTime=maxTime+350; // Hold the completed map briefly before restarting.
 let time=initial, frame=0, started=null, from=0;
 function cutFor(mask,kind,x,y,lights){
  const make=(tag,props)=>{const e=node(tag,{fill:'black',...props});mask.append(e);return e;};
@@ -328,9 +331,10 @@ function stop(){
 }
 function tick(stamp){
  started??=stamp;
- time=Math.min(maxTime,from+(stamp-started)*+speed.value);
- show(true);
- if(time>=maxTime){stop();show();}else frame=requestAnimationFrame(tick);
+ const elapsed=from+(stamp-started)*+speed.value;
+ const next=Math.min(maxTime,scanMode?elapsed%loopTime:elapsed);
+ if(next!==time){time=next;show(true);}
+ if(!scanMode&&time>=maxTime){stop();show();}else frame=requestAnimationFrame(tick);
 }
 function play(reset=false){
  stop();if(reset||time>=maxTime){time=0;show();}
