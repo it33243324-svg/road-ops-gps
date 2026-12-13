@@ -22,9 +22,12 @@
   return function attach(layer,root,L){
     const map=layer._map,doc=root.document,active=new Map();
     const motion=root.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let revealing=0;
     const clear=tile=>{
       const item=active.get(tile);if(!item)return;
-      active.delete(tile);root.clearTimeout(item.timer);item.el.remove();
+      active.delete(tile);
+      if(item.timer){revealing--;root.clearTimeout(item.timer);}
+      item.el.remove();
     };
     const clearAll=()=>{for(const tile of active.keys())clear(tile);};
     function hasFallback(coords){
@@ -36,30 +39,54 @@
         return x<coords.x+1&&x+scale>coords.x&&y<coords.y+1&&y+scale>coords.y;
       });
     }
-    function loaded({tile,coords}){
-      if(doc.hidden||motion?.matches||map._animatingZoom||coords.z!==layer._tileZoom||!tile.parentNode||!tile.naturalWidth||
-         active.has(tile)||active.size>=(map.getSize().x<=600?6:12))return;
-      const range=layer._pxBoundsToTileRange(layer._getTiledPixelBounds(map.getCenter()));
-      if(!range.contains(coords)||hasFallback(coords))return;
+    function inView(coords){
+      if(coords.z!==layer._tileZoom)return false;
+      return layer._pxBoundsToTileRange(layer._getTiledPixelBounds(map.getCenter())).contains(coords);
+    }
+    function pending({tile,coords}){
+      if(doc.hidden||map._animatingZoom||active.has(tile)||!tile.parentNode||
+         tile.classList.contains('leaflet-tile-loaded')||!inView(coords)||hasFallback(coords))return;
       const position=L.DomUtil.getPosition(tile);if(!position)return;
       const size=layer.getTileSize(),el=doc.createElement('div');
       el.className='kpmap-tile-scan-overlay';el.setAttribute('aria-hidden','true');
       el.style.width=size.x+'px';el.style.height=size.y+'px';
       L.DomUtil.setPosition(el,position);
-      const finish=()=>clear(tile);
-      el.addEventListener('animationend',finish,{once:true});
-      active.set(tile,{el,timer:root.setTimeout(finish,550)});
+      active.set(tile,{el,coords,timer:0});
       tile.parentNode.appendChild(el);
     }
+    function loaded({tile,coords}){
+      const item=active.get(tile);
+      // Cached or immediately loaded images that never showed a placeholder
+      // should never flash an overlay on top of a visible image.
+      if(!item||item.timer)return;
+      if(doc.hidden||motion?.matches||map._animatingZoom||!tile.naturalWidth||
+         !inView(coords)||hasFallback(coords)||revealing>=(map.getSize().x<=600?6:12)){
+        clear(tile);return;
+      }
+      const finish=()=>clear(tile);
+      item.el.addEventListener('animationend',finish,{once:true});
+      item.timer=root.setTimeout(finish,550);
+      revealing++;
+      item.el.classList.add('is-revealing');
+    }
+    function sync(){
+      if(doc.hidden||map._animatingZoom)return;
+      for(const [tile,{coords}] of active)if(!inView(coords)||hasFallback(coords))clear(tile);
+      for(const {el,coords} of Object.values(layer._tiles))pending({tile:el,coords});
+    }
+    function visibility(){if(doc.hidden)clearAll();else sync();}
+    function preference(){for(const [tile,item] of active)if(item.timer)clear(tile);}
     function obsolete({tile}){clear(tile);}
-    layer.on('tileload',loaded).on('tileunload tileabort',obsolete);
-    map.on('zoomstart',clearAll);
-    doc.addEventListener('visibilitychange',clearAll);
-    motion?.addEventListener?.('change',clearAll);
+    layer.on('tileloadstart',pending).on('tileload',loaded).on('tileunload tileabort',obsolete);
+    map.on('zoomstart',clearAll).on('moveend zoomend resize rotateend',sync);
+    doc.addEventListener('visibilitychange',visibility);
+    motion?.addEventListener?.('change',preference);
+    sync();
     return ()=>{
-      clearAll();layer.off('tileload',loaded).off('tileunload tileabort',obsolete);
-      map.off('zoomstart',clearAll);doc.removeEventListener('visibilitychange',clearAll);
-      motion?.removeEventListener?.('change',clearAll);
+      clearAll();layer.off('tileloadstart',pending).off('tileload',loaded).off('tileunload tileabort',obsolete);
+      map.off('zoomstart',clearAll).off('moveend zoomend resize rotateend',sync);
+      doc.removeEventListener('visibilitychange',visibility);
+      motion?.removeEventListener?.('change',preference);
     };
   };
 });

@@ -6,8 +6,6 @@ const shape=(x,y)=>Array.from({length:6},(_,i)=>{
   const a=(60*i-90)*Math.PI/180;
   return fmt(x+radius*Math.cos(a))+','+fmt(y+radius*Math.sin(a));
 }).join(' ');
-const pattern='<pattern id="hex" width="'+pitch+'" height="'+(3*radius)+'" patternUnits="userSpaceOnUse"><path d="M0 '+fmt(radius/2)+'L'+fmt(pitch/2)+' 0L'+fmt(pitch)+' '+fmt(radius/2)+'V'+fmt(1.5*radius)+'L'+fmt(pitch/2)+' '+fmt(2*radius)+'L0 '+fmt(1.5*radius)+'ZM'+fmt(pitch/2)+' '+fmt(2*radius)+'V'+fmt(3*radius)+'" fill="none" stroke="'+grid+'" stroke-opacity=".57" stroke-width="1"/></pattern>';
-const paper='<rect width="256" height="256" fill="'+gray+'"/><rect width="256" height="256" fill="url(#hex)"/>';
 const svg=(w,h,content)=>'<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+content+'</svg>';
 const data=value=>'url("data:image/svg+xml,'+encodeURIComponent(value)+'")';
 const cells=[];
@@ -17,6 +15,9 @@ for(let row=-1;row<=4;row++)for(let col=-1;col<=3;col++){
   if(x+pitch/2<=0||x-pitch/2>=size||y+radius<=0||y-radius>=size)continue;
   cells.push({points:shape(x,y),rank:.66*clamp((x+pitch/2)/(size+pitch))+.34*clamp((y+radius)/(size+radius*2))});
 }
+// Waiting and animated frames use the exact same vertex positions.
+const outlines=cells.map(cell=>'M'+cell.points+'Z').join('');
+const paper='<rect width="256" height="256" fill="'+gray+'"/><path d="'+outlines+'" fill="none" stroke="'+grid+'" stroke-opacity=".57" stroke-width="1"/>';
 let masks='', strips='';
 for(let i=0;i<frames;i++){
   const p=i/(frames-1);
@@ -32,11 +33,11 @@ for(let i=0;i<frames;i++){
   masks+='<mask id="m'+i+'" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="white"/>'+openings+'</mask>';
   strips+='<g transform="translate('+i*size+' 0)" clip-path="url(#tile)"><g mask="url(#m'+i+')">'+paper+'</g>'+edges+'</g>';
 }
-const background=data(svg(pitch,3*radius,'<defs>'+pattern+'</defs><rect width="100%" height="100%" fill="url(#hex)"/>'));
-const sprite=data(svg(size*frames,size,'<defs>'+pattern+'<clipPath id="tile"><rect width="256" height="256"/></clipPath>'+masks+'</defs>'+strips));
+const sprite=data(svg(size*frames,size,'<defs><clipPath id="tile"><rect width="256" height="256"/></clipPath>'+masks+'</defs>'+strips));
 export const tileScanCSS=`
-#m.kpmap-tile-scan{background-color:${gray};background-image:${background};background-size:${fmt(pitch)}px ${3*radius}px}
-.kpmap-tile-scan-overlay{position:absolute;top:0;left:0;pointer-events:none;z-index:1;background-image:${sprite};background-size:${frames*100}% 100%;background-repeat:no-repeat;animation:kpmap-tile-scan-in 400ms steps(${frames-1},end) both}
+#m.kpmap-tile-scan{background:${gray}}
+.kpmap-tile-scan-overlay{position:absolute;top:0;left:0;pointer-events:none;z-index:1;background-image:${sprite};background-size:${frames*100}% 100%;background-repeat:no-repeat;background-position:0 0}
+.kpmap-tile-scan-overlay.is-revealing{animation:kpmap-tile-scan-in 400ms steps(${frames-1},end) both}
 @keyframes kpmap-tile-scan-in{to{background-position:100% 0}}
-@media(prefers-reduced-motion:reduce){.kpmap-tile-scan-overlay{display:none}}
+@media(prefers-reduced-motion:reduce){.kpmap-tile-scan-overlay.is-revealing{display:none}}
 `;
