@@ -309,3 +309,9 @@ html=html.replace('</head>','<style>.map-tools .map-aerial-toggle{position:absol
 fs.copyFileSync('mobile-density.css','dist/mobile-density.css');
 html=html.replace('</head>','<link rel="stylesheet" href="/mobile-density.css"></head>');
 fs.writeFileSync(file,html);
+
+// The approved 11-09 news board sits after the toolbar actions.
+for(const asset of ['news-ticker.js','news-ticker.css'])fs.copyFileSync(asset,'dist/'+asset);
+html=html.replace('</head>','<link rel="stylesheet" href="/news-ticker.css"></head>');
+html=html.replace('</body>','<script src="/news-ticker.js"></script></body>');
+fs.writeFileSync(file,html);
