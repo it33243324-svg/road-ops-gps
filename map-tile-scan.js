@@ -65,7 +65,7 @@
       }
       const finish=()=>clear(tile);
       item.el.addEventListener('animationend',finish,{once:true});
-      item.timer=root.setTimeout(finish,550);
+      item.timer=root.setTimeout(finish,700);
       revealing++;
       item.el.classList.add('is-revealing');
     }

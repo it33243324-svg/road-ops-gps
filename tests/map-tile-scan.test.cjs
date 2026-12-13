@@ -31,7 +31,7 @@ for(const width of [390,1280]){
   reduced.matches=true;success(silent);assert.equal(match(silent),undefined);assert.equal(animated().length,0);reduced.matches=false;
   for(const tile of others)success(tile);
   assert.ok(animated().length>0&&animated().length<=(width<=600?6:12));
-  const timer=[...jobs.values()].find(j=>j.ms===550);assert.ok(timer);
+  const timer=[...jobs.values()].find(j=>j.ms===700);assert.ok(timer);
   const count=animated().length;timer.fn();assert.equal(animated().length,count-1);
   map.fire('zoomstart');assert.equal(overlays().length,0);
   layer.fire('tileload',{tile:first.el,coords:first.coords});assert.equal(animated().length,0,'Never add a transition to a tile that did not show a placeholder');
