@@ -2,6 +2,8 @@
   const records=window.KPMAPTunnelRanges||[];if(!records.length)return;
   const name='tunnelRangePane';map.createPane(name);const pane=map.getPane(name),basePane=map.getPane('overlayPane');
   pane.style.zIndex=getComputedStyle(basePane).zIndex||'400';pane.style.pointerEvents='none';
+  // Composite once so overlapping fill, hatch and highlight share one translucency.
+  pane.style.opacity='.86';
   // Base/selected roads first; traffic changes and regulation plans stay above TNs.
   basePane.parentNode.insertBefore(pane,basePane.nextSibling);
   map.createPane('tunnelRangeHitPane');const hitPane=map.getPane('tunnelRangeHitPane');hitPane.style.zIndex='420';hitPane.style.pointerEvents='none';
