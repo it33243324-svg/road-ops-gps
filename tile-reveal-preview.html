@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KPMAP | 地図タイルの切り替え 10案</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:#eff3f4;color:#18333b;font:14px/1.6 system-ui,sans-serif}main{max-width:1240px;margin:auto;padding:26px 22px 44px}.kicker{margin:0;color:#16645d;font-size:12px;font-weight:800;letter-spacing:.08em}h1{font-size:clamp(24px,4vw,36px);margin:4px 0 6px;line-height:1.3}.intro{max-width:740px;margin:0 0 16px;color:#405c63}.controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;border:1px solid #bbcdd1;border-radius:10px;background:#fff;padding:10px;margin-bottom:12px}button,select{font:inherit;color:inherit;background:#f6faf9;border:1px solid #97afb3;border-radius:6px;padding:5px 10px;cursor:pointer}button:focus-visible,select:focus-visible{outline:2px solid #13837a;outline-offset:2px}#replay{color:white;background:#16645d;border-color:#16645d;font-weight:750}label{white-space:nowrap}.note{margin:0 0 15px;font-size:12px;color:#455f67}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{min-width:0;background:#fff;border:1px solid #beced2;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}.card[hidden]{display:none}.card header{padding:10px 11px;min-height:82px}.card h2{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;font-size:16px;margin:0 0 3px}.card h2 b{font-size:11px;color:#17665d}.card p{font-size:12px;margin:0;color:#445e64}.card footer{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:7px 10px;margin-top:auto}.card footer button{font-size:12px}.badge{color:#385c62;background:#eef5f6;border-radius:4px;padding:1px 6px;font-size:11px;white-space:nowrap}.badge.try{background:#f9f0df;color:#6a4b19}.map{display:block;width:100%;height:auto;background:#d9dee0;isolation:isolate}.definitions{position:absolute;width:0;height:0;overflow:hidden}.playing .effect{animation-play-state:running}.effect{animation-duration:var(--dur);animation-delay:var(--delay);animation-fill-mode:both;animation-timing-function:ease-out;animation-play-state:paused}.playing.all .effect{animation-name:fade}.playing.instant .effect,.playing.pattern .effect{animation-name:appear;animation-timing-function:steps(1,end)}.playing.right .effect{animation-name:right}.playing.down .effect{animation-name:down}.playing.diag .effect{animation-name:diag}.playing.iris .effect{animation-name:iris}.playing.blinds .effect{animation-name:blinds}.playing .piece-fade .effect{animation-name:fade!important;animation-timing-function:ease-out}.playing .piece-step .effect{animation-name:appear!important;animation-timing-function:steps(1,end)}.playing .fix{animation-name:appear!important;animation-timing-function:steps(1,end)!important}.card.still .effect{animation:none!important;opacity:1}.grid.focus{grid-template-columns:repeat(2,minmax(0,1fr));max-width:960px}.grid.focus.single{grid-template-columns:minmax(0,670px)}.footnote{margin-top:16px;color:#445e64;font-size:12px}
+@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes appear{0%{opacity:0}100%{opacity:1}}@keyframes right{from{clip-path:inset(0 100% 0 0);opacity:.65}to{clip-path:inset(0);opacity:1}}@keyframes down{from{clip-path:inset(0 0 100% 0);opacity:.65}to{clip-path:inset(0);opacity:1}}@keyframes diag{from{clip-path:polygon(0 0,0 0,0 0);opacity:.68}to{clip-path:polygon(0 0,200% 0,0 200%);opacity:1}}@keyframes iris{from{clip-path:circle(0% at 48% 52%);opacity:.7}to{clip-path:circle(76% at 48% 52%);opacity:1}}@keyframes blindsBack{from{clip-path:inset(0 0 0 100%);opacity:.55}to{clip-path:inset(0);opacity:1}}@keyframes blinds{from{clip-path:inset(0 100% 0 0);opacity:.55}to{clip-path:inset(0);opacity:1}}
+@media(max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){main{padding:15px 9px 26px}.grid,.grid.focus{grid-template-columns:minmax(0,1fr)}.card header{min-height:0}.controls{gap:8px}.controls label{font-size:12px}}
+</style>
+</head>
+<body>
+<svg class="definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs id="defs">
+<g id="land">
+<rect width="600" height="360" fill="#e9e8dd"/>
+<path d="M0 0H600V36Q535 9 494 54T412 72Q380 48 349 90T278 99Q241 76 201 101T110 110Q72 84 0 127ZM0 245Q81 164 148 212T237 234Q280 205 335 261T435 274Q488 254 600 291V360H0Z" fill="#ccdcb6"/>
+<path d="M0 32Q76 21 119 60T204 70Q242 36 288 61T389 22Q444 9 474 36T555 35Q580 23 600 31V0H0ZM9 360Q25 295 71 282T153 275Q193 286 241 269T332 289Q384 311 431 297T522 328Q574 337 600 316V360Z" fill="#bdcfaa"/>
+<path d="M0 173Q54 151 111 180T227 155Q270 120 329 139T433 150Q478 126 519 153T600 139" fill="none" stroke="#a6cddd" stroke-width="13"/>
+<path d="M0 173Q54 151 111 180T227 155Q270 120 329 139T433 150Q478 126 519 153T600 139" fill="none" stroke="#c5e0e8" stroke-width="8"/>
+<g id="streets" fill="none" stroke="#f9f8ef" stroke-linecap="round"></g>
+<path d="M-20 231Q45 194 95 215T210 195Q248 173 296 179T389 201Q465 205 618 109M162 -18Q194 60 178 124T194 231Q210 268 186 367M365 -10Q343 67 363 123T391 221Q400 265 382 370M511 -12Q486 78 515 125T541 227Q528 281 551 367" fill="none" stroke="#d6caa9" stroke-width="5"/>
+<path d="M-20 231Q45 194 95 215T210 195Q248 173 296 179T389 201Q465 205 618 109M162 -18Q194 60 178 124T194 231Q210 268 186 367M365 -10Q343 67 363 123T391 221Q400 265 382 370M511 -12Q486 78 515 125T541 227Q528 281 551 367" fill="none" stroke="#fff4d6" stroke-width="3"/>
+<g fill="#5c7164" font-family="system-ui" font-size="11"><text x="112" y="147">石見台</text><text x="296" y="125">青葉町</text><text x="461" y="206">朝霧</text><text x="215" y="305">西の里</text><text x="531" y="74">水ノ谷</text></g>
+</g>
+<g id="highway">
+<path d="M-15 296Q38 270 84 265T171 206Q215 195 251 210T317 219Q362 200 387 166T454 123Q510 122 538 97T615 76" fill="none" stroke="#fff" stroke-width="9"/>
+<path d="M-15 296Q38 270 84 265T171 206Q215 195 251 210T317 219Q362 200 387 166T454 123Q510 122 538 97T615 76" fill="none" stroke="#2685d6" stroke-width="5"/>
+<g fill="#fff" stroke="#2685d6" stroke-width="3"><circle cx="147" cy="219" r="4"/><circle cx="318" cy="218" r="4"/><circle cx="476" cy="122" r="4"/></g>
+<g font-family="system-ui" font-weight="750" font-size="12"><rect x="113" y="224" width="70" height="19" rx="7" fill="#fff6df" stroke="#bd985b"/><text x="121" y="238" fill="#5d4927">青葉IC</text><rect x="294" y="193" width="48" height="19" rx="8" fill="#f5fbff" stroke="#4e9fd7"/><text x="302" y="207" fill="#135f9b">145 KP</text><rect x="446" y="128" width="62" height="19" rx="7" fill="#fff6df" stroke="#bd985b"/><text x="454" y="142" fill="#5d4927">水ノ谷PA</text></g>
+</g>
+<clipPath id="tileclip" clipPathUnits="userSpaceOnUse"><rect width="120" height="120"/></clipPath>
+</defs></svg>
+<main>
+<p class="kicker">KPMAP · TEST DESIGN</p>
+<h1>地図タイルの切り替え 10案</h1>
+<p class="intro">灰色のところに背景地図が届く場面を再現。道路線とKPラベルは表示したまま、背景だけを切り替えます。</p>
+<div class="controls">
+<button type="button" id="replay">表示中の案を再生</button>
+<label>比較 <select id="focus"><option value="all">現行＋10案</option></select></label>
+<label>読み込み <select id="delivery"><option value="edge">端から</option><option value="mixed">ばらばら</option><option value="single">1枚だけ</option></select></label>
+<label>速さ <select id="speed"><option value="1">標準</option><option value="0.5">ゆっくり</option></select></label>
+</div>
+<p class="note">すべて同じ読み込み条件で再生します。背景は比較用の模式地図です。負荷ラベルは実機計測ではなく、演出の仕組みから見た目安です。</p>
+<div class="grid" id="cards"></div>
+<p class="footnote">プレビュー専用。KPMAPの通常地図にはまだ適用していません。</p>
+</main>
+<script>
+(() => {
+const svgNS='http://www.w3.org/2000/svg';
+const node=(tag,attrs={})=>{const e=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;};
+const html=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
+const defs=document.getElementById('defs');
+const street=document.getElementById('streets');
+for(let i=0;i<15;i++){
+ const y=26+i*23;
+ street.append(node('path',{d:'M-15 '+y+' Q100 '+(y-38)+' 192 '+(y-9)+' T363 '+(y-12)+' T614 '+(y-20),'stroke-width':i%3===0?2.8:1.6}));
+}
+for(let i=0;i<22;i++){
+ const x=12+i*28;
+ street.append(node('path',{d:'M'+x+' -15 Q'+(x-49)+' 93 '+(x-19)+' 150 T'+(x+12)+' 370','stroke-width':i%4===0?2.8:1.5}));
+}
+const options=[
+ ['現行相当','パッと切り替え','画像が届いた瞬間に表示。比較用の基準。','instant',1],
+ ['01','薄明かりフェード','灰色が約150msで薄れて地図が現れる。1枚だけでも自然。','all',150],
+ ['02','端からすっと','タイルの左端から右へ、帯をほどくように開く。','right',220],
+ ['03','斜めの波','四角いタイルのまま、左上から右下へ小さな時間差でつなぐ。','all',155],
+ ['04','斜めカット','各タイルを左上から右下へ斜めに開く。境目が動くタイプ。','diag',240],
+ ['05','上から降りる幕','上辺から下へ。山や川が上から続いて現れる。','down',210],
+ ['06','スポットが広がる','タイル中央の丸い窓が外へ広がる。','iris',245],
+ ['07','細いブラインド','細い横帯が交互に左右から開く。','pattern',192,'strips'],
+ ['08','うろこの波','半円のうろこが端から重なって開く。','pattern',255,'scales'],
+ ['09','六角形モザイク','蜂の巣形の小片が左端から順に点灯するように現れる。','pattern',265,'hex'],
+ ['10','六角形のやわらか波','同じ蜂の巣形を、斜め方向へ順に淡くフェードさせる。','pattern',310,'hexsoft']
+];
+const cards=document.getElementById('cards'),focus=document.getElementById('focus'),speed=document.getElementById('speed'),delivery=document.getElementById('delivery');
+const visible=new Set(),mounted=[];
+const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+// All revealed pieces share one decoded map image. They do not duplicate
+// street geometry or request network tiles.
+const mapSource=node('svg',{viewBox:'0 0 600 360',width:600,height:360});
+mapSource.append(document.getElementById('land').cloneNode(true));
+const backdrop='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(mapSource));
+defs.prepend(node('image',{id:'map-scene',href:backdrop,width:600,height:360}));
+const pieceShapes={};
+function define(shape,key,attrs,x,y){
+ const id='piece-'+key+'-'+(pieceShapes[key]?.length||0);
+ const cp=node('clipPath',{id,clipPathUnits:'userSpaceOnUse'});
+ cp.append(node(shape,attrs));defs.append(cp);
+ (pieceShapes[key]??=[]).push({id,x,y});
+}
+for(let j=0;j<6;j++)define('rect','strips',{x:0,y:j*20,width:120,height:20},0,j*20);
+for(let j=-1;j<=6;j++)for(let i=-1;i<=4;i++){
+ const x=i*28+(j%2)*14,y=j*21;
+ define('path','scales',{d:'M'+x+' '+y+'h32v9a16 16 0 0 1 -32 0z'},x,y);
+}
+const radius=17, step=Math.sqrt(3)*radius;
+for(let row=-1;row<=5;row++)for(let col=-1;col<=5;col++){
+ const x=(col+(row%2)*.5)*step+8,y=row*1.5*radius+7;
+ const points=Array.from({length:6},(_,i)=>{const a=Math.PI/180*(60*i-90);return (x+radius*Math.cos(a)).toFixed(2)+','+(y+radius*Math.sin(a)).toFixed(2);}).join(' ');
+ define('polygon','hex',{points},x,y);
+}
+const delays={edge:[null,440,535,640,null,395,475,560,680,null,null,520,645,null,null],
+ mixed:[null,625,435,700,null,570,410,835,475,null,null,730,500,null,null],
+ single:[null,null,null,null,null,null,null,460,null,null,null,null,null,null,null]};
+const timings=(element,delay,duration)=>{element.classList.add('effect');const rate=+speed.value;element.style.setProperty('--delay',(delay/rate)+'ms');element.style.setProperty('--dur',(duration/rate)+'ms');};
+function layer(x,y){
+ const square=node('svg',{width:120,height:120,viewBox:'0 0 120 120',overflow:'hidden'});
+ square.append(node('use',{href:'#map-scene',x:-x,y:-y}));
+ return square;
+}
+function draw(item,animate=true){
+ const {card,map,opt}=item;
+ const [index,,,mode,duration,pattern]=opt;
+ const source=delays[delivery.value];
+ map.replaceChildren(node('title',{}));map.firstChild.textContent='背景地図の読み込み例';
+ for(let i=0;i<15;i++){
+  const x=(i%5)*120,y=Math.floor(i/5)*120, delay=source[i];
+  const tile=node('g',{transform:'translate('+x+' '+y+')','clip-path':'url(#tileclip)'});
+  if(delay===null||!animate){tile.append(layer(x,y));}
+  else if(!pattern){
+   const img=layer(x,y);
+   timings(img,delay+(index==='03'?((i%5)+Math.floor(i/5))*17:0),duration);
+   tile.append(img);
+  }else{
+   const shapes=pieceShapes[pattern==='hexsoft'?'hex':pattern];
+   for(const [order,shape] of shapes.entries()){
+    const clip=node('g',{'clip-path':'url(#'+shape.id+')','class':pattern==='hex'?'piece-step':'piece-fade'});
+    const img=layer(x,y);
+    const delayInside=pattern==='strips'?order*19:pattern==='scales'?Math.max(0,shape.x*.94+shape.y*.34):pattern==='hex'?Math.max(0,shape.x*1.28+shape.y*.12):Math.max(0,shape.x*.83+shape.y*.56);
+    timings(img,delay+delayInside,pattern==='hex'?12:pattern==='hexsoft'?105:pattern==='scales'?72:90);
+    if(pattern==='strips'){
+     clip.classList.remove('piece-fade');img.style.animationName='blinds';
+     if(order%2===1)img.style.animationName='blindsBack';
+    }
+    clip.append(img);tile.append(clip);
+   }
+   const full=layer(x,y);full.classList.add('fix');timings(full,delay+duration,1);tile.append(full);
+  }
+  map.append(tile);
+ }
+ map.append(node('use',{href:'#highway'}));
+ card.classList.toggle('still',!animate);
+}
+function run(item,explicit=false){
+ if(item.card.hidden)return;
+ // Rebuild on replay so timing resets, without forced synchronous layout.
+ draw(item,explicit||!motion?.matches);
+}
+const restart=()=>mounted.filter(x=>!x.card.hidden).forEach(x=>run(x,true));
+for(const [i,opt] of options.entries()){
+ const [number,title,desc,mode,,pattern]=opt;
+ const card=html('article');card.className='card playing '+mode;
+ const head=html('header'),h=html('h2'),seq=html('b',number);
+ h.append(seq,title);head.append(h,html('p',desc));
+ const map=node('svg',{viewBox:'0 0 600 360','class':'map',role:'img'});
+ const footer=html('footer'),badge=html('span',!i?'基準':pattern?'描画多め':i===1||i===3?'軽め':'中程度');
+ badge.className='badge'+(pattern?' try':'');
+ const button=html('button','再生');button.type='button';button.setAttribute('aria-label',title+'を再生');
+ footer.append(badge,button);card.append(head,map,footer);cards.append(card);
+ const item={card,map,opt};mounted.push(item);
+ const choice=new Option(number+' '+title,String(i));focus.add(choice);
+ button.onclick=()=>run(item,true);
+ draw(item,false);
+}
+if(window.IntersectionObserver){
+ const observer=new IntersectionObserver(entries=>{
+  for(const e of entries)if(e.isIntersecting&&!e.target.hidden&&!visible.has(e.target)){
+   visible.add(e.target);run(mounted.find(x=>x.card===e.target));
+  }
+ },{threshold:.22});
+ for(const {card} of mounted)observer.observe(card);
+}else mounted.slice(0,3).forEach(x=>run(x));
+document.getElementById('replay').onclick=restart;
+focus.onchange=()=>{
+ const all=focus.value==='all', selected=+focus.value;
+ cards.classList.toggle('focus',!all);cards.classList.toggle('single',selected===0&&!all);
+ for(const [i,x] of mounted.entries())x.card.hidden=!all&&i!==0&&i!==selected;
+ if(!all)mounted.filter(x=>!x.card.hidden).forEach(x=>run(x));
+};
+speed.onchange=delivery.onchange=()=>mounted.filter(x=>!x.card.hidden).forEach(x=>run(x));
+})();
+</script>
+</body>
+</html>
