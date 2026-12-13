@@ -9,6 +9,16 @@
 @media(max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){main{padding:15px 9px 26px}.grid,.grid.focus{grid-template-columns:minmax(0,1fr)}.card header{min-height:0}.controls{gap:8px}.controls label{font-size:12px}}
 .hex-link{display:inline-block;margin:0 0 14px;color:#165d57;font-weight:750}.hex-lab{background:#e7eef1}.hex-lab .card{border-top:3px solid var(--accent,#346272)}.hex-lab .card header{min-height:88px}.hex-lab .card h2 b{color:#293e4b}.hex-lab .kicker{color:#165b65}.hex-lab .intro{max-width:850px}
+#tone-field[hidden]{display:none}
+body[data-tone="mono"]{--edge-core:#fff;--edge-halo:#20252a;--edge-alt:#777e84;--edge-alt-halo:#222529}
+body[data-tone="white"]{--edge-core:#fff;--edge-halo:#62686d;--edge-alt:#e4e6e8;--edge-alt-halo:#646b71}
+body[data-tone="gray"]{--edge-core:#62696f;--edge-halo:#252a2e;--edge-alt:#a3a8ad;--edge-alt-halo:#454b50}
+body[data-tone="black"]{--edge-core:#181b1f;--edge-halo:#4d5358;--edge-alt:#51565c;--edge-alt-halo:#24282c}
+body[data-tone] .hex-light [data-edge="core"]{stroke:var(--edge-core)}
+body[data-tone] .hex-light [data-edge="halo"]{stroke:var(--edge-halo)}
+body[data-tone] .hex-light [data-edge="alt"]{stroke:var(--edge-alt)}
+body[data-tone] .hex-light [data-edge="alt-halo"]{stroke:var(--edge-alt-halo)}
+body[data-tone] .hex-light [data-edge="dot"]{fill:var(--edge-core)}
 </style>
 </head>
 <body>
@@ -41,6 +51,13 @@
 <button type="button" id="pause">続きから再生</button>
 <label>比較 <select id="focus"><option value="all">現行＋10案</option></select></label>
 <label>読み込み <select id="delivery"><option value="edge">端から</option><option value="mixed">ばらばら</option><option value="single">1枚だけ</option></select></label>
+<label id="tone-field" hidden>縁の色 <select id="tone">
+<option value="mono">白＋グレー＋黒</option>
+<option value="white">白寄り</option>
+<option value="gray">グレー寄り</option>
+<option value="black">黒寄り</option>
+<option value="color">元のカラー</option>
+</select></label>
 <label>速さ <select id="speed"><option value="1">標準</option><option value="0.5">ゆっくり</option></select></label>
 <label class="time">再生位置 <input id="timeline" type="range" min="0" max="1500" value="660" aria-label="全案共通の再生位置"><output id="time">0.66秒</output></label>
 </div>
@@ -76,7 +93,7 @@ const originalOptions=[
  ['09','大きな六角形','大きな蜂の巣の小片が順に出る。前案より幅は約3倍。','hex',530],
  ['10','外から閉じる額縁','上下左右の縁から地図が現れ、灰色の四角だけが中央へ縮む。','frame',390]
 ];
-const style=new URLSearchParams(location.search).get('style');
+const params=new URLSearchParams(location.search),style=params.get('style');
 const scanMode=style==='h01', hexMode=style==='hex'||scanMode;
 const hexOptions=[
  originalOptions[9],
@@ -138,6 +155,20 @@ if(scanMode){
  document.querySelector('.intro').textContent='大きな六角形の縁に光が走り、灰色の背景を地図に切り替えます。元のH01と同じ読み込み条件で、光の方向・太さ・余韻を比べられます。';
  const link=$('variant-link');link.href='?style=hex';link.textContent='← 六角形の新6案に戻る';
  focus.options[0].textContent='元のH01＋新10案';
+ $('tone-field').hidden=false;
+ const tone=$('tone');
+ const allowed=['mono','white','gray','black','color'];
+ tone.value=allowed.includes(params.get('tone'))?params.get('tone'):'mono';
+ function applyTone(){
+  if(tone.value==='color')delete document.body.dataset.tone;
+  else document.body.dataset.tone=tone.value;
+ }
+ tone.onchange=()=>{
+  applyTone();
+  const url=new URL(location.href);url.searchParams.set('tone',tone.value);
+  history.replaceState(history.state,'',url);
+ };
+ applyTone();
  $('replay').textContent='最初からループ再生';
  document.querySelector('.note .shape-key').textContent='最初は途中で停止。再生すると、一時停止するまで繰り返します。';
  timeline.max='1850';timeline.value='815';
@@ -189,13 +220,14 @@ function cutFor(mask,kind,x,y,lights){
    if(variant==='meet')rank=.85*(1-Math.abs(.5-u)*2)+.15*v;
    if(variant==='weave')rank=.85*(even?u:1-u)+.15*v;
    const e=make('polygon',{points:s.points});
-   const colors=variant==='weave'&&!even?['#d7c8ff','#8267ff']:[core,glow];
+   const alternate=variant==='weave'&&!even;
+   const colors=alternate?['#d7c8ff','#8267ff']:[core,glow];
    const attributes={points:s.points,pathLength:1,fill:'none','stroke-linejoin':'round','stroke-linecap':'round'};
-   const halo=node('polygon',{...attributes,stroke:colors[1],'stroke-width':width});
-   const line=node('polygon',{...attributes,stroke:colors[0],'stroke-width':stroke});
+   const halo=node('polygon',{...attributes,stroke:colors[1],'data-edge':alternate?'alt-halo':'halo','stroke-width':width});
+   const line=node('polygon',{...attributes,stroke:colors[0],'data-edge':alternate?'alt':'core','stroke-width':stroke});
    lights.append(halo,line);
    const dots=variant==='node'?s.points.split(' ').map(coord=>{
-    const [cx,cy]=coord.split(',');const dot=node('circle',{cx,cy,r:2.7,fill:core});
+    const [cx,cy]=coord.split(',');const dot=node('circle',{cx,cy,r:2.7,fill:core,'data-edge':'dot'});
     lights.append(dot);return dot;
    }):null;
    return {e,halo,line,dots,rank};
@@ -238,8 +270,8 @@ function cutFor(mask,kind,x,y,lights){
   };
   const pieces=points.map(s=>{
    const e=make('polygon',{points:s.points});
-   const halo=node('polygon',{points:s.points,fill:'none',stroke:col[variant],'stroke-width':variant==='radar'?5:6});
-   const line=node('polygon',{points:s.points,fill:'none',stroke:variant==='flip'?'#fff':col[variant],'stroke-width':variant==='relay'?2.8:1.7});
+   const halo=node('polygon',{points:s.points,fill:'none',stroke:col[variant],'data-edge':'halo','stroke-width':variant==='radar'?5:6});
+   const line=node('polygon',{points:s.points,fill:'none',stroke:variant==='flip'?'#fff':col[variant],'data-edge':'core','stroke-width':variant==='relay'?2.8:1.7});
    lights.append(halo,line);
    return {s,e,halo,line,rank:rank(s)};
   });
