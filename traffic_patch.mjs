@@ -315,3 +315,8 @@ for(const asset of ['news-ticker.js','news-ticker.css'])fs.copyFileSync(asset,'d
 html=html.replace('</head>','<link rel="stylesheet" href="/news-ticker.css"></head>');
 html=html.replace('</body>','<script src="/news-ticker.js"></script></body>');
 fs.writeFileSync(file,html);
+
+// The main map also supports a one-finger double-tap drag on touchscreens.
+fs.copyFileSync('map-touch-zoom.js','dist/map-touch-zoom.js');
+html=html.replace('</body>','<script src="/map-touch-zoom.js"></script></body>');
+fs.writeFileSync(file,html);
