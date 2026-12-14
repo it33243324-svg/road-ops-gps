@@ -335,3 +335,20 @@ fs.writeFileSync('dist/map-tile-scan.css',tileScanCSS);
 html=html.replace('</head>','<link rel="stylesheet" href="/map-tile-scan.css"></head>');
 html=html.replace('</body>','<script src="/map-tile-scan.js"></script></body>');
 fs.writeFileSync(file,html);
+
+
+// Keep page magnification separate from Leaflet's own touch zoom.
+html=html.replace('</head>', `<script id="kpmap-page-touch-zoom">(() => {
+  const touch=window.matchMedia?.('(pointer: coarse)');
+  const viewport=document.querySelector('meta[name="viewport"]');
+  if(!touch||!viewport)return;
+  const normal=viewport.content;
+  function sync(){viewport.content=touch.matches?normal+',maximum-scale=1,user-scalable=no':normal;}
+  function stopPageMagnification(event){if(touch.matches)event.preventDefault();}
+  sync();
+  touch.addEventListener?.('change',sync);
+  // Safari's native gesture is separate from the touch events Leaflet uses.
+  for(const name of ['gesturestart','gesturechange'])
+    document.addEventListener(name,stopPageMagnification,{capture:true,passive:false});
+})();</script></head>`);
+fs.writeFileSync(file,html);
