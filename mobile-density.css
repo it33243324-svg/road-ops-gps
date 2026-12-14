@@ -1,4 +1,4 @@
-/* Dense phone chrome; map geometry and slider hit coordinates stay at 1:1. */
+/* Dense phone controls without changing map geometry. */
 @media (max-width:700px), (pointer:coarse) and (max-width:950px) and (max-height:500px){
   .kpmap-brand-header,.kpmap-toolbar>.top,.kpmap-toolbar>.mapactions,section.traffic,#m #legend{zoom:.62}
   .kpmap-toolbar>.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:6px;margin:4px 0}
@@ -13,6 +13,21 @@
   .kpmap-toolbar>.top input,.kpmap-toolbar>.top select{font-size:16px;min-height:46px}
   .kpmap-toolbar>.top button,.kpmap-toolbar>.mapactions button{min-height:48px}
   #m .leaflet-top.leaflet-left>.map-tools,#m .leaflet-top.leaflet-left>.leaflet-control-zoom{zoom:.65}
+  #m .map-recenter{box-sizing:border-box;width:32px;height:32px;padding:5px}
+  #m .map-recenter svg{width:19px;height:19px}
+  #m .map-tracking-status{padding:4px 7px;font-size:9px}
+  #m.map-fullscreen .map-fullscreen-action{
+    top:calc(var(--kpmap-legend-height,24px) + 15px + env(safe-area-inset-top,0px));
+    left:calc(46px + env(safe-area-inset-left,0px));
+    min-width:0;max-width:calc(100vw - 60px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
+    gap:3px;padding:4px 6px;border-radius:6px
+  }
+  #m.map-fullscreen .map-fullscreen-action>span{font-size:9px}
+  #m.map-fullscreen .map-fullscreen-action button{
+    min-width:0;min-height:30px;padding:4px 7px;font-size:10px;border-radius:5px
+  }
+  #m.map-fullscreen .map-fullscreen-action .kp-pin-launch{padding:4px 7px!important}
+  #m.map-fullscreen .map-tracking-status{top:calc(var(--kpmap-legend-height,24px) + 72px + env(safe-area-inset-top,0px))}
   #m .location-panel{padding:4px 6px;border-radius:7px}
   #m .location-summary{font-size:clamp(9px,2.35vw,12px);gap:4px}
   #m.map-compact-controls .location-summary,#m.map-compact-controls #locationDirection.is-known{font-size:10px}
@@ -23,24 +38,23 @@
   #m .facility-detail .detail-label{font-size:9px;padding:1px 4px}
   #m .leaflet-popup-content{font-size:11px;margin:10px 14px}
   #m .kp-facility-detail strong{font-size:11px}
-  .kpmap-kp-ruler .kr-number{font-size:9px}
-  .kpmap-kp-ruler .kr-number-five{font-size:11px}
-  .kpmap-kp-ruler .kr-number-ten{font-size:13px}
-  .kpmap-kp-ruler .kr-facility-text{font-size:11px}
-  .kpmap-kp-ruler .kr-value{font-size:19px}
-  .kpmap-kp-ruler .kr-road,.kpmap-kp-ruler .kr-span{font-size:9px}
-  .kpmap-kp-ruler .kr-readout{height:34px}
-  .kpmap-kp-ruler .kr-controls{font-size:8px;gap:4px}
-  .kpmap-kp-ruler{--kr-toolbar-space:39px}
-  .kpmap-kp-ruler .kr-span{min-height:32px;padding:2px 5px}
-  .kpmap-kp-ruler .kr-handle{left:calc(50% + var(--kr-tip-offset) - 8px);width:16px;height:28px}
-  .kpmap-kp-ruler .kr-neck{top:26px}
-  .kpmap-kp-ruler .kr-value small{font-size:9px}
-  #m.kpmap-slider-inside>.kpmap-kp-ruler{padding-bottom:37px}
+  /* Shrink all the plot layers in lockstep; the ruler keeps its full width. */
+  .kpmap-kp-ruler .kr-plot{zoom:.72}
+  .kpmap-kp-ruler .kr-number{font-size:11px}
+  .kpmap-kp-ruler .kr-number-five{font-size:14px}
+  .kpmap-kp-ruler .kr-number-ten{font-size:16px}
+  .kpmap-kp-ruler .kr-facility-text{font-size:13px}
+  .kpmap-kp-ruler .kr-value{font-size:23px}
+  .kpmap-kp-ruler .kr-road,.kpmap-kp-ruler .kr-span{font-size:11px}
+  .kpmap-kp-ruler .kr-readout{height:42px}
+  .kpmap-kp-ruler .kr-controls{font-size:10px;gap:5px}
+  .kpmap-kp-ruler:not(.has-pin-controls){--kr-toolbar-space:43px}
+  .kpmap-kp-ruler .kr-span{min-height:38px;padding:2px 6px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler{padding-bottom:30px}
   #m.kpmap-slider-inside>.kpmap-kp-ruler.is-unavailable{padding-bottom:0}
-  .kpmap-kp-ruler .kr-pin-label{height:31px;font-size:9px!important;column-gap:2px;grid-template-columns:16px minmax(0,1fr)}
-  .kpmap-kp-ruler .kr-pin-label small{font-size:8px}
-  .kpmap-kp-ruler .kr-pin-label .kp-pin-point-icon{width:16px;height:16px}
+  .kpmap-kp-ruler:not(.is-unavailable)+section.traffic{padding-top:54px}
+  .kpmap-kp-ruler .kr-pin-label{font-size:11px!important}
+  .kpmap-kp-ruler .kr-pin-label small{font-size:10px}
   .kp-pin-map-label{width:86px;min-height:32px;font-size:9px!important}
   .kp-pin-map-label small{font-size:8px}
   .kp-pin-map-anchor .kp-pin-point-icon{width:24px;height:24px}
@@ -48,6 +62,10 @@
   .kp-pin-window[data-modal="true"]{font-size:11px;width:275px}
   .kp-pin-window .kp-pin-title{font-size:12px}
   .kp-pin-window .kp-pin-road-select,.kp-pin-window .kp-pin-input input{font-size:16px!important}
+  .kp-pin-window[data-modal="true"] :is(.kp-pin-close,.kp-pin-presets button,.kp-pin-view,.kp-pin-road-select){min-height:32px}
+  .kp-pin-window[data-modal="true"] .kp-pin-form{gap:6px;padding:8px}
+  .kp-pin-window[data-modal="true"] :is(.kp-pin-head,.kp-pin-summary){padding:6px 8px}
+  #m .leaflet-popup-content button,.kp-jct-toolbar button,.kp-news-dialog button{padding:4px 7px;font-size:11px;min-height:30px}
   .kp-jct-toolbar{font-size:11px}
   .kp-jct-summary{font-size:10px}
 }

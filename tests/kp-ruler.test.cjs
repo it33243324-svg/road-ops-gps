@@ -176,6 +176,21 @@ for(const width of [320,390,1280]){
   assert.notEqual(tiles._tiles[failedKey].el,failedTile.el,'Published recovery module retries a failed tile after slider navigation');
   range.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));await wait(90);
   assert.equal(lastPanOptions.animate,true,'Small slider steps retain the smooth map movement');
+  if(width===320){
+   const plot=panel.querySelector('.kr-plot'),visualWidth=width*.72,left=8;
+   plot.getBoundingClientRect=()=>({left,width:visualWidth});
+   await select('sanyo',294);
+   pointer('pointerdown',left+visualWidth*.6);pointer('pointerup',left+visualWidth*.6);await wait(420);
+   assert.equal(state().kp,293,'A tap on a scaled plot lands on the visible label');
+   pointer('pointerdown',left+visualWidth*.5);pointer('pointermove',left+visualWidth*.6);pointer('pointerup',left+visualWidth*.6);await wait(420);
+   assert.equal(state().kp,294,'A scaled drag covers the same KP distance as the displayed track');
+   await select('hiroshima_iwakuni',.8);
+   const local=viewFor({key:'hiroshima_iwakuni',min:0,max:1.5},.8,width);
+   const x=left+viewFor({key:'hiroshima_iwakuni',min:0,max:1.5},1.1,width).cursorX*visualWidth/width;
+   assert.ok(x>left+local.cursorX*visualWidth/width);
+   pointer('pointerdown',x);pointer('pointerup',x);await wait(420);
+   assert.equal(state().kp,1.1,'The reverse fitted axis also uses the scaled width');
+  }
   const q=doc.querySelector('#q');q.value='9999';q.dispatchEvent(new w.Event('input'));
   assert.equal(state().available,false);assert.equal(panel.querySelectorAll('.kr-facility-text').length,0);
   map.panTo=panTo;assert.deepEqual(app.errors,[]);app.close();

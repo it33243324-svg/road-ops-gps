@@ -137,7 +137,7 @@
   const reversed=()=>active?.key==='hiroshima_iwakuni';
   const axis=()=>reversed()?-1:1;
   const position=(kp,high=view.high)=>reversed()?width-(high-kp)*view.pixels:(high-kp)*view.pixels;
-  const pointerKp=(x,high,pixels)=>high-(reversed()?width-x:x)/pixels;
+  const pointerKp=(x,high,pixels,screenWidth)=>high-(reversed()?screenWidth-x:x)/pixels;
   function clamp(value){return active?Math.max(active.min,Math.min(active.max,value)):value;}
   function cancelMotion(){
     if(motion)root.cancelAnimationFrame(motion);
@@ -195,11 +195,11 @@
   function drawPinPlan(){
     if(!pinPlan?.points.length&&!pinPlan?.segments.length&&!pinButtons.size&&!pinSegments.size&&!pinDots.size)return;
     const metricKey=[width,fullExtent.hidden,coarsePointer?.matches].join(':');
-    if(metricKey!==controlMetricKey){const box=controls.getBoundingClientRect();controlWidth=Math.ceil(box.width||168);controlHeight=Math.ceil(box.height||(coarsePointer?.matches?44:28));controlMetricKey=metricKey;pinDrawKey='';}
+    if(metricKey!==controlMetricKey){const box=controls.getBoundingClientRect();controlWidth=Math.ceil(controls.offsetWidth||box.width||168);controlHeight=Math.ceil(controls.offsetHeight||box.height||(coarsePointer?.matches?44:28));controlMetricKey=metricKey;pinDrawKey='';}
     const drawKey=[pinGeometryKey,pinPlan?.active,active?.key,width,view?.high,view?.pixels].join('|');
     if(drawKey===pinDrawKey)return;pinDrawKey=drawKey;
     const visible=active&&view&&pinPlan?.roadKey===active.key;
-    const compact=width<=700,labelWidth=compact?104:128,labelHeight=compact?38:46,laneHeight=compact?45:53;
+    const compact=mapElement.clientWidth<=700,labelWidth=compact?104:128,labelHeight=compact?38:46,laneHeight=compact?45:53;
     const points=visible?pinPlan.points.map(p=>({...p,width:labelWidth,x:position(p.kp)})).filter(p=>p.x>=0&&p.x<=width):[];
     const shareControls=points.length>0&&(width>=900||controlWidth+labelWidth+7<=width-12);
     const packed=root.KPMAPPinPlanCore?.packLabels(shareControls?[...points,{key:'controls',x:width+1,width:controlWidth}]:points,width,laneHeight)||{labels:[],space:0};
@@ -384,7 +384,10 @@
     cancelMotion();clearLiveTimer();cancelSlide();clearTimeout(wheelTimer);stopEffects();clearDirection();
     range.focus({preventScroll:true});range.setPointerCapture?.(event.pointerId);
     const box=readout.getBoundingClientRect(),fromReadout=event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom;
-    drag={fromReadout,id:event.pointerId,x:event.clientX,lastX:event.clientX,y:event.clientY,start:center,width,left:plot.getBoundingClientRect().left,pixels:view.pixels,high:view.high,fitted:view.fitted,distance:0,vertical:false};
+    // The phone plot is visually scaled, while its SVG positions and
+    // pixels-per-KP still use the unscaled layout width.
+    const plotBox=plot.getBoundingClientRect(),scaleX=plotBox.width>0&&width>0?plotBox.width/width:1;
+    drag={fromReadout,id:event.pointerId,x:event.clientX,lastX:event.clientX,y:event.clientY,start:center,screenWidth:width*scaleX,left:plotBox.left,pixels:view.pixels*scaleX,high:view.high,fitted:view.fitted,distance:0,vertical:false};
     event.preventDefault();
   });
   plot.addEventListener('pointermove',event=>{
@@ -393,14 +396,14 @@
     if(Math.abs(dy)>Math.abs(dx)+8&&Math.abs(dx)<8){drag.vertical=true;return;}
     if(drag.vertical)return;
     drag.distance=Math.max(drag.distance,Math.abs(dx));
-    if(drag.distance>3){panel.classList.add('is-dragging');const previous=center;center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels*axis():pointerKp(event.clientX-drag.left,drag.high,drag.pixels)):drag.start+dx/drag.pixels*axis());showDirection(previous,center,screenDelta);schedule();queueLiveCommit();}
+    if(drag.distance>3){panel.classList.add('is-dragging');const previous=center;center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels*axis():pointerKp(event.clientX-drag.left,drag.high,drag.pixels,drag.screenWidth)):drag.start+dx/drag.pixels*axis());showDirection(previous,center,screenDelta);schedule();queueLiveCommit();}
   });
   plot.addEventListener('pointerup',event=>{
     if(!drag||event.pointerId!==drag.id)return;
     clearLiveTimer();const done=drag;drag=null;panel.classList.remove('is-dragging');
     if(range.hasPointerCapture?.(event.pointerId))range.releasePointerCapture(event.pointerId);
     if(done.vertical){center=done.start;draw();if(done.previewed)commit();return;}
-    const target=done.distance<4?(done.fromReadout?done.start:pointerKp(event.clientX-done.left,done.high,done.pixels)):center;
+    const target=done.distance<4?(done.fromReadout?done.start:pointerKp(event.clientX-done.left,done.high,done.pixels,done.screenWidth)):center;
     moveTo(target,{select:true,feedback:done.distance<4});event.preventDefault();
   });
   plot.addEventListener('pointercancel',()=>cancelDrag(true));
