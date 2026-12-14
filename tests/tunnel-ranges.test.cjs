@@ -44,13 +44,14 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(bodyWidth,Number(nodes[0].getAttribute('stroke-width')),'Selection does not widen the fill');
    assert(!selectedHatch.querySelector('animate'));assert.equal(effects.length,3);
    const [halo,light,core]=effects;
-   for(const effect of effects){assert.equal(effect.options.duration,2000);assert.equal(effect.options.iterations,Infinity);assert(!effect.frames.some(f=>'strokeDashoffset'in f));}
+   for(const effect of effects){assert.equal(effect.options.duration,1260);assert.equal(effect.options.iterations,Infinity);assert(!effect.frames.some(f=>'strokeDashoffset'in f));}
    assert.equal(halo.target,pane.querySelector('.kp-tn-selected-halo'));assert.equal(light.target,pane.querySelector('.kp-tn-selected-light'));assert.equal(core.target,pane.querySelector('.kp-tn-selected-fill'));
    const changes=light.frames.slice(1).flatMap((f,i)=>f.opacity!==light.frames[i].opacity?[{from:light.frames[i],to:f}]:[]);
    assert.equal(changes.length,2,'One brightening and one dimming transition per cycle');
    assert(changes[0].to.opacity>changes[0].from.opacity&&changes[1].to.opacity<changes[1].from.opacity);
    for(const {from,to} of changes)assert.equal(Math.round((to.offset-from.offset)*light.options.duration),240,'Keep each brightness transition at 240 ms');
    assert.equal(Math.round((changes[0].from.offset+1-changes[1].to.offset)*light.options.duration),300,'The dark hold spans the loop seam for 300 ms');
+   assert.equal(Math.round((changes[1].from.offset-changes[0].to.offset)*light.options.duration),480,'The bright hold remains at 480 ms');
    assert.equal(light.frames[0].opacity,light.frames.at(-1).opacity,'No jump at the loop seam');
    map.fire('moveend');await wait(40);assert.equal(pane.querySelector('.kp-tn-selected-hatch'),selectedHatch);assert.equal(selectedHatch.getAttribute('d'),staticPath);assert.equal(effects.length,3,'Map refresh does not replay the pulses');
    app.hidden=true;d.dispatchEvent(new w.Event('visibilitychange'));assert(effects.every(e=>e.cancelled));app.hidden=false;d.dispatchEvent(new w.Event('visibilitychange'));assert.equal(effects.length,6,'A visible selected TN resumes looping');

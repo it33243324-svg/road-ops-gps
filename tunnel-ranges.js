@@ -9,7 +9,9 @@
   map.createPane('tunnelRangeHitPane');const hitPane=map.getPane('tunnelRangeHitPane');hitPane.style.zIndex='420';hitPane.style.pointerEvents='none';
   const hitRenderer=L.svg({pane:'tunnelRangeHitPane',padding:.5}),hits=new Map();
   const renderer=L.svg({pane:name,padding:.5}),layer=L.layerGroup().addTo(map),selection=L.layerGroup().addTo(map),visible=new Map();
-  const hatchPitch=8,flashDuration=2000;
+  const hatchPitch=8;
+  const darkHold=300,brightHold=480,fadeDuration=240;
+  const flashDuration=darkHold+brightHold+2*fadeDuration;
   let frame=0,disposed=false,selected=null,selectedPopup=null,paintedSelection=null,onScreen=true;
   let selectedLines=null,effects=[];
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -22,13 +24,14 @@
   function playSelection(){
     const [halo,light,,core]=selectedLines.map(line=>line.getElement());
     if(!core.animate)return;
-    // The 300 ms dark hold straddles the two-second loop boundary.
+    // Split the dark hold evenly across the loop boundary.
+    const halfDark=darkHold/2;
     const keys=[
       {offset:0,brightness:0},
-      {offset:.075,brightness:0,easing:'ease-in-out'},
-      {offset:.195,brightness:1},
-      {offset:.805,brightness:1,easing:'ease-in-out'},
-      {offset:.925,brightness:0},
+      {offset:halfDark/flashDuration,brightness:0,easing:'ease-in-out'},
+      {offset:(halfDark+fadeDuration)/flashDuration,brightness:1},
+      {offset:(halfDark+fadeDuration+brightHold)/flashDuration,brightness:1,easing:'ease-in-out'},
+      {offset:1-halfDark/flashDuration,brightness:0},
       {offset:1,brightness:0}
     ];
     const options={duration:flashDuration,iterations:Infinity};
