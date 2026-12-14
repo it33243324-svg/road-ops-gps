@@ -256,11 +256,11 @@
   }
   function marker(point){
     let record=markers.get(point.key);if(record)return record;
-    const anchor=document.createElement('button');anchor.type='button';anchor.className='kp-pin-map-anchor';anchor.dataset.pinPoint=point.key;anchor.innerHTML=window.KPMAPPinPointIcon(point.key);
-    const label=document.createElement('button');label.type='button';label.className='kp-pin-map-label';label.dataset.pinPoint=point.key;label.innerHTML='<span></span><small></small>';
+    const anchor=document.createElement('button');anchor.type='button';anchor.className='kp-pin-map-anchor';anchor.dataset.pinPoint=point.key;anchor.innerHTML=window.KPMAPPinPointVisual(point.key);
+    const label=document.createElement('button');label.type='button';label.className='kp-pin-map-label';label.dataset.pinPoint=point.key;label.innerHTML='<small></small>';
     anchor.onclick=label.onclick=e=>{e.preventDefault();e.stopPropagation();const p=shape?.points.find(p=>p.key===point.key);if(p)navigate(p);};
     const leader=svg('line',{'stroke-width':1.7,opacity:.85});leaders.appendChild(leader);
-    overlay.append(anchor,label);record={anchor,label,leader,name:label.firstElementChild,value:label.lastElementChild};markers.set(point.key,record);return record;
+    overlay.append(anchor,label);record={anchor,label,leader,value:label.firstElementChild};markers.set(point.key,record);return record;
   }
   function drawPins(){
     frame=0;if(disposed||!enabled||pinZooming||document.hidden||!pinInView)return;
@@ -270,7 +270,7 @@
     // Scale the visible markers with zoom; use the same dimensions for collision
     // layout so zooming out actually frees space rather than leaving large gaps.
     const pinScale=Math.max(.58,Math.min(1.12,.62+(map.getZoom()-10)*.095));
-    const occupied=[],wanted=new Set(),labelWidth=(compact()?100:132)*pinScale,labelHalfHeight=(compact()?20:25)*pinScale,gap=6*pinScale;
+    const occupied=[],wanted=new Set(),labelWidth=(compact()?63:75)*pinScale,labelHalfHeight=(compact()?13:15)*pinScale,gap=6*pinScale;
     style(overlay,'--pin-scale',pinScale.toFixed(3));attr(leaders,'viewBox','0 0 '+w+' '+h);
     if(blockedDirty){
       const box=open&&!modal?dialog.getBoundingClientRect():null,host=box?container.getBoundingClientRect():null;
@@ -279,11 +279,11 @@
     const blocked=blockedRect;
     for(const point of plan.points){
       wanted.add(point.key);const record=marker(point),p=map.latLngToContainerPoint(point.point),onScreen=p.x>=-24&&p.y>=-24&&p.x<=w+24&&p.y<=h+24;
-      for(const e of [record.anchor,record.label]){if(e.hidden!==!onScreen)e.hidden=!onScreen;style(e,'--pin-color',point.color);attr(e,'aria-pressed',plan.active===point.key);attr(e,'aria-label',point.label+' '+core.format(point.kp)+' KP');}
-      attr(record.leader,'visibility',onScreen?'visible':'hidden');text(record.name,point.label);text(record.value,core.format(point.kp)+' KP');if(!onScreen)continue;
+      for(const e of [record.anchor,record.label]){if(e.hidden!==!onScreen)e.hidden=!onScreen;style(e,'--pin-color',point.color);attr(e,'aria-pressed',plan.active===point.key);attr(e,'aria-label',point.label+' '+core.format(point.kp)+' KP');attr(e,'data-pin-name',point.label);}
+      attr(record.leader,'visibility',onScreen?'visible':'hidden');text(record.value,core.format(point.kp)+' KP');if(!onScreen)continue;
       style(record.anchor,'transform','translate3d('+p.x.toFixed(2)+'px,'+p.y.toFixed(2)+'px,0) translate(-50%,-100%) scale(var(--pin-scale))');
       const candidates=[];
-      for(const dx of [90,-90,145,-145,0])for(const dy of [0,-65,65,-125,125])candidates.push({x:Math.max(labelWidth/2+5,Math.min(w-labelWidth/2-5,p.x+dx*pinScale)),y:Math.max(labelHalfHeight+3,Math.min(h-labelHalfHeight-3,p.y+dy*pinScale))});
+      for(const dx of [61,-61,101,-101,0])for(const dy of [0,-38,38,-74,74])candidates.push({x:Math.max(labelWidth/2+5,Math.min(w-labelWidth/2-5,p.x+dx*pinScale)),y:Math.max(labelHalfHeight+3,Math.min(h-labelHalfHeight-3,p.y+dy*pinScale))});
       let chosen;
       for(const at of candidates){const box={left:at.x-labelWidth/2,right:at.x+labelWidth/2,top:at.y-labelHalfHeight,bottom:at.y+labelHalfHeight};if([...occupied,...(blocked?[blocked]:[])].some(b=>box.left<b.right+gap&&box.right>b.left-gap&&box.top<b.bottom+gap&&box.bottom>b.top-gap))continue;chosen={...at,...box};break;}
       if(!chosen){const index=core.keys.indexOf(point.key),x=index%2?w-labelWidth/2-5:labelWidth/2+5,y=32+index*(h-90)/4;chosen={x,y,left:x-labelWidth/2,right:x+labelWidth/2,top:y-labelHalfHeight,bottom:y+labelHalfHeight};}

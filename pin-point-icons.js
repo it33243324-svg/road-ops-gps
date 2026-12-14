@@ -21,4 +21,11 @@
     const wide=key==='start'||key==='finish';
     return '<svg class="kp-pin-point-icon'+(wide?' is-wide':'')+'" data-pin-icon="'+key+'" viewBox="0 0 '+(wide?48:36)+' 36" aria-hidden="true" focusable="false">'+inside+'</svg>';
   };
+  window.KPMAPPinPointVisual=key=>{
+    const icon=window.KPMAPPinPointIcon(key);
+    if(!icon)return '';
+    const wide=key==='start'||key==='finish';
+    return '<span class="kp-pin-visual'+(wide?' is-wide':'')+'" aria-hidden="true">'+icon+
+      '<span class="traffic-icon-gloss"><span class="traffic-icon-sheen"></span></span></span>';
+  };
 })();

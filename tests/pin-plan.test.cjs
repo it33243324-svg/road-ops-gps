@@ -63,7 +63,13 @@ for(const width of [320,390,736,1280,1815]){
   if(width>700)assert(ruler.classList.contains('has-pin-controls'),'倍率 shares the PIN row on a wide plot');
   assert.equal(ruler.style.getPropertyValue('--kr-pin-space'),'36px','Five compact badges fit in one row');
   assert.equal(doc.querySelectorAll('.kp-pin-map-anchor').length,5);assert.equal(doc.querySelectorAll('.kp-pin-map-label').length,5);assert.equal(ruler.querySelectorAll('.kr-pin-label').length,5);
-  for(const label of Object.values(core.names)){assert([...doc.querySelectorAll('.kp-pin-map-label>span')].some(e=>e.textContent===label));assert([...ruler.querySelectorAll('.kr-pin-label')].some(e=>e.getAttribute('aria-label').startsWith(label+' ')&&!e.textContent.includes(label)));}
+  for(const label of Object.values(core.names)){
+    for(const selector of ['.kp-pin-map-anchor','.kp-pin-map-label','.kr-pin-label']){
+      const marker=[...doc.querySelectorAll(selector)].find(e=>e.getAttribute('aria-label').startsWith(label+' '));
+      assert(marker);assert.equal(marker.dataset.pinName,label);assert(!marker.textContent.includes(label),'Name is reserved for hover or keyboard focus');
+      if(selector!=='.kp-pin-map-label')assert(marker.querySelector('.traffic-icon-gloss .traffic-icon-sheen'));
+    }
+  }
   const leaders=[...ruler.querySelectorAll('.kr-pin-leaders path')].map(e=>e.getAttribute('d').match(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/).slice(1).map(Number));
   assert(leaders.some(([left,,right])=>Math.abs(left-right)>1),'Close KP values use slanted links to separated badges');
   assert(leaders.every(([,top,,bottom])=>bottom===132&&bottom-top<=43),'Leaders end on the dots and stay short');

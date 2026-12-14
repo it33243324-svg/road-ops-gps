@@ -223,9 +223,9 @@
     const wanted=new Set();
     for(const p of packed.labels){
       wanted.add(p.key);let button=pinButtons.get(p.key);
-      if(!button){button=doc.createElement('button');button.type='button';button.className='kr-pin-label';button.dataset.pinPoint=p.key;button.innerHTML='<small></small>'+root.KPMAPPinPointIcon(p.key,true);button.onclick=()=>root.dispatchEvent(new CustomEvent('kpmap-pin-point-selected',{detail:{roadKey:pinPlan.roadKey,key:p.key}}));pinLabels.appendChild(button);pinButtons.set(p.key,button);}
+      if(!button){button=doc.createElement('button');button.type='button';button.className='kr-pin-label';button.dataset.pinPoint=p.key;button.innerHTML='<small></small>'+root.KPMAPPinPointVisual(p.key);button.onclick=()=>root.dispatchEvent(new CustomEvent('kpmap-pin-point-selected',{detail:{roadKey:pinPlan.roadKey,key:p.key}}));pinLabels.appendChild(button);pinButtons.set(p.key,button);}
       const top=bandTop+p.lane*laneHeight;pinStyle(button,'left',(p.left+p.width/2)+'px');pinStyle(button,'top',top+'px');pinStyle(button,'width',p.width+'px');pinStyle(button,'--pin-color',p.color);
-      pinText(button.firstElementChild,root.KPMAPPinPlanCore.format(p.kp)+' KP');pinAttr(button,'aria-label',p.label+' '+p.kp+' KP');pinAttr(button,'title',p.label+' '+p.kp+' KP');pinAttr(button,'aria-pressed',pinPlan.active===p.key);
+      pinText(button.firstElementChild,root.KPMAPPinPlanCore.format(p.kp)+' KP');pinAttr(button,'aria-label',p.label+' '+p.kp+' KP');pinAttr(button,'data-pin-name',p.label);pinAttr(button,'aria-pressed',pinPlan.active===p.key);
       let link=pinLinks.get(p.key);if(!link){link=make('path',{fill:'none','stroke-width':1.2,opacity:.8});pinLeaders.appendChild(link);pinLinks.set(p.key,link);}pinAttr(link,'d','M'+(p.left+p.width/2)+' '+(top+labelHeight)+'L'+p.x+' '+(pinSpace+96));pinAttr(link,'stroke',p.color);
       let dot=pinDots.get(p.key);if(!dot&&pinTrack){dot=make('circle',{cy:96,r:5,stroke:'#fff','stroke-width':1.5});pinTrack.appendChild(dot);pinDots.set(p.key,dot);}if(dot){pinAttr(dot,'cx',p.x);pinAttr(dot,'fill',p.color);}
     }

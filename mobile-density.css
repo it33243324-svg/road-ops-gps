@@ -55,10 +55,10 @@
   .kpmap-kp-ruler:not(.is-unavailable)+section.traffic{padding-top:54px}
   #m.kpmap-slider-inside>.kpmap-kp-ruler.has-pin-plan{padding-bottom:27px}
   #m.kpmap-slider-inside>.kpmap-kp-ruler.has-pin-plan .kr-readout{height:37px}
-  .kp-pin-map-label{width:86px;min-height:32px;font-size:9px!important}
+  .kp-pin-map-label{width:63px;min-height:26px;font-size:9px!important}
   .kp-pin-map-label small{font-size:8px}
-  .kp-pin-map-anchor .kp-pin-point-icon{width:24px;height:24px}
-  .kp-pin-map-anchor .kp-pin-point-icon.is-wide{width:30px}
+  .kp-pin-map-anchor .kp-pin-visual{width:24px;height:24px}
+  .kp-pin-map-anchor .kp-pin-visual.is-wide{width:30px}
   .kp-pin-window[data-modal="true"]{font-size:11px;width:275px}
   .kp-pin-window .kp-pin-title{font-size:12px}
   .kp-pin-window .kp-pin-road-select,.kp-pin-window .kp-pin-input input{font-size:16px!important}
