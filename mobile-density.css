@@ -1,39 +1,53 @@
-/* Compact typography and chrome without scaling the map or slider hit surfaces. */
-@media (max-width:700px){
-  .kpmap-brand-header,.kpmap-toolbar>.top,.kpmap-toolbar>.mapactions,section.traffic,#m #legend{zoom:.8}
-  .kpmap-toolbar>.top input,.kpmap-toolbar>.top select{font-size:16px}
-  .kpmap-toolbar>.top button,.kpmap-toolbar>.mapactions button{min-height:42px}
-  #m .leaflet-top.leaflet-left>.map-tools,#m .leaflet-top.leaflet-left>.leaflet-control-zoom{zoom:.8}
-  #m .location-panel{padding:7px 8px;border-radius:9px}
-  #m .location-summary{font-size:clamp(11px,2.65vw,15px);gap:6px}
-  #m.map-compact-controls .location-summary,#m.map-compact-controls #locationDirection.is-known{font-size:13px}
-  #m.map-compact-controls .location-panel{left:calc(66px + env(safe-area-inset-left,0px));max-width:calc(100% - 76px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
-  #m .facility{transform:translate(-7px,-7px) scale(calc(var(--kpmap-label-scale,1) * .8))}
-  #m .kpmark.up .kplabel,#m .kpmark.down .kplabel{transform:translate(-50%,-50%) scale(calc(var(--kpmap-label-scale,1) * .8))}
-  #m .kpmark.up .kplabel.picked,#m .kpmark.down .kplabel.picked{transform:translate(-50%,-50%) scale(calc(var(--kpmap-label-scale,1) * .944))}
-  #m .facility-detail .detail-label{font-size:11px;padding:2px 6px}
-  #m .leaflet-popup-content{font-size:12px}
-  #m .kp-facility-detail strong{font-size:12px}
-  .kpmap-kp-ruler .kr-number{font-size:11px}
-  .kpmap-kp-ruler .kr-number-five{font-size:14px}
-  .kpmap-kp-ruler .kr-number-ten{font-size:16px}
-  .kpmap-kp-ruler .kr-facility-text{font-size:14px}
-  .kpmap-kp-ruler .kr-value{font-size:23px}
-  .kpmap-kp-ruler .kr-road,.kpmap-kp-ruler .kr-span{font-size:11px}
-  .kpmap-kp-ruler .kr-readout{height:43px}
-  .kpmap-kp-ruler .kr-controls{font-size:9px}
-  #m.kpmap-slider-inside>.kpmap-kp-ruler{padding-bottom:47px}
+/* Dense phone chrome; map geometry and slider hit coordinates stay at 1:1. */
+@media (max-width:700px), (pointer:coarse) and (max-width:950px) and (max-height:500px){
+  .kpmap-brand-header,.kpmap-toolbar>.top,.kpmap-toolbar>.mapactions,section.traffic,#m #legend{zoom:.62}
+  .kpmap-toolbar>.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:6px;margin:4px 0}
+  .kpmap-toolbar>.top :is(input,select,button){box-sizing:border-box;width:100%;min-width:0;padding:5px 7px}
+  .kpmap-toolbar>.mapactions{gap:8px;margin:4px 0}
+  .kpmap-toolbar>.mapactions button{font-size:14px}
+  .kpmap-toolbar>.kp-facility-search{zoom:.68;margin:4px 0}
+  .kpmap-toolbar>.kp-news{zoom:.68;height:36px;font-size:13px;margin-bottom:4px}
+  .kpmap-toolbar>.kp-news button{min-width:42px}
+  section.traffic .traffic-head{gap:6px;padding:6px 8px}
+  section.traffic .traffic-card{padding:6px 8px}
+  .kpmap-toolbar>.top input,.kpmap-toolbar>.top select{font-size:16px;min-height:46px}
+  .kpmap-toolbar>.top button,.kpmap-toolbar>.mapactions button{min-height:48px}
+  #m .leaflet-top.leaflet-left>.map-tools,#m .leaflet-top.leaflet-left>.leaflet-control-zoom{zoom:.65}
+  #m .location-panel{padding:4px 6px;border-radius:7px}
+  #m .location-summary{font-size:clamp(9px,2.35vw,12px);gap:4px}
+  #m.map-compact-controls .location-summary,#m.map-compact-controls #locationDirection.is-known{font-size:10px}
+  #m.map-compact-controls .location-panel{left:calc(52px + env(safe-area-inset-left,0px));max-width:calc(100% - 62px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+  #m .facility{transform:translate(-7px,-7px) scale(calc(var(--kpmap-label-scale,1) * .65))}
+  #m .kpmark.up .kplabel,#m .kpmark.down .kplabel{transform:translate(-50%,-50%) scale(calc(var(--kpmap-label-scale,1) * .65))}
+  #m .kpmark.up .kplabel.picked,#m .kpmark.down .kplabel.picked{transform:translate(-50%,-50%) scale(calc(var(--kpmap-label-scale,1) * .767))}
+  #m .facility-detail .detail-label{font-size:9px;padding:1px 4px}
+  #m .leaflet-popup-content{font-size:11px;margin:10px 14px}
+  #m .kp-facility-detail strong{font-size:11px}
+  .kpmap-kp-ruler .kr-number{font-size:9px}
+  .kpmap-kp-ruler .kr-number-five{font-size:11px}
+  .kpmap-kp-ruler .kr-number-ten{font-size:13px}
+  .kpmap-kp-ruler .kr-facility-text{font-size:11px}
+  .kpmap-kp-ruler .kr-value{font-size:19px}
+  .kpmap-kp-ruler .kr-road,.kpmap-kp-ruler .kr-span{font-size:9px}
+  .kpmap-kp-ruler .kr-readout{height:34px}
+  .kpmap-kp-ruler .kr-controls{font-size:8px;gap:4px}
+  .kpmap-kp-ruler{--kr-toolbar-space:39px}
+  .kpmap-kp-ruler .kr-span{min-height:32px;padding:2px 5px}
+  .kpmap-kp-ruler .kr-handle{left:calc(50% + var(--kr-tip-offset) - 8px);width:16px;height:28px}
+  .kpmap-kp-ruler .kr-neck{top:26px}
+  .kpmap-kp-ruler .kr-value small{font-size:9px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler{padding-bottom:37px}
   #m.kpmap-slider-inside>.kpmap-kp-ruler.is-unavailable{padding-bottom:0}
-  .kpmap-kp-ruler .kr-pin-label{height:38px;font-size:10px!important;column-gap:2px;grid-template-columns:19px minmax(0,1fr)}
-  .kpmap-kp-ruler .kr-pin-label small{font-size:10px}
-  .kpmap-kp-ruler .kr-pin-label .kp-pin-point-icon{width:19px;height:19px}
-  .kp-pin-map-label{width:100px;min-height:39px;font-size:11px!important}
-  .kp-pin-map-label small{font-size:10px}
-  .kp-pin-map-anchor .kp-pin-point-icon{width:29px;height:29px}
-  .kp-pin-map-anchor .kp-pin-point-icon.is-wide{width:36px}
-  .kp-pin-window[data-modal="true"]{font-size:12px;width:310px}
-  .kp-pin-window .kp-pin-title{font-size:13px}
+  .kpmap-kp-ruler .kr-pin-label{height:31px;font-size:9px!important;column-gap:2px;grid-template-columns:16px minmax(0,1fr)}
+  .kpmap-kp-ruler .kr-pin-label small{font-size:8px}
+  .kpmap-kp-ruler .kr-pin-label .kp-pin-point-icon{width:16px;height:16px}
+  .kp-pin-map-label{width:86px;min-height:32px;font-size:9px!important}
+  .kp-pin-map-label small{font-size:8px}
+  .kp-pin-map-anchor .kp-pin-point-icon{width:24px;height:24px}
+  .kp-pin-map-anchor .kp-pin-point-icon.is-wide{width:30px}
+  .kp-pin-window[data-modal="true"]{font-size:11px;width:275px}
+  .kp-pin-window .kp-pin-title{font-size:12px}
   .kp-pin-window .kp-pin-road-select,.kp-pin-window .kp-pin-input input{font-size:16px!important}
-  .kp-jct-toolbar{font-size:12px}
-  .kp-jct-summary{font-size:11px}
+  .kp-jct-toolbar{font-size:11px}
+  .kp-jct-summary{font-size:10px}
 }
