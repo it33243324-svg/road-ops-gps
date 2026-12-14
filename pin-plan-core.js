@@ -44,9 +44,9 @@
     const t=(kp-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
   }
   function sections(plan){return[{type:'stand',name:'立標区間',from:plan.stand,to:plan.start},{type:'taper',name:'テーパー',from:plan.start,to:plan.finish},{type:'parallel',name:'平行部',from:plan.finish,to:plan.end}].filter(s=>Number.isFinite(s.from)&&Number.isFinite(s.to)&&s.from!==s.to);}
-  function packLabels(points,width,laneHeight=53){
+  function packLabels(points,width,laneHeight=53,minLanes=width<440?3:width<720?2:1){
     const labelWidth=Math.min(128,width-16),gap=7;
-    let lanes=width<440?3:width<720?2:1;
+    let lanes=minLanes;
     const sorted=points.slice().sort((a,b)=>a.x-b.x).map(p=>({...p,width:Math.min(width-16,Number.isFinite(p.width)&&p.width>0?p.width:labelWidth)}));
     while(lanes<sorted.length){
       const sizes=Array(lanes).fill(0);sorted.forEach((p,i)=>{const lane=i%lanes;sizes[lane]+=(sizes[lane]?gap:0)+p.width;});

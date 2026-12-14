@@ -53,8 +53,8 @@
   #m.kpmap-slider-inside>.kpmap-kp-ruler{padding-bottom:30px}
   #m.kpmap-slider-inside>.kpmap-kp-ruler.is-unavailable{padding-bottom:0}
   .kpmap-kp-ruler:not(.is-unavailable)+section.traffic{padding-top:54px}
-  .kpmap-kp-ruler .kr-pin-label{font-size:11px!important}
-  .kpmap-kp-ruler .kr-pin-label small{font-size:10px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler.has-pin-plan{padding-bottom:27px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler.has-pin-plan .kr-readout{height:37px}
   .kp-pin-map-label{width:86px;min-height:32px;font-size:9px!important}
   .kp-pin-map-label small{font-size:8px}
   .kp-pin-map-anchor .kp-pin-point-icon{width:24px;height:24px}

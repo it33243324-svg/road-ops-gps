@@ -20,7 +20,7 @@
 @media(pointer:coarse){.kpmap-kp-ruler{--kr-toolbar-space:52px}.kpmap-kp-ruler .kr-span{min-height:44px}}
 .kpmap-kp-ruler+section.traffic{margin-top:4px;position:relative}.kpmap-kp-ruler:not(.is-unavailable)+section.traffic{padding-top:68px}
 .kpmap-kp-ruler .kr-plot{height:calc(var(--kr-toolbar-space) + 122px + var(--kr-pin-space,0px));position:relative;overflow:visible;user-select:none;touch-action:pan-y;contain:layout style}
-.kpmap-kp-ruler .kr-scale{position:absolute;left:0;top:calc(var(--kr-toolbar-space) + var(--kr-pin-space,0px));width:100%;height:122px;pointer-events:none;overflow:hidden}
+.kpmap-kp-ruler .kr-scale{position:absolute;left:0;top:var(--kr-toolbar-space);width:100%;height:calc(122px + var(--kr-pin-space,0px));pointer-events:none;overflow:hidden}
 .kpmap-kp-ruler .kr-scale text{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
 .kpmap-kp-ruler .kr-number{font-size:14px;fill:#566f82;font-weight:600}
 .kpmap-kp-ruler .kr-number-five{font-size:17px;fill:#274b66;font-weight:800}
@@ -98,3 +98,7 @@
 /* Keep the ruler beside the live KP card wherever both remain usable. */
 #m.kpmap-slider-inside.kpmap-slider-beside>.kpmap-kp-ruler{left:var(--kpmap-slider-dock-left);right:auto;width:min(740px,calc(100% - var(--kpmap-slider-dock-left) - 6px - env(safe-area-inset-right,0px)))}
 #m.kpmap-slider-inside.kpmap-slider-beside .location-panel{bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+
+/* With regulation badges visible, keep the readout close to the rail. */
+#m.kpmap-slider-inside>.kpmap-kp-ruler.has-pin-plan{padding-bottom:38px}
+#m.kpmap-slider-inside>.kpmap-kp-ruler.has-pin-plan .kr-readout{height:41px;top:37px}
