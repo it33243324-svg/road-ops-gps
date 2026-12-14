@@ -22,13 +22,13 @@
   function playSelection(){
     const [halo,light,,core]=selectedLines.map(line=>line.getElement());
     if(!core.animate)return;
-    // Short transitions separated by steady brightness; one pulse per cycle.
+    // The 300 ms dark hold straddles the two-second loop boundary.
     const keys=[
       {offset:0,brightness:0},
-      {offset:.26,brightness:0,easing:'ease-in-out'},
-      {offset:.38,brightness:1},
-      {offset:.62,brightness:1,easing:'ease-in-out'},
-      {offset:.74,brightness:0},
+      {offset:.075,brightness:0,easing:'ease-in-out'},
+      {offset:.195,brightness:1},
+      {offset:.805,brightness:1,easing:'ease-in-out'},
+      {offset:.925,brightness:0},
       {offset:1,brightness:0}
     ];
     const options={duration:flashDuration,iterations:Infinity};
