@@ -48,13 +48,16 @@
   .kpmap-kp-ruler .kr-road,.kpmap-kp-ruler .kr-span{font-size:11px}
   .kpmap-kp-ruler .kr-readout{height:42px}
   .kpmap-kp-ruler .kr-controls{font-size:10px;gap:5px}
-  .kpmap-kp-ruler:not(.has-pin-controls){--kr-toolbar-space:43px}
+  .kpmap-kp-ruler .kr-span-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .kpmap-kp-ruler.is-fitted:not(.is-unavailable) .kr-controls{top:calc(100% + 41px)}
   .kpmap-kp-ruler .kr-span{min-height:38px;padding:2px 6px}
   #m.kpmap-slider-inside>.kpmap-kp-ruler{padding-bottom:30px}
   #m.kpmap-slider-inside>.kpmap-kp-ruler.is-unavailable{padding-bottom:0}
   .kpmap-kp-ruler:not(.is-unavailable)+section.traffic{padding-top:54px}
   #m.kpmap-slider-inside>.kpmap-kp-ruler.has-pin-plan{padding-bottom:27px}
   #m.kpmap-slider-inside>.kpmap-kp-ruler.has-pin-plan .kr-readout{height:37px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler.is-fitted:not(.is-unavailable){padding-bottom:61px}
+  .kpmap-kp-ruler.is-fitted:not(.is-unavailable)+section.traffic{padding-top:75px}
   .kp-pin-map-label{width:63px;min-height:26px;font-size:9px!important}
   .kp-pin-map-label small{font-size:8px}
   .kp-pin-map-anchor .kp-pin-visual{width:24px;height:24px}

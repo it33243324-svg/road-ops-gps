@@ -64,18 +64,16 @@
   const empty=panel.querySelector('.kr-empty'),status=panel.querySelector('.kr-status');
   let selectedBase=null,active=null,center=0,width=0,span=5,view=null,chosenSpan=null;
   const controls=doc.createElement('div');controls.className='kr-controls';
-  controls.innerHTML='<span class="kr-full-extent" hidden>全区間</span><label class="kr-span-label">スライダー倍率<select class="kr-span" aria-label="スライダー倍率"><option value="7">前後7km</option><option value="5">前後5km</option><option value="3">前後3km</option></select></label>';
+  controls.innerHTML='<span class="kr-full-extent" hidden>全区間</span><label class="kr-span-label"><span class="kr-span-caption">スライダー倍率</span><select class="kr-span" aria-label="スライダー倍率"><option value="7">前後7km</option><option value="5">前後5km</option><option value="3">前後3km</option></select></label>';
   plot.prepend(controls);
   const spanSelect=controls.querySelector('select'),fullExtent=controls.querySelector('.kr-full-extent');
-  let controlMetricKey='',controlWidth=168,controlHeight=28;
-  const coarsePointer=root.matchMedia?.('(pointer: coarse)');
   const directionWash=doc.createElement('div');directionWash.className='kr-motion-field';directionWash.setAttribute('aria-hidden','true');
   directionWash.innerHTML='<div class="kr-motion-origin"><div class="kr-motion-stream"><i></i>'+[0,1,2].map(()=>'<svg viewBox="0 0 18 24" aria-hidden="true"><path d="m5 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>').join('')+'</div></div>';plot.appendChild(directionWash);
   let drag=null,frame=0,motion=0,animationTarget=null,ownSelection=false,inView=true,disposed=false;
   let renderKey='',movingGroup=null,axisLayer=null,numericLabels=[],facilityNodes=[],track=null,lastValue='';
   let wheelTimer=0,pulseTimer=0,directionTimer=0,effects=[];
   const showPinSections=root.KPMAPUiLayout?.pinSections!==false;
-  let pinPlan=null,pinTrack=null,pinGeometryKey='',pinDrawKey='',pinSpace=0;
+  let pinPlan=null,pinTrack=null,pinGeometryKey='',pinDrawKey='',pinSpace=0,facilitySavings=0;
   const pinLeaders=make('svg',{class:'kr-pin-leaders','aria-hidden':'true'}),pinLabels=doc.createElement('div'),pinButtons=new Map(),pinSegments=new Map(),pinDots=new Map(),pinLinks=new Map(),pinStyles=new WeakMap();
   const pinAttr=(node,key,value)=>{value=String(value);if(node.getAttribute(key)!==value)node.setAttribute(key,value);};
   const pinText=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
@@ -187,31 +185,22 @@
       label.appendChild(make('text',{x:f.width/2,y:20,'text-anchor':'middle',class:'kr-facility-text'},f.name));
       facilityLayer.appendChild(label);facilityNodes.push({facility:f,node:label});
     }
-    axisLayer=make('g',{'transform':'translate(0 '+pinSpace+')'});
+    axisLayer=make('g',{'transform':'translate(0 '+(pinSpace-facilitySavings)+')'});
     track=make('line',{y1:96,y2:96,class:'kr-track'});axisLayer.appendChild(track);
     pinTrack=make('g',{class:'kr-pin-sections'});pinSegments.clear();pinDots.clear();pinDrawKey='';axisLayer.appendChild(pinTrack);
     axisLayer.append(group);movingGroup=group;svg.replaceChildren(axisLayer,facilityLayer);
   }
   function drawPinPlan(){
     if(!pinPlan?.points.length&&!pinPlan?.segments.length&&!pinButtons.size&&!pinSegments.size&&!pinDots.size)return;
-    const metricKey=[width,fullExtent.hidden,coarsePointer?.matches].join(':');
-    if(metricKey!==controlMetricKey){const box=controls.getBoundingClientRect();controlWidth=Math.ceil(controls.offsetWidth||box.width||168);controlHeight=Math.ceil(controls.offsetHeight||box.height||(coarsePointer?.matches?44:28));controlMetricKey=metricKey;pinDrawKey='';}
-    const drawKey=[pinGeometryKey,pinPlan?.active,active?.key,width,view?.high,view?.pixels].join('|');
+    const drawKey=[pinGeometryKey,pinPlan?.active,active?.key,width,view?.high,view?.pixels,facilitySavings].join('|');
     if(drawKey===pinDrawKey)return;pinDrawKey=drawKey;
     const visible=active&&view&&pinPlan?.roadKey===active.key;
-    const compact=mapElement.clientWidth<=700,labelWidth=compact?68:74,labelHeight=24,laneHeight=28,bandTop=65;
+    const compact=mapElement.clientWidth<=700,labelWidth=compact?58:65,labelHeight=33,laneHeight=36,bandTop=65-facilitySavings;
     const points=visible?pinPlan.points.map(p=>({...p,width:labelWidth,x:position(p.kp)})).filter(p=>p.x>=0&&p.x<=width):[];
-    const shareControls=points.length>0&&controlHeight<=32&&controlWidth+points.length*(labelWidth+7)<=width-12;
-    const packed=root.KPMAPPinPlanCore?.packLabels(shareControls?[...points,{key:'controls',x:width+1,width:controlWidth}]:points,width,laneHeight,1)||{labels:[],space:0};
-    const controlSlot=packed.labels.find(p=>p.key==='controls');packed.labels=packed.labels.filter(p=>p.key!=='controls');
-    if(panel.classList.contains('has-pin-controls')!==!!controlSlot)panel.classList.toggle('has-pin-controls',!!controlSlot);
-    pinStyle(controls,'left',controlSlot?controlSlot.left+'px':'auto');pinStyle(controls,'right',controlSlot?'auto':'8px');pinStyle(controls,'top',controlSlot?(bandTop+controlSlot.lane*laneHeight+(labelHeight-controlHeight)/2)+'px':'4px');
+    const packed=root.KPMAPPinPlanCore?.packLabels(points,width,laneHeight,1)||{labels:[],space:0};
     const show=packed.labels.length>0||showPinSections&&visible&&pinPlan.segments.some(s=>Math.max(s.from,s.to)>=view.high-width/view.pixels&&Math.min(s.from,s.to)<=view.high);
     if(panel.classList.contains('has-pin-plan')!==!!show)panel.classList.toggle('has-pin-plan',!!show);pinSpace=show?packed.space:0;
-    pinStyle(panel,'--kr-pin-space',pinSpace+'px');
-    pinAttr(svg,'viewBox','0 0 '+width+' '+(122+pinSpace));
-    pinAttr(pinLeaders,'viewBox','0 0 '+width+' '+(122+pinSpace));
-    if(axisLayer)pinAttr(axisLayer,'transform','translate(0 '+pinSpace+')');
+    syncAxis();
     const wantedSegments=new Set();
     if(showPinSections&&visible&&pinTrack)for(const s of pinPlan.segments){
       const a=Math.max(0,Math.min(width,position(s.from))),b=Math.max(0,Math.min(width,position(s.to)));
@@ -223,13 +212,20 @@
     const wanted=new Set();
     for(const p of packed.labels){
       wanted.add(p.key);let button=pinButtons.get(p.key);
-      if(!button){button=doc.createElement('button');button.type='button';button.className='kr-pin-label';button.dataset.pinPoint=p.key;button.innerHTML='<small></small>'+root.KPMAPPinPointVisual(p.key);button.onclick=()=>root.dispatchEvent(new CustomEvent('kpmap-pin-point-selected',{detail:{roadKey:pinPlan.roadKey,key:p.key}}));pinLabels.appendChild(button);pinButtons.set(p.key,button);}
+      if(!button){button=doc.createElement('button');button.type='button';button.className='kr-pin-label';button.dataset.pinPoint=p.key;button.innerHTML=root.KPMAPPinPointVisual(p.key)+'<small></small>';button.onclick=()=>root.dispatchEvent(new CustomEvent('kpmap-pin-point-selected',{detail:{roadKey:pinPlan.roadKey,key:p.key}}));pinLabels.appendChild(button);pinButtons.set(p.key,button);}
       const top=bandTop+p.lane*laneHeight;pinStyle(button,'left',(p.left+p.width/2)+'px');pinStyle(button,'top',top+'px');pinStyle(button,'width',p.width+'px');pinStyle(button,'--pin-color',p.color);
-      pinText(button.firstElementChild,root.KPMAPPinPlanCore.format(p.kp)+' KP');pinAttr(button,'aria-label',p.label+' '+p.kp+' KP');pinAttr(button,'data-pin-name',p.label);pinAttr(button,'aria-pressed',pinPlan.active===p.key);
-      let link=pinLinks.get(p.key);if(!link){link=make('path',{fill:'none','stroke-width':1.2,opacity:.8});pinLeaders.appendChild(link);pinLinks.set(p.key,link);}pinAttr(link,'d','M'+(p.left+p.width/2)+' '+(top+labelHeight)+'L'+p.x+' '+(pinSpace+96));pinAttr(link,'stroke',p.color);
+      pinText(button.lastElementChild,root.KPMAPPinPlanCore.format(p.kp)+' KP');pinAttr(button,'aria-label',p.label+' '+p.kp+' KP');pinAttr(button,'data-pin-name',p.label);pinAttr(button,'aria-pressed',pinPlan.active===p.key);
+      let link=pinLinks.get(p.key);if(!link){link=make('path',{fill:'none','stroke-width':1.2,opacity:.8});pinLeaders.appendChild(link);pinLinks.set(p.key,link);}pinAttr(link,'d','M'+(p.left+p.width/2)+' '+(top+labelHeight)+'L'+p.x+' '+(pinSpace-facilitySavings+96));pinAttr(link,'stroke',p.color);
       let dot=pinDots.get(p.key);if(!dot&&pinTrack){dot=make('circle',{cy:96,r:5,stroke:'#fff','stroke-width':1.5});pinTrack.appendChild(dot);pinDots.set(p.key,dot);}if(dot){pinAttr(dot,'cx',p.x);pinAttr(dot,'fill',p.color);}
     }
     prunePins(pinButtons,wanted);prunePins(pinLinks,wanted);prunePins(pinDots,wanted);
+  }
+  function syncAxis(){
+    const shift=pinSpace-facilitySavings;
+    pinStyle(panel,'--kr-axis-shift',shift+'px');
+    pinAttr(svg,'viewBox','0 0 '+width+' '+(122+shift));
+    pinAttr(pinLeaders,'viewBox','0 0 '+width+' '+(122+shift));
+    if(axisLayer)pinAttr(axisLayer,'transform','translate(0 '+shift+')');
   }
   function draw(){
     if(disposed)return;
@@ -244,7 +240,7 @@
       active=null;view=null;output.textContent='—';lastValue='';svg.replaceChildren();renderKey='';
       empty.textContent='KPを選ぶと周辺の目盛りを表示します';
       if(!fullExtent.hidden)fullExtent.hidden=true;
-      drawPinPlan();
+      facilitySavings=0;syncAxis();drawPinPlan();
       return;
     }
     active=data;center=clamp(center);
@@ -255,7 +251,6 @@
     panel.style.setProperty('--kr-selection-x',selection.x.toFixed(2)+'px');
     panel.style.setProperty('--kr-tip-offset',selection.offset.toFixed(2)+'px');
     const anchor=view.fitted?view.viewCenter:Math.floor(center),key=[active.key,width,span,anchor].join(':');
-    pinAttr(svg,'viewBox','0 0 '+width+' '+(122+pinSpace));
     if(key!==renderKey)rebuild(anchor);
     const pixels=view.pixels,shift=(view.viewCenter-anchor)*pixels*axis();
     movingGroup.setAttribute('transform','translate('+shift.toFixed(3)+' 0)');
@@ -265,11 +260,16 @@
     }
     track.setAttribute('x1',Math.max(0,Math.min(position(active.max),position(active.min))));track.setAttribute('x2',Math.min(width,Math.max(position(active.max),position(active.min))));
     const facilities=visibleFacilities(active.facilityLayout,view.high,pixels,width,reversed());
+    const lanes=new Set(facilities.map(f=>f.lane));
+    const savings=lanes.size===0?60:lanes.size===1?30:0;
+    // Don't collapse a row underneath the pointer during a gesture.
+    facilitySavings=drag?Math.min(savings,facilitySavings):savings;
+    syncAxis();
     const positions=new Map(facilities.map(f=>[f.name+':'+f.kp,f]));
     for(const entry of facilityNodes){
       const f=positions.get(entry.facility.name+':'+entry.facility.kp);
       entry.node.style.visibility=f?'visible':'hidden';
-      if(f)entry.node.setAttribute('transform','translate('+f.x.toFixed(2)+' '+(f.lane?4:34)+')');
+      if(f)entry.node.setAttribute('transform','translate('+f.x.toFixed(2)+' '+(lanes.size===1?4:f.lane?4:34)+')');
     }
     const value=round(center).toFixed(1);
     if(value!==lastValue){output.textContent=value;range.value=value;range.setAttribute('aria-valuetext',active.route.name+' '+value+' KP');lastValue=value;}
@@ -497,7 +497,7 @@
   root.addEventListener('resize',fitViewportSoon);root.visualViewport?.addEventListener('resize',fitViewportSoon);
   map.on('resize',fitViewportSoon);
   doc.addEventListener('fullscreenchange',fitViewportSoon);doc.addEventListener('focusout',afterEditing);
-  doc.fonts?.ready.then(()=>{controlMetricKey='';pinDrawKey='';schedule();fitViewportSoon();});fitViewportSoon();
+  doc.fonts?.ready.then(()=>{pinDrawKey='';schedule();fitViewportSoon();});fitViewportSoon();
   const visibility=root.IntersectionObserver?new root.IntersectionObserver(entries=>{
     inView=entries[0]?.isIntersecting!==false;
     if(!inView)clearDirection();
