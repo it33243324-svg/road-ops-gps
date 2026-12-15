@@ -75,8 +75,10 @@ for(const width of [320,390,736,1280,1815]){
   assert(leaders.some(([left,,right])=>Math.abs(left-right)>1),'Close KP values use slanted links to separated badges');
   const rail=96+parseFloat(ruler.style.getPropertyValue('--kr-axis-shift'));
   assert(leaders.every(([,top,,bottom])=>bottom===rail&&bottom-top<=43),'Leaders end on the dots and stay short');
-  assert.equal(ruler.querySelectorAll('.kr-pin-sections line').length,0);assert.equal(doc.querySelectorAll('.kp-pin-section').length,0);
-  assert(doc.querySelector('.kp-pin-key').hidden);
+  const mapLines=[...doc.querySelectorAll('.kp-pin-section')],rulerLines=[...ruler.querySelectorAll('.kr-pin-sections line')];
+  assert.equal(mapLines.length,3);assert.equal(rulerLines.length,3);
+  for(const line of [...mapLines,...rulerLines])assert.equal(line.getAttribute('stroke'),core.sectionColors.sanyo);
+  assert(!doc.querySelector('.kp-pin-key').hidden);
   for(const key of core.keys){
     const mapIcon=doc.querySelector('.kp-pin-map-anchor[data-pin-point="'+key+'"] svg[data-pin-icon="'+key+'"]'),rulerIcon=ruler.querySelector('.kr-pin-label[data-pin-point="'+key+'"] svg[data-pin-icon="'+key+'"]');
     assert(mapIcon&&rulerIcon);assert.equal(mapIcon.getAttribute('aria-hidden'),'true');

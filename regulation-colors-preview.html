@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KPMAP｜規制区間の色プレビュー</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f4;color:#182f40;font:14px/1.5 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px 16px}h1{font-size:clamp(22px,4vw,30px);margin:4px 0}h2{font-size:17px;margin:0}p{color:#49616e;margin:6px 0 14px}header{margin-bottom:18px}.tag{color:#20596c;font-size:11px;font-weight:800;letter-spacing:.1em}label{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:7px;background:#fff;border:1px solid #c6d4d7;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:14px}.card{background:#fff;border:1px solid #c6d4d7;border-radius:12px;overflow:hidden}.meta{padding:10px 14px}.swatches{display:flex;gap:10px;flex-wrap:wrap;color:#455b68;font-size:12px}.swatches span{display:inline-flex;align-items:center;gap:5px}.swatches i{width:18px;height:6px;border-radius:4px}.map,.ruler{display:block;width:100%}.ruler{background:#f1f7fa;border-top:1px solid #c3d3db}.segment{stroke:var(--dark)}body:has(input:not(:checked)) .segment{stroke:var(--road)}svg text{font:700 11px system-ui;fill:#284153}
+</style>
+<main><header><span class="tag">KPMAP · 見た目の比較</span><h1>規制区間の道路色</h1><p>各路線を上段の地図と下段のスライダーで比較できます。地図は色の比較用の模式図です。</p><label><input type="checkbox" checked>区間を濃くする</label></header><div class="grid"></div></main>
+<script src="/pin-plan-core.js"></script>
+<script>
+const roads=[['sanyo','山陽道','#2385ff'],['chugoku','中国道','#ec5bb4'],['hiroshima','広島道','#9b59b6'],['hiroshima_iwakuni','広島岩国道路','#ff8c00']];
+const normal='M-5 105 C46 107 64 68 112 78 C149 86 174 101 209 81 C240 64 265 47 308 58 C344 68 362 81 405 61';
+const section='M112 78 C149 86 174 101 209 81 C240 64 265 47 308 58';
+for(const [key,name,color] of roads){
+ const dark=KPMAPPinPlanCore.sectionColors[key];
+ document.querySelector('.grid').insertAdjacentHTML('beforeend',`<article class="card" style="--road:${color};--dark:${dark}"><div class="meta"><h2>${name}</h2><div class="swatches"><span><i style="background:${color}"></i>通常 ${color}</span><span><i style="background:${dark}"></i>規制区間 ${dark}</span></div></div>
+ <svg class="map" viewBox="0 0 400 132" role="img" aria-label="${name}の地図表示"><rect width="400" height="132" fill="#e6e9d7"/><path fill="#c5d8ab" d="M0 0H198L160 36 105 34 53 58 0 49zm230 132 31-31 72-4 67-32v67z"/><path d="M268 -10 Q188 50 209 150" fill="none" stroke="#a5cfdb" stroke-width="9"/><path d="M0 38 100 47 160 25 338 116 400 105 M0 124l142-19 68-90 190 11 M87 0l49 132 M342 0l-22 132" stroke="#fff" stroke-opacity=".75" stroke-width="2" fill="none"/>
+ <path d="${normal}" fill="none" stroke="#fff" stroke-width="18"/><path d="${normal}" fill="none" stroke="${color}" stroke-width="13"/><path class="segment" d="${section}" fill="none" stroke-width="13"/>
+ <g><rect x="86" y="57" width="52" height="17" rx="4" fill="#fff"/><text x="112" y="69" text-anchor="middle">始点</text><rect x="282" y="37" width="52" height="17" rx="4" fill="#fff"/><text x="308" y="49" text-anchor="middle">エンド</text></g></svg>
+ <svg class="ruler" viewBox="0 0 400 63" role="img" aria-label="${name}のスライダー表示"><path d="M14 34H386" stroke="${color}" stroke-width="6" stroke-linecap="round"/><path class="segment" d="M112 34H308" stroke-width="8"/>${Array.from({length:41},(_,i)=>`<path d="M${15+i*9.25} 40v${i%5===0?9:4}" stroke="#7893a2"/>`).join('')}<rect x="201" y="24" width="15" height="22" rx="6" fill="#df4955" stroke="#fff" stroke-width="2"/><text x="112" y="21" text-anchor="middle">始点</text><text x="308" y="21" text-anchor="middle">エンド</text></svg></article>`);
+}
+</script></html>

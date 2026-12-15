@@ -205,7 +205,7 @@
     if(showPinSections&&visible&&pinTrack)for(const s of pinPlan.segments){
       const a=Math.max(0,Math.min(width,position(s.from))),b=Math.max(0,Math.min(width,position(s.to)));
       if(Math.abs(a-b)<.001)continue;
-      wantedSegments.add(s.type);let line=pinSegments.get(s.type);if(!line){line=make('line',{y1:96,y2:96,'stroke-width':18,'data-phase':s.type});pinTrack.appendChild(line);pinSegments.set(s.type,line);}
+      wantedSegments.add(s.type);let line=pinSegments.get(s.type);if(!line){line=make('line',{y1:96,y2:96,'stroke-width':8,'data-phase':s.type});pinTrack.appendChild(line);pinSegments.set(s.type,line);}
       pinAttr(line,'x1',a);pinAttr(line,'x2',b);pinAttr(line,'stroke',s.color);
     }
     prunePins(pinSegments,wantedSegments);

@@ -60,7 +60,8 @@
     }
     return {labels:result,space:result.length?lanes*laneHeight+8:0};
   }
-  const api={names,keys,number,format,round,savedPlan,calculate,coordinate,sections,packLabels};
+  const sectionColors=Object.freeze({sanyo:'#1254b3',chugoku:'#a42a76',hiroshima:'#643486',hiroshima_iwakuni:'#ac5100'});
+  const api={names,keys,number,format,round,savedPlan,calculate,coordinate,sections,packLabels,sectionColors};
   root.KPMAPPinPlanCore=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

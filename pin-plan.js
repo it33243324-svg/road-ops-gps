@@ -40,7 +40,9 @@
   const dialog=document.createElement('dialog');dialog.id='kpmapPinWindow';dialog.className='kp-pin-window';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-labelledby','kpmapPinTitle');dialog.setAttribute('aria-modal','false');dialog.dataset.modal='false';
   const field=(key,readonly=false)=>'<label class="kp-pin-field '+(key==='end'?'kp-pin-end':'')+'" data-field="'+key+'"><span class="kp-pin-caption">'+core.names[key]+(readonly?'<small>自動</small>':'')+'</span><span class="kp-pin-input"><input type="number" step="0.001" inputmode="decimal" data-pin-value="'+key+'" aria-label="'+core.names[key]+'" aria-describedby="kpmapPinError" '+(readonly?'readonly':'')+'><span>KP</span></span></label>';
   dialog.innerHTML='<div class="kp-pin-head"><span id="kpmapPinTitle" class="kp-pin-title">規制補助</span><button type="button" class="kp-pin-close" aria-label="規制操作画面を閉じる">×</button></div><div class="kp-pin-summary"><div class="kp-pin-road-line"><select class="kp-pin-road-select" aria-label="規制の道路"></select><output class="kp-pin-road-direction" aria-label="規制の上下線" aria-live="polite"></output></div><div class="kp-pin-total-row"><span>規制距離</span><output class="kp-pin-total" aria-label="規制距離">—<small>km</small></output></div></div><div class="kp-pin-form">'+field('phone')+field('stand')+field('start')+field('finish',true)+'<div class="kp-pin-distance"><span class="kp-pin-caption">テーパー距離</span><div class="kp-pin-presets" role="group" aria-label="テーパー距離"><button type="button" data-distance="300" aria-pressed="true">300 m</button><button type="button" data-distance="200" aria-pressed="false">200 m</button><button type="button" data-distance="custom" aria-pressed="false">自由入力</button></div><label class="kp-pin-custom" hidden><span class="kp-pin-input"><input type="number" min="1" step="1" inputmode="numeric" data-pin-value="distance" aria-label="自由入力のテーパー距離" aria-describedby="kpmapPinError"><span>m</span></span></label></div>'+field('end')+'</div><p class="kp-pin-error" id="kpmapPinError" role="alert"></p><div class="kp-pin-key"><span style="--pin-color:'+colors.stand+'"><i></i>立標区間</span><span style="--pin-color:'+colors.taper+'"><i></i>テーパー</span><span style="--pin-color:'+colors.parallel+'"><i></i>平行部</span></div><div class="kp-pin-foot"><button type="button" class="kp-pin-view" disabled>規制区間を見る</button></div>';
-  dialog.querySelector('.kp-pin-key').hidden=!showSections;
+  const sectionKey=dialog.querySelector('.kp-pin-key');
+  sectionKey.innerHTML='<span><i></i>規制区間</span>';
+  sectionKey.hidden=!showSections;
   const form=dialog.querySelector('.kp-pin-form'),phoneField=form.querySelector('[data-field="phone"]'),distanceField=form.querySelector('.kp-pin-distance');
   const routeFlow=document.createElement('div');routeFlow.className='kp-pin-route';
   const phaseRows=[];
@@ -178,7 +180,7 @@
       const point=position(plan[key]);if(point)points.push({key,label:core.names[key],kp:plan[key],point,color:colors[phases[key]]});
       else if(!error)error=core.names[key]+'のKPはこの道路に未収録です';
     }
-    return {...plan,error,points,active:state.active,roadKey,roadName:D[roadKey].name,segments:error?[]:core.sections(plan).filter(s=>position(s.from)&&position(s.to)).map(s=>({...s,color:colors[s.type]}))};
+    return {...plan,error,points,active:state.active,roadKey,roadName:D[roadKey].name,segments:error?[]:core.sections(plan).filter(s=>position(s.from)&&position(s.to)).map(s=>({...s,color:core.sectionColors[roadKey]||D[roadKey].color}))};
   }
   function update(editing){
     const state=data(),plan=model();
@@ -188,7 +190,7 @@
       attr(input,'aria-invalid',Number.isFinite(plan[key])&&key!=='distance'&&!position(plan[key]));
       const empty=!input.readOnly&&input.value.trim()==='';if(input.parentElement.classList.contains('is-empty')!==empty)input.parentElement.classList.toggle('is-empty',empty);
     });
-    if(roadSelect.value!==roadKey)roadSelect.value=roadKey;style(roadSelect,'color',D[roadKey].color);text(directionOutput,plan.directionText);text(totalNumber,Number.isFinite(plan.total)?core.format(plan.total):'—');
+    if(roadSelect.value!==roadKey)roadSelect.value=roadKey;style(roadSelect,'color',D[roadKey].color);style(sectionKey,'--pin-color',core.sectionColors[roadKey]||D[roadKey].color);text(directionOutput,plan.directionText);text(totalNumber,Number.isFinite(plan.total)?core.format(plan.total):'—');
     phaseRows.forEach(row=>{const valid=Number.isFinite(plan[row.from])&&Number.isFinite(plan[row.to]);text(row.output,valid?row.type==='taper'?core.format(Math.abs(plan[row.to]-plan[row.from])*1000)+' m':core.format(Math.abs(plan[row.to]-plan[row.from]))+' km':'—');});
     const errorChanged=text(errorOutput,plan.error),customChanged=customInput.hidden!==!state.custom;
     if(customChanged)customInput.hidden=!state.custom;if(errorChanged||customChanged)invalidateLayout();
@@ -214,8 +216,7 @@
       wanted.add(section.type);
       if(previous){previous.layers.forEach(line=>line.setLatLngs(path));previous.key=key;continue;}
       const opts={renderer,pane:'pinPlanPane',interactive:false,lineCap:'butt',lineJoin:'round'};
-      const layers=[L.polyline(path,{...opts,color:'#fff',weight:23,opacity:.9}).addTo(lines),L.polyline(path,{...opts,color:section.color,weight:18,opacity:1,className:'kp-pin-section',pinPhase:section.type}).addTo(lines)];
-      if(section.type!=='parallel')layers.push(L.polyline(path,{...opts,color:'#fff',weight:2,opacity:.75,dashArray:section.type==='stand'?'2 10':'9 7'}).addTo(lines));
+      const layers=[L.polyline(path,{...opts,color:section.color,weight:18,opacity:1,className:'kp-pin-section',pinPhase:section.type}).addTo(lines)];
       sectionLayers.set(section.type,{key,layers});
     }
     for(const[type,entry]of sectionLayers)if(!wanted.has(type)){entry.layers.forEach(line=>lines.removeLayer(line));sectionLayers.delete(type);}
