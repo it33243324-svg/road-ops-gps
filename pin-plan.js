@@ -96,7 +96,7 @@
   roadSelect.addEventListener('change',()=>{if(!D[roadSelect.value])return;window.dispatchEvent(new CustomEvent('kpmap-browse-map'));r.value=roadSelect.value;r.dispatchEvent(new Event('change',{bubbles:true}));});
   const backdrop=document.createElement('div');backdrop.className='kp-pin-backdrop';backdrop.hidden=true;document.body.appendChild(backdrop);
   const overlay=document.createElement('div');overlay.className='kp-pin-map-overlay';overlay.setAttribute('aria-label','規制補助の地点');
-  const leaders=svg('svg',{class:'kp-pin-leaders','aria-hidden':'true'});overlay.appendChild(leaders);container.appendChild(overlay);L.DomEvent.disableClickPropagation(overlay);
+  const leaders=svg('svg',{class:'kp-pin-leaders','aria-hidden':'true'}),pinDots=svg('g',{});leaders.appendChild(pinDots);overlay.appendChild(leaders);container.appendChild(overlay);L.DomEvent.disableClickPropagation(overlay);
   map.createPane('pinPlanPane');map.getPane('pinPlanPane').style.zIndex='450';map.getPane('pinPlanPane').style.pointerEvents='none';
   const renderer=L.svg({pane:'pinPlanPane',padding:.4}),lines=L.layerGroup(),sectionLayers=new Map();
   function addLaunch(after){
@@ -262,8 +262,11 @@
     const anchor=document.createElement('button');anchor.type='button';anchor.className='kp-pin-map-anchor';anchor.dataset.pinPoint=point.key;anchor.innerHTML=window.KPMAPPinPointVisual(point.key);
     const label=document.createElement('button');label.type='button';label.className='kp-pin-map-label';label.dataset.pinPoint=point.key;label.innerHTML='<small></small>';
     anchor.onclick=label.onclick=e=>{e.preventDefault();e.stopPropagation();const p=shape?.points.find(p=>p.key===point.key);if(p)navigate(p);};
-    const leader=svg('line',{'data-pin-point':point.key,'stroke-width':1.7,opacity:.85});leaders.appendChild(leader);
-    overlay.append(anchor,label);record={anchor,label,leader,value:label.firstElementChild};markers.set(point.key,record);return record;
+    const color=window.KPMAPPinPointBackground(point.key);
+    const leader=svg('line',{class:'kp-pin-map-leader','data-pin-point':point.key,stroke:color,'stroke-linecap':'round'});
+    const dot=svg('circle',{class:'kp-pin-map-dot','data-pin-point':point.key,fill:color,stroke:'#21394b','stroke-width':1.3});
+    leaders.insertBefore(leader,pinDots);pinDots.appendChild(dot);
+    overlay.append(anchor,label);record={anchor,label,leader,dot,value:label.firstElementChild};markers.set(point.key,record);return record;
   }
   function perpendicular(segment){
     if(!segment)return {x:0,y:-1};
@@ -276,7 +279,8 @@
   }
   function annotation(p,normal,dimensions,limits,occupied,blocked){
     const {iconHalf,labelHalfWidth,labelHalfHeight,scale}=dimensions,{w,h}=limits;
-    const sizeAlongNormal=Math.abs(normal.x)*(iconHalf+labelHalfWidth)+Math.abs(normal.y)*(iconHalf+labelHalfHeight);
+    // First distance at which the upright icon and label boxes no longer overlap.
+    const sizeAlongNormal=Math.min((iconHalf+labelHalfWidth)/Math.abs(normal.x),(iconHalf+labelHalfHeight)/Math.abs(normal.y));
     const place=(d,hw,hh)=>{const x=p.x+normal.x*d,y=p.y+normal.y*d;return {x,y,left:x-hw,right:x+hw,top:y-hh,bottom:y+hh};};
     const inside=box=>box.left>=3&&box.right<=w-3&&box.top>=3&&box.bottom<=h-3;
     const intersects=(a,b)=>a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom+4&&a.bottom>b.top-4;
@@ -315,13 +319,15 @@
       const onScreen=p.x>=0&&p.y>=0&&p.x<=w&&p.y<=h;
       const chosen=onScreen?annotation(p,perpendicular(point.segment),dimensions,{w,h},occupied,blocked):null;
       for(const e of [record.anchor,record.label]){if(e.hidden!==!chosen)e.hidden=!chosen;style(e,'--pin-color',point.color);attr(e,'aria-pressed',plan.active===point.key);attr(e,'aria-label',point.label+' '+core.format(point.kp)+' KP');attr(e,'data-pin-name',point.label);}
+      attr(record.dot,'visibility',onScreen?'visible':'hidden');
+      if(onScreen){attr(record.dot,'cx',p.x);attr(record.dot,'cy',p.y);attr(record.dot,'r',5*pinScale);}
       attr(record.leader,'visibility',chosen?'visible':'hidden');text(record.value,core.format(point.kp)+' KP');if(!chosen)continue;
       const {icon,label}=chosen;occupied.push(icon,label);
       const move=(element,at)=>style(element,'transform','translate3d('+at.x.toFixed(2)+'px,'+at.y.toFixed(2)+'px,0) translate(-50%,-50%) scale(var(--pin-scale))');
       move(record.anchor,icon);move(record.label,label);
-      for(const[key,value]of Object.entries({x1:p.x,y1:p.y,x2:label.x,y2:label.y,stroke:point.color,'stroke-width':1.7*pinScale}))attr(record.leader,key,value);
+      for(const[key,value]of Object.entries({x1:p.x,y1:p.y,x2:icon.x,y2:icon.y,'stroke-width':2.5*pinScale}))attr(record.leader,key,value);
     }
-    for(const[key,record]of markers)if(!wanted.has(key)){record.anchor.remove();record.label.remove();record.leader.remove();markers.delete(key);}
+    for(const[key,record]of markers)if(!wanted.has(key)){record.anchor.remove();record.label.remove();record.leader.remove();record.dot.remove();markers.delete(key);}
   }
   function cancelPins(){if(frame)cancelAnimationFrame(frame);frame=0;}
   function schedule(){if(!frame&&!disposed&&enabled&&!pinZooming&&!document.hidden&&pinInView&&(shape?.points.length||markers.size))frame=requestAnimationFrame(drawPins);}

@@ -130,11 +130,15 @@ for(const width of [320,390,736,1280,1815]){
       const tangent=project(segment[1]).subtract(project(segment[0]));
       const x1=Number(line.getAttribute('x1')),y1=Number(line.getAttribute('y1'));
       const dx=Number(line.getAttribute('x2'))-x1,dy=Number(line.getAttribute('y2'))-y1;
-      assert(Math.hypot(dx,dy)<145,'A leader stays close instead of running to a viewport corner');
+      assert(Math.hypot(dx,dy)<62,'The line stops at the icon instead of extending to the KP label');
       assert(Math.abs(dx*tangent.x+dy*tangent.y)<.001*Math.max(1,Math.hypot(tangent.x,tangent.y)),'Leader follows the local screen-space road normal');
       const icon=mapOverlay.querySelector('.kp-pin-map-anchor[data-pin-point="'+line.dataset.pinPoint+'"]');
       const [,x,y]=icon.style.transform.match(/translate3d\(([-.\d]+)px,([-.\d]+)px,0\)/);
-      assert(Math.abs((Number(x)-x1)*dy-(Number(y)-y1)*dx)<1.5,'Icon and KP label share the same perpendicular');
+      assert(Math.hypot(Number(x)-x1-dx,Number(y)-y1-dy)<.02,'The line ends in the icon');
+      const key=line.dataset.pinPoint,dot=mapOverlay.querySelector('.kp-pin-map-dot[data-pin-point="'+key+'"]');
+      const background=icon.querySelector('svg rect').getAttribute('fill');
+      assert.equal(line.getAttribute('stroke'),background);assert.equal(dot.getAttribute('fill'),background);
+      assert.equal(Number(dot.getAttribute('cx')),x1);assert.equal(Number(dot.getAttribute('cy')),y1);
     }
   }
   checkMapLeaders();map.setBearing(37);await wait(40);checkMapLeaders();map.setBearing(0);await wait(40);
