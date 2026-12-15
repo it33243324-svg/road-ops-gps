@@ -68,6 +68,8 @@ async function main(){
  assert.equal(w.getComputedStyle(doc.querySelector('.location-summary')).alignItems,'flex-end');
  assert.equal(w.getComputedStyle(doc.querySelector('#locationKp')).lineHeight,w.getComputedStyle(doc.querySelector('#locationRoad')).lineHeight,'KP and road share a line box height');
  assert.equal(doc.querySelector('#locationDirection').previousElementSibling.className,'location-main');
+ assert.equal(doc.querySelector('#locationRoad').textContent,'ーー','Use a compact road placeholder while waiting for GPS');
+ assert.equal(doc.querySelector('#locationDirection').textContent,'ーー');
  assert(doc.querySelector('.next-facilities'),'Next facilities panel stays in the upper toolbar');
  assert.equal(doc.querySelector('.traffic-new'),null,'Initial events are not all new');
  map.setZoom(14,{animate:false});await wait(60);
@@ -129,6 +131,7 @@ async function main(){
  assert(doc.querySelector('.location-direction-arrow'),'Keep the current-location icon');
  assert(!/E2|E74/.test(doc.querySelector('#locationRoad').textContent),'Road overlay omits route codes');
  assert.equal(w.KPMAPLocation.getLatest().heading,null,'Walking must not determine direction');
+ assert.equal(doc.querySelector('#locationDirection').textContent,'--','A known road without a travel direction stays compact');
  const nearbyText=doc.querySelector('#trafficCount').textContent;
  assert(nearbyText.startsWith('2件'),'Nearby traffic radius must still work');
  assert(doc.querySelector('.traffic-regulation-group'));
@@ -144,7 +147,7 @@ async function main(){
  assert.equal(w.KPMAPLocation.getLatest().directionStatus,'judging','40km/h boundary counts');
  gps(34.4557,132.72121,1,90);
  gps(34.4557,132.72125,12,90);
- assert.equal(doc.querySelector('#locationDirection').textContent,'上り/下り　判定中');
+ assert.equal(doc.querySelector('#locationDirection').textContent,'--','A pending direction uses the compact placeholder');
  assert.equal(w.KPMAPLocation.getLatest().heading,null,'One vehicle sample must not be sufficient');
  for(let second=1;second<30;second++)gps(34.4557,132.72125+second*.00013,12,90);
  assert.equal(w.KPMAPLocation.getLatest().heading,null,'29 seconds is not sufficient');
@@ -227,7 +230,8 @@ async function main(){
  assert(!doc.querySelector('#m').classList.contains('map-fullscreen'));
  tools[1].click();map.fire('dragstart');assert.equal(tools[1].getAttribute('aria-pressed'),'false','Manual pan stops following');
  gpsError({code:2});
- assert.equal(doc.querySelector('#locationDirection').textContent,'上り/下り　取得不可');
+ assert.equal(doc.querySelector('#locationRoad').textContent,'ーー','Location errors keep the road field compact');
+ assert.equal(doc.querySelector('#locationDirection').textContent,'ーー');
  const tile=Object.values(map._layers).find(l=>l instanceof w.L.TileLayer);
  assert.equal(tile.options.updateWhenZooming,false,'Pinch zoom defers intermediate-scale requests');
  const D=w.eval('D');

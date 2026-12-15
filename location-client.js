@@ -9,12 +9,12 @@
   map.getContainer().appendChild(panel);
   L.DomEvent.disableClickPropagation(panel);
   L.DomEvent.disableScrollPropagation(panel);
-  function showDirection(text) {
+  function showDirection(text, placeholder = '--') {
     const known = text === '上り' || text === '下り';
-    directionEl.textContent = known ? text : text === '判定中' ? '上り/下り　判定中' : '上り/下り　取得不可';
+    directionEl.textContent = known ? text : placeholder;
     directionEl.classList.toggle('is-known', known);
   }
-  showDirection('取得できません');
+  showDirection(null, 'ーー');
   const routeKeys = ['sanyo', 'chugoku', 'hiroshima', 'hiroshima_iwakuni'];
   const directionRules = { sanyo: 'down', chugoku: 'down', hiroshima: 'down', hiroshima_iwakuni: 'down' };
 
@@ -93,8 +93,8 @@
 
   window.addEventListener('kpmap-location', event => locate(event.detail || {}));
   window.addEventListener('kpmap-location-error', event => {
-    roadEl.textContent = '位置情報を許可すると表示します';
-    showDirection('取得できません'); kpEl.textContent = '—';
+    roadEl.textContent = 'ーー';
+    showDirection(null, 'ーー'); kpEl.textContent = '—';
     statusEl.textContent = '未取得'; statusEl.classList.remove('ready');
     noteEl.textContent = event.detail?.message || '現在地を取得できませんでした。';
   });
