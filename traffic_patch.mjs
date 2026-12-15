@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import {tileScanCSS} from './map-tile-scan-style.mjs';
 
+const withTrafficLog = process.env.VERCEL_ENV !== 'production';
 const file = 'dist/index.html';
 let html = fs.readFileSync(file, 'utf8');
 const styleAnchor = '.mapactions{display:flex;gap:6px;margin:6px 0}';
@@ -36,7 +37,7 @@ const locationPanel = '<section class="location-panel" id="locationPanel" aria-l
 if (!html.includes('id="locationPanel"')) html = html.replace(mapAnchor, mapAnchor + locationPanel + panel);
 const scriptAnchor = '</body>';
 if (!html.includes(scriptAnchor)) throw new Error('traffic script insertion point not found');
-html = html.replace(scriptAnchor, '<script src="/traffic-landmarks.js"></script><script src="/traffic-location.js"></script><script src="/traffic-presentation.js"></script><script src="/traffic-sections.js"></script><script src="/traffic-log.js"></script><script src="/traffic-client.js"></script><script src="/map-spatial.js"></script><script src="/location-client.js"></script><script src="/location-quality.js"></script><script src="/location-ui.js"></script><script src="/map-controls.js"></script><script src="/map-tile-continuity.js"></script><script src="/map-tile-recovery.js"></script>' + scriptAnchor);
+html = html.replace(scriptAnchor, '<script src="/traffic-landmarks.js"></script><script src="/traffic-location.js"></script><script src="/traffic-presentation.js"></script><script src="/traffic-sections.js"></script>' + (withTrafficLog ? '<script src="/traffic-log.js"></script>' : '') + '<script src="/traffic-client.js"></script><script src="/map-spatial.js"></script><script src="/location-client.js"></script><script src="/location-quality.js"></script><script src="/location-ui.js"></script><script src="/map-controls.js"></script><script src="/map-tile-continuity.js"></script><script src="/map-tile-recovery.js"></script>' + scriptAnchor);
 fs.copyFileSync('traffic-sections.js', 'dist/traffic-sections.js');
 fs.copyFileSync('traffic-client.js', 'dist/traffic-client.js');
 fs.copyFileSync('traffic-location.js', 'dist/traffic-location.js');
@@ -289,8 +290,14 @@ html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href
 html=html.replace('</body>','<script src="/facility-search.js"></script></body>');
 fs.writeFileSync(file,html);
 
-for(const asset of ['traffic-log.js','traffic-log.css'])fs.copyFileSync(asset,'dist/'+asset);
-html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href="/traffic-log.css"></head>');fs.writeFileSync(file,html);
+for(const asset of ['traffic-log.js','traffic-log.css']){
+  if(withTrafficLog)fs.copyFileSync(asset,'dist/'+asset);
+  else fs.rmSync('dist/'+asset,{force:true});
+}
+if(withTrafficLog){
+  html=fs.readFileSync(file,'utf8').replace('</head>','<link rel="stylesheet" href="/traffic-log.css"></head>');
+  fs.writeFileSync(file,html);
+}
 
 // Approved combined map hover: lift + scale + one-shot sheen.
 fs.copyFileSync('map-hover.css','dist/map-hover.css');
