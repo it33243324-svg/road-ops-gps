@@ -7,7 +7,7 @@
   const phases={phone:'phone',stand:'stand',start:'taper',finish:'parallel',end:'parallel'};
   const launches=[],launchGroups=[],markers=new Map(),svgNS='http://www.w3.org/2000/svg';
   let roadKey=r.value,open=false,modal=false,nativeModal=false,savedFocus=null,locked=[],frame=0,disposed=false,lastGeometry='',shape=null;
-  let lastPinView='',layoutVersion=0,blockedDirty=true,blockedRect=null,pinInView=true,pinZooming=false;
+  let lastPinView='',layoutVersion=0,blockedDirty=true,blockedRect=null,pinInView=true,pinZooming=false,pinPanning=false;
   const invalidateLayout=()=>{layoutVersion++;blockedDirty=true;};
   // Road selection changes interpretation and geometry, never the entered values.
   const planInputs={phone:null,stand:null,start:null,end:null,distance:300,custom:false,active:'start'};
@@ -285,7 +285,7 @@
     if(length<1e-8)return {x:0,y:-1};
     const sign=dx>=0?1:-1;return {x:sign*dy/length,y:-sign*dx/length};
   }
-  function annotation(p,normal,dimensions,limits,occupied,blocked){
+  function annotation(p,normal,dimensions,limits,occupied,blocked,previous){
     const {iconHalf,labelHalfWidth,labelHalfHeight,scale}=dimensions,{w,h}=limits;
     // First distance at which the upright icon and label boxes no longer overlap.
     const sizeAlongNormal=Math.min((iconHalf+labelHalfWidth)/Math.abs(normal.x),(iconHalf+labelHalfHeight)/Math.abs(normal.y));
@@ -293,16 +293,19 @@
     const inside=box=>box.left>=3&&box.right<=w-3&&box.top>=3&&box.bottom<=h-3;
     const intersects=(a,b)=>a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom+4&&a.bottom>b.top-4;
     let best=null;
-    // Move the pair only along the local normal. Never fall back to a screen edge.
-    for(const d of [26,40,54])for(const side of [1,-1]){
-      const icon=place(side*d*scale,iconHalf,iconHalf);
-      const label=place(side*(d*scale+sizeAlongNormal+3*scale),labelHalfWidth,labelHalfHeight);
+    const candidates=[26,40,54].flatMap(distance=>[distance,-distance]);
+    if(previous)candidates.unshift(previous);
+    // Keep the icon on the same side during a pan. The map clips it at the edge.
+    for(const distance of candidates){
+      const icon=place(distance*scale,iconHalf,iconHalf);
+      const label=place(distance*scale+Math.sign(distance)*(sizeAlongNormal+3*scale),labelHalfWidth,labelHalfHeight);
+      if(pinPanning&&distance===previous)return {icon,label,distance,score:0};
       if(!inside(icon)||!inside(label))continue;
       let score=0;
       if(blocked&&(intersects(icon,blocked)||intersects(label,blocked)))score+=10;
       for(const b of occupied)score+=Number(intersects(icon,b))+Number(intersects(label,b));
-      if(!score)return {icon,label,score};
-      if(!best||score<best.score)best={icon,label,score};
+      if(!score)return {icon,label,distance,score};
+      if(!best||score<best.score)best={icon,label,distance,score};
     }
     return best;
   }
@@ -325,7 +328,9 @@
     for(const point of plan.points){
       wanted.add(point.key);const record=marker(point),p=map.latLngToContainerPoint(point.point);
       const onScreen=p.x>=0&&p.y>=0&&p.x<=w&&p.y<=h;
-      const chosen=onScreen?annotation(p,perpendicular(point.segment),dimensions,{w,h},occupied,blocked):null;
+      const placementKey=plan.roadKey+':'+point.kp;
+      const chosen=onScreen?annotation(p,perpendicular(point.segment),dimensions,{w,h},occupied,blocked,record.placementKey===placementKey?record.distance:null):null;
+      if(chosen){record.placementKey=placementKey;record.distance=chosen.distance;}
       for(const e of [record.anchor,record.label]){if(e.hidden!==!chosen)e.hidden=!chosen;style(e,'--pin-color',record.color);attr(e,'aria-pressed',plan.active===point.key);attr(e,'aria-label',point.label+' '+core.format(point.kp)+' KP');attr(e,'data-pin-name',point.label);}
       attr(record.dot,'visibility',onScreen?'visible':'hidden');
       if(onScreen){attr(record.dot,'cx',p.x);attr(record.dot,'cy',p.y);attr(record.dot,'r',6*pinScale);}
@@ -339,6 +344,12 @@
   }
   function cancelPins(){if(frame)cancelAnimationFrame(frame);frame=0;}
   function schedule(){if(!frame&&!disposed&&enabled&&!pinZooming&&!document.hidden&&pinInView&&(shape?.points.length||markers.size))frame=requestAnimationFrame(drawPins);}
+  function moveStart(){pinPanning=true;}
+  function movePins(){
+    if(pinZooming||!enabled||document.hidden||!pinInView||!(shape?.points.length||markers.size))return;
+    cancelPins();drawPins();
+  }
+  function moveEnd(){pinPanning=false;lastPinView='';schedule();}
   function zoomStart(){pinZooming=true;overlay.hidden=true;cancelPins();}
   function zoomEnd(){pinZooming=false;overlay.hidden=!enabled;lastPinView='';schedule();}
   function visibility(){if(document.hidden)cancelPins();else schedule();}
@@ -349,7 +360,7 @@
   r.addEventListener('change',syncRoad);window.addEventListener('kpmap-kp-selected',syncRoad);
   const legendChanged=e=>{if(e.target.closest('.chip'))syncRoad();};document.getElementById('legend')?.addEventListener('click',legendChanged);
   const choose=e=>{if(e.detail?.roadKey!==roadKey)return;const point=shape?.points.find(p=>p.key===e.detail.key);if(point)navigate(point);};window.addEventListener('kpmap-pin-point-selected',choose);
-  map.on('move rotate',schedule);map.on('resize',resize);map.on('zoomstart',zoomStart);map.on('zoomend',zoomEnd);window.addEventListener('resize',resize);document.addEventListener('fullscreenchange',resize);document.addEventListener('visibilitychange',visibility);
+  map.on('movestart',moveStart);map.on('move',movePins);map.on('moveend',moveEnd);map.on('rotate',schedule);map.on('resize',resize);map.on('zoomstart',zoomStart);map.on('zoomend',zoomEnd);window.addEventListener('resize',resize);document.addEventListener('fullscreenchange',resize);document.addEventListener('visibilitychange',visibility);
   const resizeObserver=window.ResizeObserver?new ResizeObserver(resize):null;resizeObserver?.observe(container);
   const visibilityObserver=window.IntersectionObserver?new IntersectionObserver(entries=>{pinInView=entries[0]?.isIntersecting!==false;if(pinInView)schedule();else cancelPins();},{rootMargin:'100px'}):null;visibilityObserver?.observe(container);
   let drag=null;const head=dialog.querySelector('.kp-pin-head');
@@ -357,7 +368,7 @@
   head.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;dialog.style.right='auto';dialog.style.left=Math.max(4,Math.min(container.clientWidth-dialog.offsetWidth-4,drag.left+e.clientX-drag.x))+'px';dialog.style.top=Math.max(4,Math.min(container.clientHeight-dialog.offsetHeight-4,drag.top+e.clientY-drag.y))+'px';invalidateLayout();schedule();});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])head.addEventListener(event,()=>{drag=null;});
   window.KPMAPPinPlan={getState:()=>({...model(),open,modal,enabled,selectedSlot}),open:()=>openWindow(launches[0]),close:closeWindow,setEnabled};
-  map.on('unload',()=>{disposed=true;closeWindow();cancelPins();lines.remove();sectionLayers.clear();renderer.remove();overlay.remove();dialog.remove();backdrop.remove();launchGroups.forEach(e=>e.remove());resizeObserver?.disconnect();visibilityObserver?.disconnect();map.off('move rotate',schedule);map.off('resize',resize);map.off('zoomstart',zoomStart);map.off('zoomend',zoomEnd);document.removeEventListener('keydown',keydown,true);document.removeEventListener('focusin',keepFocus,true);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('resize',resize);document.removeEventListener('fullscreenchange',resize);r.removeEventListener('change',syncRoad);window.removeEventListener('kpmap-kp-selected',syncRoad);window.removeEventListener('kpmap-pin-point-selected',choose);document.getElementById('legend')?.removeEventListener('click',legendChanged);window.KPMAPKpRuler?.setPlan(null);});
+  map.on('unload',()=>{disposed=true;closeWindow();cancelPins();lines.remove();sectionLayers.clear();renderer.remove();overlay.remove();dialog.remove();backdrop.remove();launchGroups.forEach(e=>e.remove());resizeObserver?.disconnect();visibilityObserver?.disconnect();map.off('movestart',moveStart);map.off('move',movePins);map.off('moveend',moveEnd);map.off('rotate',schedule);map.off('resize',resize);map.off('zoomstart',zoomStart);map.off('zoomend',zoomEnd);document.removeEventListener('keydown',keydown,true);document.removeEventListener('focusin',keepFocus,true);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('resize',resize);document.removeEventListener('fullscreenchange',resize);r.removeEventListener('change',syncRoad);window.removeEventListener('kpmap-kp-selected',syncRoad);window.removeEventListener('kpmap-pin-point-selected',choose);document.getElementById('legend')?.removeEventListener('click',legendChanged);window.KPMAPKpRuler?.setPlan(null);});
   if(restored&&r.value!==roadKey){r.value=roadKey;r.dispatchEvent(new Event('change',{bubbles:true}));}
   if(enabled&&showSections)lines.addTo(map);syncEnabled();update();
 })();

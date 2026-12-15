@@ -60,8 +60,27 @@
     }
     return {labels:result,space:result.length?lanes*laneHeight+8:0};
   }
+  function movingLabels(points){
+    const gap=7,groups=[];let offset=0;
+    const sorted=points.slice().sort((a,b)=>a.x-b.x).map(p=>{
+      const row={...p,lane:0,offset};offset+=p.width+gap;return row;
+    });
+    // Pack the entire plan around its anchors, independent of viewport edges.
+    // Pool overlapping intervals, keeping the whole group centered on its points.
+    const target=g=>g.weight?g.sum/g.weight:g.solo;
+    for(const p of sorted){
+      const desired=p.x-p.width/2-p.offset,weight=p.key==='phone'?0:1;
+      let group={rows:[p],sum:desired*weight,weight,solo:desired};
+      while(groups.length&&target(groups.at(-1))>target(group)){
+        const previous=groups.pop();group={rows:[...previous.rows,...group.rows],sum:previous.sum+group.sum,weight:previous.weight+group.weight,solo:previous.solo};
+      }
+      groups.push(group);
+    }
+    // Editing the optional phone point does not pull a packed regulation group.
+    return groups.flatMap(g=>g.rows.map(p=>({...p,left:p.offset+target(g)})));
+  }
   const sectionColors=Object.freeze({sanyo:'#1254b3',chugoku:'#a42a76',hiroshima:'#643486',hiroshima_iwakuni:'#ac5100'});
-  const api={names,keys,number,format,round,savedPlan,calculate,coordinate,sections,packLabels,sectionColors};
+  const api={names,keys,number,format,round,savedPlan,calculate,coordinate,sections,packLabels,movingLabels,sectionColors};
   root.KPMAPPinPlanCore=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

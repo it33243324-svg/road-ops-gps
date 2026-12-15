@@ -26,6 +26,13 @@ for(const width of [320,390,736,1280,1815]){
  for(const a of p.labels){assert(a.left>=0&&a.left+a.width<=width);for(const b of p.labels)if(a!==b&&a.lane===b.lane)assert(a.left+a.width<=b.left||b.left+b.width<=a.left);}
  assert(p.labels.find(x=>x.key==='controls').width===168);
 }
+const group=[{key:'stand',x:10,width:58},{key:'phone',x:12,width:58},{key:'start',x:15,width:58},{key:'end',x:305,width:58}];
+const atShift=dx=>core.movingLabels(group.map(p=>({...p,x:p.x+dx})));
+const packedBefore=atShift(0),packedAfter=atShift(-16);
+for(let i=0;i<packedBefore.length;i++){
+ assert(Math.abs(packedAfter[i].left-packedBefore[i].left+16)<1e-8,'The whole group translates unchanged as points cross the ruler edge');
+ if(i)assert(packedBefore[i].left>=packedBefore[i-1].left+packedBefore[i-1].width+7-1e-8);
+}
 (async()=>{
  for(const width of [390,1280]){
   const app=await create('dist',{width,height:950}),w=app.window,doc=w.document,map=app.map,D=w.eval('D');
@@ -144,6 +151,22 @@ for(const width of [320,390,736,1280,1815]){
     }
   }
   checkMapLeaders();map.setBearing(37);await wait(40);checkMapLeaders();map.setBearing(0);await wait(40);
+  const tracked=api.getState().points.find(p=>p.key==='start');
+  const sourceDot=mapOverlay.querySelector('.kp-pin-map-dot[data-pin-point="start"]');
+  const startLeader=mapOverlay.querySelector('.kp-pin-map-leader[data-pin-point="start"]');
+  const relative=()=>['x','y'].map(k=>Number(startLeader.getAttribute(k+'2'))-Number(startLeader.getAttribute(k+'1')));
+  const originalOffset=relative();let frames=0,lag=0,shifted=0;
+  const watch=()=>{
+    if(sourceDot.getAttribute('visibility')!=='visible'||startLeader.getAttribute('visibility')!=='visible')return;
+    frames++;const projected=map.latLngToContainerPoint(tracked.point);
+    if(Number(sourceDot.getAttribute('cx'))!==projected.x||Number(sourceDot.getAttribute('cy'))!==projected.y)lag++;
+    if(relative().some((v,i)=>Math.abs(v-originalOffset[i])>.01))shifted++;
+  };
+  map.on('move',watch);map.panBy([28,9],{duration:.18,animate:true});await wait(270);map.off('move',watch);
+  assert(frames>2,'Observe actual animated map frames');
+  assert.equal(lag,0,'The dot is aligned in the same animation frame, without a second RAF');
+  assert.equal(shifted,0,'The icon keeps its offset during the glide');
+
   const originalZoom=map.getZoom(),pointNodes=[...doc.querySelectorAll('.kp-pin-map-anchor,.kp-pin-map-label')];let previousScale=0;
   for(const zoom of [9,12.6,15,17]){map.setZoom(zoom,{animate:false});await wait(50);const scale=Number(mapOverlay.style.getPropertyValue('--pin-scale'));assert(scale>previousScale&&scale>=.58&&scale<=1.12,'Pins grow with map zoom within bounded sizes');previousScale=scale;assert.deepEqual([...doc.querySelectorAll('.kp-pin-map-anchor,.kp-pin-map-label')],pointNodes,'Zoom resizes existing point DOM');assert(marker.style.transform.includes('scale(var(--pin-scale))'));}
   map.setZoom(originalZoom,{animate:false});await wait(40);
