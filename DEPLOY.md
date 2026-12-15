@@ -10,7 +10,7 @@ Both environments use Vercel project `kpmap` (`prj_dJXY9xyY148xUbbaLrP5ctbDjF6u`
 in team `team_tLBYSih1AWkXB7rpjjLmMFOa`.
 The test domain has `gitBranch: staging`; production domains retain their existing configuration.
 Each deployment runs its own traffic API. Traffic requests are read-only and use the same live upstream source; this is not simulated traffic data.
-Browser storage and location permission are separate because the two sites have different origins.
+Browser storage and location permission are separate because the two sites have different origins. The traffic log is available on the test site; production does not load or write the traffic log.
 
 ## Normal changes
 
