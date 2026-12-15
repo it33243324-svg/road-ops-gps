@@ -1,4 +1,4 @@
-.kpmap-kp-ruler{--kr-road:#2385ff;--kr-handle:#e53e4b;--kr-selection-x:50%;--kr-tip-offset:0px;--kr-toolbar-space:0px;box-sizing:border-box;position:relative;margin:2px -4px 4px;width:calc(100% + 8px);background:linear-gradient(180deg,#fff,#f5faff);color:#254359;border:1px solid #d5e3ee;border-radius:8px;box-shadow:0 2px 8px #244b6708;isolation:isolate;overflow:visible;z-index:1}
+.kpmap-kp-ruler{--kr-road:#2385ff;--kr-handle:#e53e4b;--kr-selection-x:50%;--kr-tip-offset:0px;--kr-toolbar-space:0px;--kr-axis-shift:44px;box-sizing:border-box;position:relative;margin:2px -4px 4px;width:calc(100% + 8px);background:linear-gradient(180deg,#fff,#f5faff);color:#254359;border:1px solid #d5e3ee;border-radius:8px;box-shadow:0 2px 8px #244b6708;isolation:isolate;overflow:visible;z-index:1}
 .kpmap-kp-ruler *{box-sizing:border-box}
 .kpmap-kp-ruler .kr-controls{position:absolute;left:auto;right:8px;width:max-content;max-width:calc(100% - 16px);top:calc(100% + 3px);z-index:5;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:28px;padding:0;border:0;background:transparent;color:#526d82;font:500 11px/1.3 system-ui,sans-serif}
 .kpmap-kp-ruler .kr-span-label{display:flex;align-items:center;gap:4px;white-space:nowrap}
@@ -18,7 +18,7 @@
 @keyframes kr-direction-flow{0%{transform:translateX(-10px);opacity:.15}45%{opacity:1}100%{transform:translateX(30px);opacity:.15}}
 @keyframes kr-direction-sweep{from{transform:translateX(-110%)}to{transform:translateX(150%)}}
 @media(pointer:coarse){.kpmap-kp-ruler{--kr-toolbar-space:0px}.kpmap-kp-ruler .kr-span{min-height:44px}}
-.kpmap-kp-ruler+section.traffic{margin-top:4px;position:relative}.kpmap-kp-ruler:not(.is-unavailable)+section.traffic{padding-top:68px}
+.kpmap-kp-ruler+section.traffic{margin-top:4px;position:relative;padding-top:68px}
 .kpmap-kp-ruler .kr-plot{height:calc(var(--kr-toolbar-space) + 122px + var(--kr-axis-shift,0px));position:relative;overflow:visible;user-select:none;touch-action:pan-y;contain:layout style}
 .kpmap-kp-ruler .kr-scale{position:absolute;left:0;top:var(--kr-toolbar-space);width:100%;height:calc(122px + var(--kr-axis-shift,0px));pointer-events:none;overflow:hidden}
 .kpmap-kp-ruler .kr-scale text{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
@@ -60,8 +60,8 @@
 .kpmap-kp-ruler .kr-facility-jct{--kr-fac-bg:#eee5fc;--kr-fac-edge:#ad8bd7;--kr-fac-ink:#69429e}
 .kpmap-kp-ruler .kr-facility-pa{--kr-fac-bg:#dff3e6;--kr-fac-edge:#75bc8c;--kr-fac-ink:#247344}
 .kpmap-kp-ruler .kr-facility-sa{--kr-fac-bg:#fff0ce;--kr-fac-edge:#e5b35c;--kr-fac-ink:#955c11}
-.kpmap-kp-ruler .kr-facility-bg{fill:var(--kr-fac-bg,#e1efff);stroke:var(--kr-fac-edge,#76afe6);stroke-width:1}
-.kpmap-kp-ruler .kr-facility-text{font-size:17px;fill:var(--kr-fac-ink,#175e9e);font-weight:650}
+.kpmap-kp-ruler :is(.kr-facility-bg,.kr-facility-edge-bg){fill:var(--kr-fac-bg,#e1efff);stroke:var(--kr-fac-edge,#76afe6);stroke-width:1}
+.kpmap-kp-ruler :is(.kr-facility-text,.kr-facility-edge-text){font-size:17px;fill:var(--kr-fac-ink,#175e9e);font-weight:650}
 #m .kpmap-inline-credit{position:absolute;right:calc(5px + env(safe-area-inset-right,0px));bottom:2px;z-index:800;float:none;width:max-content;max-width:calc(100% - 115px);margin:0;padding:0 3px;background:#ffffffe0;border-radius:2px;font:400 10px/12px system-ui,sans-serif;color:#667d8b;white-space:nowrap;box-shadow:none}
 #m.kpmap-credit-inside .leaflet-control-scale{margin-right:calc(var(--kpmap-credit-width,155px) + 12px + env(safe-area-inset-right,0px))}
 @media(prefers-reduced-motion:reduce){.kpmap-kp-ruler :is(.kr-value,.kr-handle,.kr-track,.kr-selection,.kr-readout){transition:none}.kpmap-kp-ruler .kr-halo,.kpmap-kp-ruler .kr-flare{display:none}}
@@ -69,21 +69,15 @@
 
 #m:not(.map-fullscreen):not(:fullscreen){height:var(--kpmap-overview-map-height,69vh);min-height:160px}
 
-/* The scale selector shares the footer. Fitted routes can carry the KP
-   readout to the far right, so give those a separate bottom line. */
-.kpmap-kp-ruler.is-unavailable .kr-controls{top:auto;bottom:4px}
-.kpmap-kp-ruler.is-unavailable .kr-empty{justify-content:flex-start;padding-right:40%;text-align:left}
-.kpmap-kp-ruler.is-fitted:not(.is-unavailable) .kr-controls{top:calc(100% + 53px)}
-.kpmap-kp-ruler.is-fitted:not(.is-unavailable)+section.traffic{padding-top:95px}
+/* Put the scale selector on the free side if the readout reaches the right edge. */
+.kpmap-kp-ruler.kr-controls-left .kr-controls{left:8px;right:auto}
 
 /* Reversible placement: ui-layout.json controls the default; the outside-map
    rules above remain intact. Reserve all hanging KP content inside the map. */
-#m.kpmap-slider-inside>.kpmap-kp-ruler{position:absolute;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));top:auto;width:auto;margin:0;padding-bottom:56px;background:linear-gradient(155deg,rgba(255,255,255,.86),rgba(236,247,253,.77) 55%,rgba(250,253,255,.83));border:1px solid #ffffffbd;border-radius:10px;box-shadow:inset 0 1px 0 #fff, inset 0 -1px 0 #a1bdd52e,0 0 0 1px #8ca9bf45,0 -4px 20px #1a40571c;z-index:1050;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
+#m.kpmap-slider-inside>.kpmap-kp-ruler{position:absolute;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));top:auto;width:auto;margin:0;padding-bottom:38px;background:linear-gradient(155deg,rgba(255,255,255,.86),rgba(236,247,253,.77) 55%,rgba(250,253,255,.83));border:1px solid #ffffffbd;border-radius:10px;box-shadow:inset 0 1px 0 #fff, inset 0 -1px 0 #a1bdd52e,0 0 0 1px #8ca9bf45,0 -4px 20px #1a40571c;z-index:1050;overflow-x:hidden;overflow-y:auto;touch-action:pan-y}
 #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-selection{height:93px}
-#m.kpmap-slider-inside>.kpmap-kp-ruler .kr-readout{top:40px;background:#fff7f8ed}
+#m.kpmap-slider-inside>.kpmap-kp-ruler .kr-readout{top:37px;height:41px;background:#fff7f8ed}
 #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-neck{height:10px}
-#m.kpmap-slider-inside>.kpmap-kp-ruler.is-unavailable{padding-bottom:0}
-#m.kpmap-slider-inside>.kpmap-kp-ruler.is-unavailable .kr-plot{height:calc(var(--kr-toolbar-space) + 48px)}
 #m.kpmap-slider-inside .location-panel{bottom:calc(var(--kpmap-slider-dock-height,86px) + 32px + env(safe-area-inset-bottom,0px))}
 #m.kpmap-slider-inside>.kpmap-inline-credit{bottom:calc(var(--kpmap-slider-dock-height,86px) + 10px + env(safe-area-inset-bottom,0px))}
 #m.kpmap-slider-inside .leaflet-bottom{bottom:calc(var(--kpmap-slider-dock-height,86px) + 10px + env(safe-area-inset-bottom,0px))}
@@ -103,8 +97,3 @@
 /* Keep the ruler beside the live KP card wherever both remain usable. */
 #m.kpmap-slider-inside.kpmap-slider-beside>.kpmap-kp-ruler{left:var(--kpmap-slider-dock-left);right:auto;width:min(740px,calc(100% - var(--kpmap-slider-dock-left) - 6px - env(safe-area-inset-right,0px)))}
 #m.kpmap-slider-inside.kpmap-slider-beside .location-panel{bottom:calc(6px + env(safe-area-inset-bottom,0px))}
-
-/* With regulation badges visible, keep the readout close to the rail. */
-#m.kpmap-slider-inside>.kpmap-kp-ruler.has-pin-plan{padding-bottom:38px}
-#m.kpmap-slider-inside>.kpmap-kp-ruler.has-pin-plan .kr-readout{height:41px;top:37px}
-#m.kpmap-slider-inside>.kpmap-kp-ruler.is-fitted:not(.is-unavailable){padding-bottom:86px}

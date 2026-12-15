@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const {nearestMark,layoutFacilities,visibleFacilities,selectionPosition,viewFor}=require('../kp-ruler.js'),create=require('./app-harness.cjs');
+const {nearestMark,layoutFacilities,visibleFacilities,edgeFacilities,selectionPosition,viewFor}=require('../kp-ruler.js'),create=require('./app-harness.cjs');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 assert.equal(nearestMark([],1),null);assert.equal(nearestMark([[1,34,132]],NaN),null);
 const gaps=[[0,34,132],[.1,34,132.01],[1.4,34,132.02],[1.5,34,132.03]];
@@ -50,6 +50,16 @@ for(const width of [320,390,1280]){
     }
    }
   }
+  const saijoFacilities=w.KPMAPNextFacilities.facilityProjections(D.sanyo).filter(x=>['IC','SIC','JCT','PA','SA'].includes(x.facility.type))
+    .map(x=>({name:x.facility.name,type:x.facility.type,kp:x.projection.kp}));
+  function edgesAt(center){
+   const px=74,high=center+5,layout=layoutFacilities(saijoFacilities,px);
+   return edgeFacilities(layout,visibleFacilities(layout,high,px,740),high,px,740).map(f=>f?.name??null);
+  }
+  assert.deepEqual(edgesAt(264.1),[null,'西条IC'],'The visible Shiwa label takes priority at the left edge');
+  assert.deepEqual(edgesAt(258.3),['志和IC','高屋JCT'],'Both free corners show the closest facility outside the range');
+  const reversedLayout=layoutFacilities([{name:'IC小',type:'IC',kp:3},{name:'IC大',type:'IC',kp:17}],40,true);
+  assert.deepEqual(edgeFacilities(reversedLayout,[],15,40,400,true).map(f=>f.name),['IC小','IC大']);
   const state=()=>w.KPMAPKpRuler.getState();
   async function select(key,kp){const p=D[key].marks.find(m=>m[0]===kp);w.eval(`pickKp(${p[1]},${p[2]},${p[0]},null,${JSON.stringify(key)})`);await wait(350);}
   function pointer(type,x,y=10,target=range){const e=new w.MouseEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,button:0});Object.defineProperty(e,'pointerId',{value:1});target.dispatchEvent(e);}
@@ -59,7 +69,9 @@ for(const width of [320,390,1280]){
   assert.equal(doc.querySelector('.kpmap-map-credit'),null,'Remove the credit row between map and slider');
   assert.equal(doc.querySelector('.kpmap-inline-credit').parentElement,map.getContainer(),'Keep the credit visible inside the map, including fullscreen');
   assert.equal(state().available,false);assert(range.disabled);assert.equal(panel.querySelector('output').textContent,'—');
+  const axisHeight=panel.style.getPropertyValue('--kr-axis-shift');
   await select('sanyo',294);
+  assert.equal(panel.style.getPropertyValue('--kr-axis-shift'),axisHeight,'The rail stays in place when labels appear');
   assert.equal(state().kp,294);assert.equal(state().baseKp,294);assert(!range.disabled);
   assert.equal(range.min,String(D.sanyo.marks[0][0]));assert.equal(range.max,String(D.sanyo.marks.at(-1)[0]));
   assert.equal(panel.style.getPropertyValue('--kr-road'),D.sanyo.color);
@@ -118,6 +130,7 @@ for(const width of [320,390,1280]){
   await select('hiroshima_iwakuni',.5);
   assert.equal(state().roadKey,'hiroshima_iwakuni');assert.equal(state().kp,.5);
   assert.equal(state().fitted,true);assert(state().span<1);
+  assert.equal(panel.style.getPropertyValue('--kr-axis-shift'),axisHeight,'Short routes use the same height');
   assert(!panel.querySelector('.kr-full-extent').hidden);
   for(const size of [3,5,7]){changeSpan(size);assert(state().fitted);assert(state().span<1);assert.equal(state().kp,.5);}
   changeSpan(5);
