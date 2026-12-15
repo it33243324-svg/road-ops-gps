@@ -1,8 +1,8 @@
 /* Dense phone controls without changing map geometry. */
 @media (max-width:700px), (pointer:coarse) and (max-width:950px) and (max-height:500px){
   .kpmap-brand-header,.kpmap-toolbar>.top,.kpmap-toolbar>.mapactions,section.traffic,#m #legend{zoom:.62}
-  .kpmap-toolbar>.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:6px;margin:4px 0}
-  .kpmap-toolbar>.top :is(input,select,button){box-sizing:border-box;width:100%;min-width:0;padding:5px 7px}
+  .kpmap-toolbar>.top{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}
+  .kpmap-toolbar>.top :is(input,select,button){box-sizing:border-box;min-width:0;padding:5px 7px}
   .kpmap-toolbar>.mapactions{gap:8px;margin:4px 0}
   .kpmap-toolbar>.mapactions button{font-size:14px}
   .kpmap-toolbar>.kp-facility-search{zoom:.68;margin:4px 0}

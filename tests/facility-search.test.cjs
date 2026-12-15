@@ -20,9 +20,12 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const app=await create('dist',{width,height:900});
   try{
    const w=app.window,doc=w.document,map=app.map,input=doc.getElementById('facilitySearch'),list=doc.getElementById('facilitySearchResults');
-   w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
-   w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
    assert(input,'Search mounts in built application on phone and PC');
+   const toolbar=doc.querySelector('.kpmap-toolbar>.top');
+   assert.deepEqual([...toolbar.children].slice(0,4).map(e=>e.id),['r','q','go','gmap'],'KP entry and both actions stay adjacent');
+   const pans=[],panTo=map.panTo;
+   map.panTo=function(point,options){pans.push({point,options});return panTo.call(this,point,options);};
+
    const D=w.eval('D'),realIndex=api.buildIndex(D,w.KPMAP_TRAFFIC_LANDMARKS);
    assert(realIndex.length>600,'Full catalogue is available independently of current zoom/visible labels');
    for(const [key,road]of Object.entries(D))for(const facility of road.facilities)assert(api.search(realIndex,facility.name,100).items.some(x=>x.roadKey===key&&x.name===facility.name),'All existing facilities remain searchable');
@@ -42,11 +45,21 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    key('ArrowDown');assert.equal(input.getAttribute('aria-activedescendant'),list.firstChild.id);key('Enter');await wait(30);
    assert.equal(input.getAttribute('aria-expanded'),'false');
    const target=api.search(realIndex,'宮郷TN').items[0];let searchPin;map.eachLayer(layer=>{if(layer.options.icon?.options.className==='kp-facility-search-pin')searchPin=layer;});assert(searchPin.getLatLng().equals(w.L.latLng(target.point)),'The search pin retains the recorded structure coordinate');
-   const extent=w.KPMAPTunnelRanges.find(item=>item.name===target.name);if(extent){assert(map.getBounds().contains(w.L.latLngBounds(extent.path)),'The selected TN is visible from portal to portal');assert.equal(doc.querySelectorAll('.kp-tn-selection').length,1);}else assert(map.getZoom()>=16);
+   const extent=w.KPMAPTunnelRanges.find(item=>item.name===target.name);
+   if(extent)assert.equal(doc.querySelectorAll('.kp-tn-selection').length,1);
+   assert.equal(map.getZoom(),12,'Search never alters the current zoom for TNs');
+   assert.equal(pans.at(-1).options.animate,true);
+   await wait(1050);
+   assert(map.distance(map.getCenter(),target.point)<100,'The animated pan reaches the TN');
+   assert.equal(map.getZoom(),12);
    assert(doc.querySelector('.kp-facility-detail').textContent.includes('宮郷TN'));assert.equal(doc.querySelectorAll('.kp-facility-search-pin').length,1);
    assert.equal(JSON.stringify(w.eval('pickedKp')),selected);assert.equal(Number(q.value),294);assert.equal(doc.getElementById('r').value,roadValue);assert.equal(JSON.stringify(app.storageWrites),pinBefore,'Searching must not edit saved PIN values');
    query('廿日市');key('Escape');assert.equal(input.getAttribute('aria-expanded'),'false');assert.equal(input.hasAttribute('aria-activedescendant'),false);
    query('廿日市IC');list.firstChild.click();assert.equal(doc.querySelectorAll('.kp-facility-search-pin').length,1,'A second result replaces the existing search marker');
+   assert.equal(map.getZoom(),12,'IC search also preserves zoom');
+   assert.equal(doc.querySelector('.kp-jct-dialog'),null,'Searching for an IC does not open its large dialog');
+   assert(doc.querySelector('.kp-facility-search-popup .kp-facility-detail'),'The compact facility summary remains available');
+
    query('宮島');doc.body.dispatchEvent(new w.Event('pointerdown',{bubbles:true}));assert.equal(input.getAttribute('aria-expanded'),'false');
    doc.querySelector('.kp-facility-search-clear').click();assert.equal(input.value,'');assert.equal(doc.querySelector('.kp-facility-search-pin'),null);
    assert.deepEqual(app.errors,[]);

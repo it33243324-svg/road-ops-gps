@@ -92,14 +92,16 @@
       root.dispatchEvent(new root.CustomEvent('kpmap-browse-map'));
       mapInstance.stop();
       root.KPMAPKpRuler?.fitViewport?.();
-      mapInstance.setView(item.point,Math.max(16,mapInstance.getZoom()),{animate:false});
+      const ruler=root.KPMAPKpRuler;
+      if(ruler?.slideToFacility)ruler.slideToFacility(item.point);
+      else mapInstance.panTo(item.point,{animate:!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches,duration:.95});
       const label=doc.createElement('div');label.className='kp-facility-search-map-label';
       const title=doc.createElement('strong');title.textContent=item.name;
       const subtitle=doc.createElement('span');subtitle.textContent=item.roadName+' · '+item.type;label.append(title,subtitle);
       // Keep the exact facility/structure coordinate. Searching never creates a
       // guessed KP or overwrites an existing KP/PIN selection.
       const icon=root.L.divIcon({className:'kp-facility-search-pin',html:'<span></span>',iconSize:[20,20],iconAnchor:[10,10]});
-      marker=root.L.marker(item.point,{icon,keyboard:true,zIndexOffset:2000,title:item.name}).addTo(mapInstance).bindPopup(()=>root.KPMAPFacilityDetails?.content(item.roadKey,item.record)||label,{className:'kp-facility-search-popup',autoPan:false});
+      marker=root.L.marker(item.point,{icon,keyboard:true,zIndexOffset:2000,title:item.name}).addTo(mapInstance).bindPopup(()=>root.KPMAPFacilityDetails?.content(item.roadKey,item.record,{includeDiagram:false})||label,{className:'kp-facility-search-popup',autoPan:false,preserveZoom:true});
       marker.openPopup();
     }
     function render(){

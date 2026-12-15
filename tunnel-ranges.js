@@ -86,7 +86,7 @@
   function popupOpened(event){
     const root=event.popup.getElement()?.querySelector('.kp-facility-detail');
     selected=matching(root);selectedPopup=selected?event.popup:null;
-    if(selected){const bounds=L.latLngBounds(selected.path);if(!map.getBounds().pad(-.12).contains(bounds))map.fitBounds(bounds,{padding:[65,75],maxZoom:Math.min(17,map.getZoom()),animate:false});}
+    if(selected&&!event.popup.options.preserveZoom){const bounds=L.latLngBounds(selected.path);if(!map.getBounds().pad(-.12).contains(bounds))map.fitBounds(bounds,{padding:[65,75],maxZoom:Math.min(17,map.getZoom()),animate:false});}
     highlight();
   }
   function popupClosed(event){if(event.popup===selectedPopup){selected=null;selectedPopup=null;highlight();}}

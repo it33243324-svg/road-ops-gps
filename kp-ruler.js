@@ -301,13 +301,13 @@
     pan._easeOut=t=>(slope-2)*t*t*t+(3-2*slope)*t*t+slope*t;
     return true;
   }
-  function slideMap(destination,live=false,slider=false){
+  function slideMap(destination,live=false,slider=false,facility=false){
     const size=map.getSize(),offset=map.latLngToContainerPoint(destination).subtract(size.divideBy(2));
     // Keep extreme jumps tile-friendly; ordinary slider travel can cross up to
     // four viewports without becoming an instantaneous snap on small screens.
     const nearby=size.contains([Math.abs(offset.x),Math.abs(offset.y)]);
     const withinSlider=slider&&Math.abs(offset.x)<=size.x*4&&Math.abs(offset.y)<=size.y*4;
-    const animated=canAnimate()&&(nearby||withinSlider),duration=live ? .45 : .95;
+    const animated=canAnimate()&&(facility||nearby||withinSlider),duration=live ? .45 : .95;
     if(animated&&(live||slider)&&retargetSlide(destination,duration))return;
     cancelSlide();
     map.panTo(destination,{animate:animated,duration,easeLinearity:.25});
@@ -512,6 +512,7 @@
   api.setEmbedded=setEmbedded;
   api.moveSelected=(direction,repeating=false)=>{const ref=readSelection();if(!ref)return false;active=record(ref.key);center=ref.kp;keyboardMove(center-direction*.1*axis(),repeating);return true;};
   api.finishKeyMove=finishKeyMove;
+  api.slideToFacility=point=>{clearLiveTimer();slideMap(point,false,false,true);};
   api.setPlan=plan=>{
     const key=JSON.stringify(plan?[plan.roadKey,plan.points.map(p=>[p.key,p.kp,p.color]),plan.segments.map(s=>[s.type,s.from,s.to,s.color])]:null);
     const same=key===pinGeometryKey,activeChanged=plan?.active!==pinPlan?.active;
