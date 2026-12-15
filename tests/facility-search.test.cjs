@@ -20,6 +20,8 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const app=await create('dist',{width,height:900});
   try{
    const w=app.window,doc=w.document,map=app.map,input=doc.getElementById('facilitySearch'),list=doc.getElementById('facilitySearchResults');
+   w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+   w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
    assert(input,'Search mounts in built application on phone and PC');
    const D=w.eval('D'),realIndex=api.buildIndex(D,w.KPMAP_TRAFFIC_LANDMARKS);
    assert(realIndex.length>600,'Full catalogue is available independently of current zoom/visible labels');

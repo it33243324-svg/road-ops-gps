@@ -9,6 +9,7 @@ const html = '<!doctype html><html><head><title>KPMAP</title><meta name="apple-m
 const manifest = '{"name":"KPMAP","short_name":"KPMAP","start_url":"/"}\n';
 for (const [name, env, expected] of [
   ['production', {VERCEL_ENV:'production'}, false],
+  ['production with an inherited test override', {VERCEL_ENV:'production',KPMAP_ENV:'test'}, false],
   ['local', {}, false],
   ['preview', {VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'staging',VERCEL_GIT_COMMIT_SHA:'abc123'}, true],
   ['local test', {KPMAP_ENV:'test'}, true]
@@ -19,11 +20,19 @@ for (const [name, env, expected] of [
     const output = file => path.join(root, 'dist', file);
     fs.writeFileSync(output('index.html'), html);
     fs.writeFileSync(output('site.webmanifest'), manifest);
+    for (const name of ['tile-reveal-preview.html','tn-selection-lab.html','facility-data.html'])
+      fs.writeFileSync(output(name), html);
+    fs.mkdirSync(output('assets/jct-maps'), {recursive:true});
+    fs.writeFileSync(output('assets/jct-maps/hiroshima.webp'), 'diagram');
     const cleanEnv = {...process.env};
     for (const key of ['VERCEL_ENV','KPMAP_ENV','VERCEL_GIT_COMMIT_REF','VERCEL_GIT_COMMIT_SHA']) delete cleanEnv[key];
     const run = () => execFileSync(process.execPath, [script], {cwd:root,env:{...cleanEnv,...env}});
     run();
     const built = fs.readFileSync(output('index.html'), 'utf8');
+    for (const name of ['tile-reveal-preview.html','tn-selection-lab.html'])
+      assert.equal(fs.existsSync(output(name)), env.VERCEL_ENV !== 'production', name + ' is omitted only in production');
+    assert(fs.existsSync(output('facility-data.html')));
+    assert(fs.existsSync(output('assets/jct-maps/hiroshima.webp')));
     if (!expected) {
       assert.equal(built, html, name + ' HTML is byte-for-byte unchanged');
       assert.equal(fs.readFileSync(output('site.webmanifest'), 'utf8'), manifest);

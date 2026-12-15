@@ -27,7 +27,7 @@ pointer events so map gestures and controls continue to receive input. Its
 44 px desktop / 32 px phone text (28 px on narrow phones) stays readable while
 a slow halo and passing sheen identify the test site. Reduced-motion mode
 disables those effects; the badge does not move or blink.
-Production and ordinary local builds pass through unchanged. `KPMAP_ENV=test`
+Production omits test branding and comparison pages ending in `-preview.html` or `-lab.html`. Ordinary local builds retain comparison pages without test branding. `KPMAP_ENV=test`
 enables the same test identity for local checks. Vercel also has this non-secret
 variable scoped only to Preview / `staging`; Production has no such override.
 No secret values are embedded.

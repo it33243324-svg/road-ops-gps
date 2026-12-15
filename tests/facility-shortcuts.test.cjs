@@ -2,6 +2,9 @@ const assert=require('node:assert/strict'),create=require('./app-harness.cjs');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{for(const width of [390,1280]){const app=await create('dist',{width});try{
  const w=app.window,d=w.document,map=app.map;
+ // jsdom does not implement modal dialog methods; facility selection opens one.
+ w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+ w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
  const key=(value,target=d.body,extra={})=>{const e=new w.KeyboardEvent('keydown',{key:value,bubbles:true,cancelable:true,...extra});target.dispatchEvent(e);return e;};
  key('/');assert.equal(d.activeElement.id,'facilitySearch');
  key('k',d.activeElement);assert.equal(d.activeElement.id,'facilitySearch','Typing does not switch fields');

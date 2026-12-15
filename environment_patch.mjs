@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 
 // The same source can be released to production without retaining test branding.
-const isTest = process.env.VERCEL_ENV === 'preview' || process.env.KPMAP_ENV === 'test';
+const isProduction = process.env.VERCEL_ENV === 'production';
+const isTest = !isProduction && (process.env.VERCEL_ENV === 'preview' || process.env.KPMAP_ENV === 'test');
 if (isTest) {
   const file = 'dist/index.html';
   let html = fs.readFileSync(file, 'utf8');
@@ -38,6 +39,13 @@ if (isTest) {
     commit: process.env.VERCEL_GIT_COMMIT_SHA || null
   }) + '\n');
   console.log('Identified KPMAP test environment; search indexing disabled');
+} else if (isProduction) {
+  // The main app and official diagrams stay public; comparison pages are for staging.
+  for (const entry of fs.readdirSync('dist', { withFileTypes: true })) {
+    if (entry.isFile() && /-(?:preview|lab)\.html$/.test(entry.name))
+      fs.unlinkSync('dist/' + entry.name);
+  }
+  console.log('Omitted comparison pages and test identity from the production output');
 } else {
-  console.log('Production/local output unchanged by environment identification');
+  console.log('Local output unchanged by environment identification');
 }
