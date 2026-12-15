@@ -64,11 +64,17 @@
   storageRow.innerHTML='<span class="kp-pin-storage-status" role="status" aria-live="polite"></span><button type="button" class="kp-pin-save"></button>';
   dialog.querySelector('.kp-pin-head').after(storageRow);
   const slotButtons=Array.from(slotGroup.children),storageStatus=storageRow.querySelector('span'),saveButton=storageRow.querySelector('button');
+  const savedRoadName=saved=>saved?D[saved.roadKey]?.name||'':'';
   function storageUI(message){
-    for(const button of slotButtons){const n=Number(button.dataset.pinSlot),saved=!!slots[n-1];attr(button,'aria-pressed',n===selectedSlot);attr(button,'data-saved',saved);attr(button,'aria-label','保存'+n+(saved?'を読み込む':'（未保存）を選択'));attr(button,'title','保存'+n+(saved?'を読み込み':'：現在の入力を保存できます'));}
+    for(const button of slotButtons){
+      const n=Number(button.dataset.pinSlot),saved=slots[n-1],name=savedRoadName(saved);
+      attr(button,'aria-pressed',n===selectedSlot);attr(button,'data-saved',!!saved);
+      attr(button,'aria-label',saved?'保存'+n+'（'+name+'）を読み込む':'保存'+n+'（未保存）を選択');
+      attr(button,'title',saved?'保存'+n+'：'+name+'を読み込む':'保存'+n+'：現在の道路と入力を保存できます');
+    }
     const saved=slots[selectedSlot-1],same=saved&&JSON.stringify(saved)===JSON.stringify(snapshot());
     text(saveButton,selectedSlot+(saved?'を上書き保存':'に保存'));
-    text(storageStatus,storageIssue?'このブラウザでは保存できません':message||(same?'保存'+selectedSlot+'と同じ内容':saved?'入力は自動保存・保存'+selectedSlot+'は未変更':'前回の入力を自動保存'));
+    text(storageStatus,storageIssue?'このブラウザでは保存できません':message||(saved?'保存'+selectedSlot+'：'+savedRoadName(saved)+(same?'（同じ内容）':'（保存済み）'):'前回の入力を自動保存'));
   }
   slotGroup.addEventListener('click',event=>{
     const button=event.target.closest('[data-pin-slot]');if(!button)return;
@@ -77,11 +83,13 @@
       Object.assign(data(),saved.values);data().active='start';roadKey=saved.roadKey;lastGeometry='';invalidateLayout();
       if(r.value!==roadKey){r.value=roadKey;r.dispatchEvent(new Event('change',{bubbles:true}));}
     }
-    update();storageUI(saved?'保存'+selectedSlot+'を読み込みました':'保存'+selectedSlot+'は未保存です');
+    update();
+    if(saved)revealPlan();
+    storageUI(saved?'読み込み：'+savedRoadName(saved):'保存'+selectedSlot+'は未保存です');
   });
   saveButton.onclick=()=>{
     const next=slots.slice();next[selectedSlot-1]=snapshot();
-    if(writeStorage(storageKeys.slots,JSON.stringify({version:1,items:next}))){slots[selectedSlot-1]=next[selectedSlot-1];storageUI('保存'+selectedSlot+'に保存しました');}
+    if(writeStorage(storageKeys.slots,JSON.stringify({version:1,items:next}))){slots[selectedSlot-1]=next[selectedSlot-1];storageUI('保存'+selectedSlot+'：'+savedRoadName(next[selectedSlot-1])+'を保存');}
     else storageUI();
   };
   container.appendChild(dialog);L.DomEvent.disableClickPropagation(dialog);L.DomEvent.disableScrollPropagation(dialog);
@@ -266,7 +274,7 @@
     const leader=svg('line',{class:'kp-pin-map-leader','data-pin-point':point.key,stroke:color,'stroke-linecap':'round'});
     const dot=svg('circle',{class:'kp-pin-map-dot','data-pin-point':point.key,fill:color,stroke:'#21394b','stroke-width':1.3});
     leaders.insertBefore(leader,pinDots);pinDots.appendChild(dot);
-    overlay.append(anchor,label);record={anchor,label,leader,dot,value:label.firstElementChild};markers.set(point.key,record);return record;
+    overlay.append(anchor,label);record={anchor,label,leader,dot,color,value:label.firstElementChild};markers.set(point.key,record);return record;
   }
   function perpendicular(segment){
     if(!segment)return {x:0,y:-1};
@@ -318,9 +326,9 @@
       wanted.add(point.key);const record=marker(point),p=map.latLngToContainerPoint(point.point);
       const onScreen=p.x>=0&&p.y>=0&&p.x<=w&&p.y<=h;
       const chosen=onScreen?annotation(p,perpendicular(point.segment),dimensions,{w,h},occupied,blocked):null;
-      for(const e of [record.anchor,record.label]){if(e.hidden!==!chosen)e.hidden=!chosen;style(e,'--pin-color',point.color);attr(e,'aria-pressed',plan.active===point.key);attr(e,'aria-label',point.label+' '+core.format(point.kp)+' KP');attr(e,'data-pin-name',point.label);}
+      for(const e of [record.anchor,record.label]){if(e.hidden!==!chosen)e.hidden=!chosen;style(e,'--pin-color',record.color);attr(e,'aria-pressed',plan.active===point.key);attr(e,'aria-label',point.label+' '+core.format(point.kp)+' KP');attr(e,'data-pin-name',point.label);}
       attr(record.dot,'visibility',onScreen?'visible':'hidden');
-      if(onScreen){attr(record.dot,'cx',p.x);attr(record.dot,'cy',p.y);attr(record.dot,'r',5*pinScale);}
+      if(onScreen){attr(record.dot,'cx',p.x);attr(record.dot,'cy',p.y);attr(record.dot,'r',6*pinScale);}
       attr(record.leader,'visibility',chosen?'visible':'hidden');text(record.value,core.format(point.kp)+' KP');if(!chosen)continue;
       const {icon,label}=chosen;occupied.push(icon,label);
       const move=(element,at)=>style(element,'transform','translate3d('+at.x.toFixed(2)+'px,'+at.y.toFixed(2)+'px,0) translate(-50%,-50%) scale(var(--pin-scale))');

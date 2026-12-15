@@ -138,6 +138,8 @@ for(const width of [320,390,736,1280,1815]){
       const key=line.dataset.pinPoint,dot=mapOverlay.querySelector('.kp-pin-map-dot[data-pin-point="'+key+'"]');
       const background=icon.querySelector('svg rect').getAttribute('fill');
       assert.equal(line.getAttribute('stroke'),background);assert.equal(dot.getAttribute('fill'),background);
+      const label=mapOverlay.querySelector('.kp-pin-map-label[data-pin-point="'+key+'"]');
+      assert.equal(label.style.getPropertyValue('--pin-color'),background,'The KP frame uses the same background color as its icon');
       assert.equal(Number(dot.getAttribute('cx')),x1);assert.equal(Number(dot.getAttribute('cy')),y1);
     }
   }
