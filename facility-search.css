@@ -15,6 +15,13 @@
 .kp-facility-search-status{padding:9px 11px;color:#667f91;font-size:11px;background:#f7fafc}
 .kp-facility-search-pin{background:transparent!important;border:0!important}.kp-facility-search-pin>span{display:block;box-sizing:border-box;width:20px;height:20px;border:3px solid #fff;border-radius:50%;background:#157cbd;box-shadow:0 0 0 2px #12699b,0 2px 8px #153e5980}
 .kp-facility-search-map-label{display:flex;flex-direction:column;gap:3px;color:#29485b}.kp-facility-search-map-label strong{font-size:15px}.kp-facility-search-map-label span{font-size:12px;color:#637e90}
-@media(min-width:901px){.kpmap-toolbar .kp-facility-search{flex:1 1 240px;max-width:360px;margin:0}}
+/* Facility search and news share their own line below the KP controls. */
+.kpmap-toolbar-secondary{min-width:0}
+@media(min-width:701px){
+  .kpmap-toolbar-secondary{display:flex;align-items:center;gap:10px;flex:0 0 100%;margin:4px 0 6px}
+  .kpmap-toolbar-secondary>.kp-facility-search{flex:1 1 240px;max-width:360px;margin:0}
+  .kpmap-toolbar-secondary>.kp-news{min-width:0;margin:0}
+}
+@media(min-width:901px){.kpmap-toolbar-secondary{margin:0}}
 @media(pointer:coarse){.kp-facility-search input{height:44px}.kp-facility-search .kp-facility-search-clear{top:5px}.kp-facility-search-result{min-height:56px}}
 @media(prefers-reduced-motion:reduce){.kp-facility-search-field{transition:none}}

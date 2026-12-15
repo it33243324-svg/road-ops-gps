@@ -39,7 +39,6 @@ body.kp-pin-modal-open{overflow:hidden}
 .kp-pin-input.is-empty{background:#fff6df;border-color:#d4a04c}
 .kp-pin-input.is-empty input:not([readonly]){background:#fff6df!important}
 .kp-pin-input input::placeholder{color:#8b681e;opacity:1;font-weight:550}
-#q:placeholder-shown{background:#fff6df!important;border-color:#d4a04c}
 .kp-pin-input>span{padding-right:7px;font-size:11px;color:var(--pin-muted)}
 .kp-pin-field[data-focus="true"] .kp-pin-input{border-color:#db3e55;box-shadow:0 0 0 2px #db3e551c}
 .kp-pin-distance{grid-column:1/-1;display:grid;gap:6px}

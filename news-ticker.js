@@ -1,5 +1,5 @@
 (() => {
-  const toolbar = document.querySelector('.kpmap-toolbar');
+  const toolbar = document.querySelector('.kpmap-toolbar-secondary');
   if (!toolbar) return;
   const notices = [
     ['更新', '通常地図と航空写真を切り替えられます'],

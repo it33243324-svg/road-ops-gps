@@ -5,9 +5,9 @@
   .kpmap-toolbar>.top :is(input,select,button){box-sizing:border-box;min-width:0;padding:5px 7px}
   .kpmap-toolbar>.mapactions{gap:8px;margin:4px 0}
   .kpmap-toolbar>.mapactions button{font-size:14px}
-  .kpmap-toolbar>.kp-facility-search{zoom:.68;margin:4px 0}
-  .kpmap-toolbar>.kp-news{zoom:.68;height:36px;font-size:13px;margin-bottom:4px}
-  .kpmap-toolbar>.kp-news button{min-width:42px}
+  .kpmap-toolbar-secondary>.kp-facility-search{zoom:.68;margin:4px 0}
+  .kpmap-toolbar-secondary>.kp-news{zoom:.68;height:36px;font-size:13px;margin-bottom:4px}
+  .kpmap-toolbar-secondary>.kp-news button{min-width:42px}
   section.traffic .traffic-head{gap:6px;padding:6px 8px}
   section.traffic .traffic-card{padding:6px 8px}
   .kpmap-toolbar>.top input,.kpmap-toolbar>.top select{font-size:16px;min-height:46px}
