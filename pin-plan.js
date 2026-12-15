@@ -168,16 +168,18 @@
   document.addEventListener('keydown',keydown,true);
   function keepFocus(e){if(open&&modal&&!dialog.contains(e.target))dialog.querySelector('.kp-pin-close').focus({preventScroll:true});}
   document.addEventListener('focusin',keepFocus,true);
-  function position(kp){
+  function placement(kp){
     const id=roadKey+':'+kp;if(positionCache.has(id))return positionCache.get(id);
-    const raw=core.coordinate(D[roadKey],kp);if(!raw)return null;
-    const foot=window.KPMAPSpatial?.nearestOnRoute(D[roadKey],raw),point=foot&&foot.distance<=.15?foot.point:raw;
-    if(positionCache.size>500)positionCache.clear();positionCache.set(id,point);return point;
+    const route=D[roadKey],raw=core.coordinate(route,kp);if(!raw)return null;
+    const foot=window.KPMAPSpatial?.nearestOnRoute(route,raw,true);
+    const result={point:foot&&foot.distance<=.15?foot.point:raw,segment:foot?.segment};
+    if(positionCache.size>500)positionCache.clear();positionCache.set(id,result);return result;
   }
+  function position(kp){return placement(kp)?.point;}
   function model(){
     const state=data(),plan=core.calculate(state,roadKey),points=[];let error=plan.error;
     for(const key of core.keys)if(Number.isFinite(plan[key])){
-      const point=position(plan[key]);if(point)points.push({key,label:core.names[key],kp:plan[key],point,color:colors[phases[key]]});
+      const place=placement(plan[key]);if(place)points.push({key,label:core.names[key],kp:plan[key],...place,color:colors[phases[key]]});
       else if(!error)error=core.names[key]+'のKPはこの道路に未収録です';
     }
     return {...plan,error,points,active:state.active,roadKey,roadName:D[roadKey].name,segments:error?[]:core.sections(plan).filter(s=>position(s.from)&&position(s.to)).map(s=>({...s,color:core.sectionColors[roadKey]||D[roadKey].color}))};
@@ -260,8 +262,37 @@
     const anchor=document.createElement('button');anchor.type='button';anchor.className='kp-pin-map-anchor';anchor.dataset.pinPoint=point.key;anchor.innerHTML=window.KPMAPPinPointVisual(point.key);
     const label=document.createElement('button');label.type='button';label.className='kp-pin-map-label';label.dataset.pinPoint=point.key;label.innerHTML='<small></small>';
     anchor.onclick=label.onclick=e=>{e.preventDefault();e.stopPropagation();const p=shape?.points.find(p=>p.key===point.key);if(p)navigate(p);};
-    const leader=svg('line',{'stroke-width':1.7,opacity:.85});leaders.appendChild(leader);
+    const leader=svg('line',{'data-pin-point':point.key,'stroke-width':1.7,opacity:.85});leaders.appendChild(leader);
     overlay.append(anchor,label);record={anchor,label,leader,value:label.firstElementChild};markers.set(point.key,record);return record;
+  }
+  function perpendicular(segment){
+    if(!segment)return {x:0,y:-1};
+    // Keep subpixel precision on short segments, even at overview zoom.
+    const project=point=>map.layerPointToContainerPoint(map.project(point).subtract(map.getPixelOrigin()));
+    const a=project(segment[0]),b=project(segment[1]);
+    const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
+    if(length<1e-8)return {x:0,y:-1};
+    const sign=dx>=0?1:-1;return {x:sign*dy/length,y:-sign*dx/length};
+  }
+  function annotation(p,normal,dimensions,limits,occupied,blocked){
+    const {iconHalf,labelHalfWidth,labelHalfHeight,scale}=dimensions,{w,h}=limits;
+    const sizeAlongNormal=Math.abs(normal.x)*(iconHalf+labelHalfWidth)+Math.abs(normal.y)*(iconHalf+labelHalfHeight);
+    const place=(d,hw,hh)=>{const x=p.x+normal.x*d,y=p.y+normal.y*d;return {x,y,left:x-hw,right:x+hw,top:y-hh,bottom:y+hh};};
+    const inside=box=>box.left>=3&&box.right<=w-3&&box.top>=3&&box.bottom<=h-3;
+    const intersects=(a,b)=>a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom+4&&a.bottom>b.top-4;
+    let best=null;
+    // Move the pair only along the local normal. Never fall back to a screen edge.
+    for(const d of [26,40,54])for(const side of [1,-1]){
+      const icon=place(side*d*scale,iconHalf,iconHalf);
+      const label=place(side*(d*scale+sizeAlongNormal+3*scale),labelHalfWidth,labelHalfHeight);
+      if(!inside(icon)||!inside(label))continue;
+      let score=0;
+      if(blocked&&(intersects(icon,blocked)||intersects(label,blocked)))score+=10;
+      for(const b of occupied)score+=Number(intersects(icon,b))+Number(intersects(label,b));
+      if(!score)return {icon,label,score};
+      if(!best||score<best.score)best={icon,label,score};
+    }
+    return best;
   }
   function drawPins(){
     frame=0;if(disposed||!enabled||pinZooming||document.hidden||!pinInView)return;
@@ -271,7 +302,8 @@
     // Scale the visible markers with zoom; use the same dimensions for collision
     // layout so zooming out actually frees space rather than leaving large gaps.
     const pinScale=Math.max(.58,Math.min(1.12,.62+(map.getZoom()-10)*.095));
-    const occupied=[],wanted=new Set(),labelWidth=(compact()?63:75)*pinScale,labelHalfHeight=(compact()?13:15)*pinScale,gap=6*pinScale;
+    const occupied=[],wanted=new Set();
+    const small=compact(),dimensions={iconHalf:(small?17:22)*pinScale,labelHalfWidth:(small?31.5:37.5)*pinScale,labelHalfHeight:(small?13:15)*pinScale,scale:pinScale};
     style(overlay,'--pin-scale',pinScale.toFixed(3));attr(leaders,'viewBox','0 0 '+w+' '+h);
     if(blockedDirty){
       const box=open&&!modal?dialog.getBoundingClientRect():null,host=box?container.getBoundingClientRect():null;
@@ -279,17 +311,15 @@
     }
     const blocked=blockedRect;
     for(const point of plan.points){
-      wanted.add(point.key);const record=marker(point),p=map.latLngToContainerPoint(point.point),onScreen=p.x>=-24&&p.y>=-24&&p.x<=w+24&&p.y<=h+24;
-      for(const e of [record.anchor,record.label]){if(e.hidden!==!onScreen)e.hidden=!onScreen;style(e,'--pin-color',point.color);attr(e,'aria-pressed',plan.active===point.key);attr(e,'aria-label',point.label+' '+core.format(point.kp)+' KP');attr(e,'data-pin-name',point.label);}
-      attr(record.leader,'visibility',onScreen?'visible':'hidden');text(record.value,core.format(point.kp)+' KP');if(!onScreen)continue;
-      style(record.anchor,'transform','translate3d('+p.x.toFixed(2)+'px,'+p.y.toFixed(2)+'px,0) translate(-50%,-100%) scale(var(--pin-scale))');
-      const candidates=[];
-      for(const dx of [61,-61,101,-101,0])for(const dy of [0,-38,38,-74,74])candidates.push({x:Math.max(labelWidth/2+5,Math.min(w-labelWidth/2-5,p.x+dx*pinScale)),y:Math.max(labelHalfHeight+3,Math.min(h-labelHalfHeight-3,p.y+dy*pinScale))});
-      let chosen;
-      for(const at of candidates){const box={left:at.x-labelWidth/2,right:at.x+labelWidth/2,top:at.y-labelHalfHeight,bottom:at.y+labelHalfHeight};if([...occupied,...(blocked?[blocked]:[])].some(b=>box.left<b.right+gap&&box.right>b.left-gap&&box.top<b.bottom+gap&&box.bottom>b.top-gap))continue;chosen={...at,...box};break;}
-      if(!chosen){const index=core.keys.indexOf(point.key),x=index%2?w-labelWidth/2-5:labelWidth/2+5,y=32+index*(h-90)/4;chosen={x,y,left:x-labelWidth/2,right:x+labelWidth/2,top:y-labelHalfHeight,bottom:y+labelHalfHeight};}
-      occupied.push(chosen);style(record.label,'transform','translate3d('+chosen.x.toFixed(2)+'px,'+chosen.y.toFixed(2)+'px,0) translate(-50%,-50%) scale(var(--pin-scale))');
-      for(const[key,value]of Object.entries({x1:p.x,y1:p.y-10*pinScale,x2:chosen.x,y2:chosen.y,stroke:point.color,'stroke-width':1.7*pinScale}))attr(record.leader,key,value);
+      wanted.add(point.key);const record=marker(point),p=map.latLngToContainerPoint(point.point);
+      const onScreen=p.x>=0&&p.y>=0&&p.x<=w&&p.y<=h;
+      const chosen=onScreen?annotation(p,perpendicular(point.segment),dimensions,{w,h},occupied,blocked):null;
+      for(const e of [record.anchor,record.label]){if(e.hidden!==!chosen)e.hidden=!chosen;style(e,'--pin-color',point.color);attr(e,'aria-pressed',plan.active===point.key);attr(e,'aria-label',point.label+' '+core.format(point.kp)+' KP');attr(e,'data-pin-name',point.label);}
+      attr(record.leader,'visibility',chosen?'visible':'hidden');text(record.value,core.format(point.kp)+' KP');if(!chosen)continue;
+      const {icon,label}=chosen;occupied.push(icon,label);
+      const move=(element,at)=>style(element,'transform','translate3d('+at.x.toFixed(2)+'px,'+at.y.toFixed(2)+'px,0) translate(-50%,-50%) scale(var(--pin-scale))');
+      move(record.anchor,icon);move(record.label,label);
+      for(const[key,value]of Object.entries({x1:p.x,y1:p.y,x2:label.x,y2:label.y,stroke:point.color,'stroke-width':1.7*pinScale}))attr(record.leader,key,value);
     }
     for(const[key,record]of markers)if(!wanted.has(key)){record.anchor.remove();record.label.remove();record.leader.remove();markers.delete(key);}
   }

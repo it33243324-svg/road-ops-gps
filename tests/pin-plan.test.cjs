@@ -120,6 +120,24 @@ for(const width of [320,390,736,1280,1815]){
   map.panBy([10,5],{animate:false});await wait(40);assert.equal(doc.querySelector('.kp-pin-map-label[data-pin-point="start"]'),marker);assert.deepEqual(Array.from(doc.querySelectorAll('.kp-pin-section')),paths,'Pan reuses section paths and point DOM');
   const mapOverlay=doc.querySelector('.kp-pin-map-overlay');
   map.fire('zoomstart');assert(mapOverlay.hidden);map.fire('zoomend');await wait(40);assert(!mapOverlay.hidden);
+  function checkMapLeaders(){
+    const pointList=api.getState().points;
+    const visible=[...mapOverlay.querySelectorAll('line[visibility="visible"]')];
+    assert(visible.length,'At least one projected regulation point is visible');
+    for(const line of visible){
+      const {segment}=pointList.find(p=>p.key===line.dataset.pinPoint);assert(segment);
+      const project=p=>map.layerPointToContainerPoint(map.project(p).subtract(map.getPixelOrigin()));
+      const tangent=project(segment[1]).subtract(project(segment[0]));
+      const x1=Number(line.getAttribute('x1')),y1=Number(line.getAttribute('y1'));
+      const dx=Number(line.getAttribute('x2'))-x1,dy=Number(line.getAttribute('y2'))-y1;
+      assert(Math.hypot(dx,dy)<145,'A leader stays close instead of running to a viewport corner');
+      assert(Math.abs(dx*tangent.x+dy*tangent.y)<.001*Math.max(1,Math.hypot(tangent.x,tangent.y)),'Leader follows the local screen-space road normal');
+      const icon=mapOverlay.querySelector('.kp-pin-map-anchor[data-pin-point="'+line.dataset.pinPoint+'"]');
+      const [,x,y]=icon.style.transform.match(/translate3d\(([-.\d]+)px,([-.\d]+)px,0\)/);
+      assert(Math.abs((Number(x)-x1)*dy-(Number(y)-y1)*dx)<1.5,'Icon and KP label share the same perpendicular');
+    }
+  }
+  checkMapLeaders();map.setBearing(37);await wait(40);checkMapLeaders();map.setBearing(0);await wait(40);
   const originalZoom=map.getZoom(),pointNodes=[...doc.querySelectorAll('.kp-pin-map-anchor,.kp-pin-map-label')];let previousScale=0;
   for(const zoom of [9,12.6,15,17]){map.setZoom(zoom,{animate:false});await wait(50);const scale=Number(mapOverlay.style.getPropertyValue('--pin-scale'));assert(scale>previousScale&&scale>=.58&&scale<=1.12,'Pins grow with map zoom within bounded sizes');previousScale=scale;assert.deepEqual([...doc.querySelectorAll('.kp-pin-map-anchor,.kp-pin-map-label')],pointNodes,'Zoom resizes existing point DOM');assert(marker.style.transform.includes('scale(var(--pin-scale))'));}
   map.setZoom(originalZoom,{animate:false});await wait(40);

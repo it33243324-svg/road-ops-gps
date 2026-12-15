@@ -60,6 +60,7 @@
   .kpmap-kp-ruler.is-fitted:not(.is-unavailable)+section.traffic{padding-top:75px}
   .kp-pin-map-label{width:63px;min-height:26px;font-size:9px!important}
   .kp-pin-map-label small{font-size:8px}
+  .kp-pin-map-anchor{width:34px;height:34px}
   .kp-pin-map-anchor .kp-pin-visual{width:24px;height:24px}
   .kp-pin-map-anchor .kp-pin-visual.is-wide{width:30px}
   .kp-pin-window[data-modal="true"]{font-size:11px;width:275px}

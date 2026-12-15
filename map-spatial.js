@@ -68,7 +68,7 @@
     }
     const tree = build(items); segmentCache.set(source, tree); return tree;
   }
-  function nearestOnRoute(route, point) {
+  function nearestOnRoute(route, point, withSegment = false) {
     if (!valid(point)) return null;
     const cos = Math.cos(point[0] * rad);
     return nearest(segmentTree(route), point, ({ a, b, index }) => {
@@ -76,7 +76,7 @@
       const dx = (b[1] - a[1]) * cos, dy = b[0] - a[0], den = dx * dx + dy * dy;
       const t = den ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / den)) : 0;
       const foot = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-      return { point: foot, distance: distanceKm(point, foot), index };
+      return { point: foot, distance: distanceKm(point, foot), index, ...(withSegment ? {segment:[a,b]} : {}) };
     });
   }
   function marksFor(route) {
