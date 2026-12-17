@@ -22,9 +22,8 @@ svg text{font:750 11px system-ui;fill:#2c4858}
 .instant .effect{animation:instant 2s steps(1,end) infinite}
 @keyframes instant{0%{opacity:0}75%,100%{opacity:1}}
 .instant-mode .grid,.band-mode .grid{grid-template-columns:minmax(0,720px)}
-.band .band-glow{opacity:.5;filter:blur(1.15px)}
-.band .band-body{opacity:.9}
-.band .band-core{opacity:1}
+.band .band-halo{opacity:.8;filter:blur(2px)}
+.band .band-face{opacity:.97}
 .pulse .effect{animation:pulse 2.5s ease-in-out infinite}
 .step .effect{animation:step 2.4s ease-in-out infinite}
 .double .effect{animation:double 3.4s ease-in-out infinite}
@@ -63,7 +62,7 @@ svg text{font:750 11px system-ui;fill:#2c4858}
 const roads=[['sanyo','山陽道','#2385ff'],['chugoku','中国道','#ec5bb4'],['hiroshima','広島道','#9b59b6'],['hiroshima_iwakuni','広島岩国道路','#ff8c00']];
 const previewMode=new URLSearchParams(location.search).get('mode');
 const instant=previewMode==='instant',band=previewMode==='band';
-const styles=instant?[['instant','道路色 ↔ 白','道路色 1.5秒 → 白 0.5秒。切り替えは瞬時。','switch']]:band?[['band','太い光の帯','白い光が進み、端から抜けて次の周へ。','band']]:[
+const styles=instant?[['instant','道路色 ↔ 白','道路色 1.5秒 → 白 0.5秒。切り替えは瞬時。','switch']]:band?[['band','斜めに光る帯','色のついた光が道路線を斜めに横切り、始点から終点へ。','band']]:[
  ['pulse','ゆっくり明滅','区間全体がふわっと明るくなり、元の色へ戻る。','full'],
  ['step','一拍だけ強調','短く明るく表示してから、長めに通常の濃さで休む。','full'],
  ['double','やさしい2連点滅','ゆるく2回光り、そのあと間を空ける。','full'],
@@ -83,8 +82,11 @@ function strokes(full,part,wide,kind,mode){
  const base='<path d="'+full+'" stroke="#ffffffee" stroke-width="'+(weight+4)+'"/><path class="base" d="'+full+'" stroke-width="'+weight+'"/>';
  const dark=(kind==='switch'?'<path class="section" d="'+part+'" stroke-width="'+(weight+2)+'"/>':'')+'<path class="section" d="'+part+'" stroke-width="'+weight+'"/>';
  if(kind==='band'){
-   const beam=(className,length,strokeWidth)=>[0,1].map(wrap=>'<path class="'+className+'" data-band-length="'+length+'" data-band-wrap="'+wrap+'" d="'+part+'" pathLength="100" stroke="#fff" stroke-width="'+strokeWidth+'" stroke-dasharray="'+length+' 200" stroke-dashoffset="'+(length/2-27-wrap*100)+'"/>').join('');
-   return '<g fill="none">'+base+dark+beam('band-glow',68,weight*1.7)+beam('band-body',54,weight*1.18)+beam('band-core',38,weight*.85)+'</g>';
+   const id=wide?'map':'rail';
+   const color='<linearGradient id="band-light-'+id+'" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#14e6cc" stop-opacity="0"/><stop offset=".30" stop-color="#2cf5d2" stop-opacity=".84"/><stop offset=".65" stop-color="#d9ff83"/><stop offset=".84" stop-color="#84ffc3" stop-opacity=".9"/><stop offset="1" stop-color="#1af1ba" stop-opacity="0"/></linearGradient>';
+   const mask='<mask id="band-mask-'+id+'" maskUnits="userSpaceOnUse" x="0" y="0" width="410" height="'+(wide?137:62)+'"><path data-band-guide d="'+part+'" stroke="#fff" fill="none" stroke-width="'+(weight+1)+'"/></mask>';
+   const stripes=['lead','wrap'].map(role=>'<g data-band-beam="'+role+'"><g transform="skewX(-34)"><rect class="band-halo" x="-28" y="-24" width="56" height="48" fill="url(#band-light-'+id+')"/><rect class="band-face" x="-21" y="-23" width="42" height="46" fill="url(#band-light-'+id+')"/></g></g>').join('');
+   return '<defs>'+color+mask+'</defs><g fill="none">'+base+dark+'</g><g data-band-track mask="url(#band-mask-'+id+')">'+stripes+'</g>';
  }
  return '<g fill="none">'+base+(kind==='edge'?effect(weight+3)+dark:dark+effect(kind==='thin'?weight*.32:weight)+(mode==='inward'?effect(weight*.32,'inward-right'):''))+'</g>';
 }
@@ -97,13 +99,16 @@ document.querySelector('#gallery').innerHTML=styles.map(([mode,title,desc,kind],
 const road=document.querySelector('#road'),play=document.querySelector('#play'),gallery=document.querySelector('#gallery');
 for(const [key,name] of roads){const option=document.createElement('option');option.value=key;option.textContent=name;road.append(option);}
 function setRoad(){const [key,,color]=roads.find(row=>row[0]===road.value);document.body.style.setProperty('--road',color);document.body.style.setProperty('--dark',KPMAPPinPlanCore.sectionColors[key]);}
-let bandCenter=27,bandPeriod=3400,bandFrame=0,previousTime=null,beams=[];
+let bandCenter=27,bandPeriod=3400,bandFrame=0,previousTime=null,tracks=[];
 function drawBand(){
  const wrapped=bandCenter<50?bandCenter+100:bandCenter-100;
- for(const beam of beams){
-   const center=beam.dataset.bandWrap==='1'?wrapped:bandCenter;
-   beam.setAttribute('stroke-dashoffset',Number(beam.dataset.bandLength)/2-center);
- }
+ for(const {guide,length,beams} of tracks)beams.forEach((beam,i)=>{
+   const distance=(i?wrapped:bandCenter)*length/100,inside=Math.max(0,Math.min(length,distance));
+   const p=guide.getPointAtLength(inside),a=guide.getPointAtLength(Math.max(0,inside-1)),b=guide.getPointAtLength(Math.min(length,inside+1));
+   const angle=Math.atan2(b.y-a.y,b.x-a.x),overrun=distance-inside;
+   const x=p.x+overrun*Math.cos(angle),y=p.y+overrun*Math.sin(angle);
+   beam.setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+') rotate('+(angle*180/Math.PI).toFixed(2)+')');
+ });
 }
 function tickBand(now){
  if(previousTime!==null)bandCenter=(bandCenter+(now-previousTime)*100/bandPeriod)%100;
@@ -125,11 +130,14 @@ if(instant){
 if(band){
  document.body.classList.add('band-mode');document.title='KPMAP｜規制区間を流れる太い光の帯';
  document.querySelector('#heading').textContent='規制区間｜太い光の帯';
- document.querySelector('#description').textContent='上が地図、下がスライダー。元の濃い線はそのまま、太い白い光が始点から終点へ流れます。';
+ document.querySelector('#description').textContent='上が地図、下がスライダー。濃い規制線はそのまま。青緑から黄緑に光る斜めの帯が、始点から終点へ流れます。';
  const speedLabel=document.createElement('label');speedLabel.innerHTML='速さ<select id="speed"><option value="2.5s">速め</option><option value="3.4s" selected>標準（3.4秒）</option><option value="5s">ゆっくり</option></select>';
  document.querySelector('.controls').insertBefore(speedLabel,play);
  const speed=speedLabel.querySelector('select');speed.addEventListener('change',()=>{bandPeriod=Number.parseFloat(speed.value)*1000;});
- beams=[...gallery.querySelectorAll('[data-band-length]')];drawBand();
+ tracks=[...gallery.querySelectorAll('[data-band-track]')].map(track=>{
+   const guide=track.closest('svg').querySelector('[data-band-guide]');
+   return {guide,length:guide.getTotalLength(),beams:[...track.querySelectorAll('[data-band-beam]')]};
+ });drawBand();
 }
 setRoad();setPause(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);
 </script>
