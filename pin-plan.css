@@ -94,8 +94,7 @@ body.kp-pin-modal-open{overflow:hidden}
 .kp-pin-slots button[aria-pressed="true"][data-saved="true"]::after{background:#9ee7cd}
 .kp-pin-storage{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;padding:4px 12px;background:#fafcfd;border-bottom:1px solid var(--pin-edge)}
 .kp-pin-storage-status{min-width:0;font:500 10px/1.4 system-ui,sans-serif;color:#657c8c}
-.kp-pin-save{flex-shrink:0;min-height:30px;margin:0!important;padding:4px 7px!important;background:#fff;border:1px solid #9fb9cc;color:#254359;font:750 11px/1.2 system-ui,sans-serif!important}
-@media(pointer:coarse){.kp-pin-save,.kp-pin-slots button{min-height:44px}.kp-pin-slots button{min-width:44px}.kp-pin-title{flex-wrap:wrap;gap:3px;font-size:13px}}
+@media(pointer:coarse){.kp-pin-slots button{min-height:44px}.kp-pin-slots button{min-width:44px}.kp-pin-title{flex-wrap:wrap;gap:3px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){.kp-pin-launch.is-enabled,.kp-pin-launch.is-enabled::before,.kp-pin-launch.is-enabled::after{animation:none}.kp-pin-launch.is-enabled::before,.kp-pin-launch.is-enabled::after{display:none}}
 
 .kp-pin-form{grid-template-columns:minmax(0,1fr);gap:10px}

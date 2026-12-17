@@ -12,9 +12,8 @@ function controls(app){
  const input=(key,value)=>{const el=dialog.querySelector('[data-pin-value="'+key+'"]');el.value=value===null?'':String(value);el.dispatchEvent(new w.Event('input',{bubbles:true}));};
  const fill=rows=>Object.entries(rows).filter(([key])=>key!=='custom').forEach(([key,value])=>input(key,value));
  const slot=n=>dialog.querySelector('[data-pin-slot="'+n+'"]').click();
- const save=()=>dialog.querySelector('.kp-pin-save').click();
  const storage=()=>Object.fromEntries(Array.from({length:w.localStorage.length},(_,i)=>{const key=w.localStorage.key(i);return[key,w.localStorage.getItem(key)];}));
- return{w,doc,dialog,api,input,fill,slot,save,storage};
+ return{w,doc,dialog,api,input,fill,slot,storage};
 }
 (async()=>{
  for(const width of [390,1280]){
@@ -22,26 +21,29 @@ function controls(app){
   assert.equal(c.dialog.querySelector('.kp-pin-slots').parentElement,c.dialog.querySelector('.kp-pin-head'));
   assert.equal(c.api.getState().enabled,true);
   assert.equal(c.doc.querySelectorAll('.kp-pin-toggle,.kp-pin-display').length,0);
-  c.fill(values);await wait(40);c.save();
+  assert(!c.dialog.querySelector('.kp-pin-save'));
+  c.fill(values);
   assert.equal(c.dialog.querySelector('[data-pin-slot="1"]').dataset.saved,'true');
   const saved1=c.w.localStorage.getItem(slotsKey);
   assert.equal(JSON.parse(saved1).items[0].roadKey,'sanyo');
   assert(c.dialog.querySelector('.kp-pin-storage-status').textContent.includes('山陽道'));
   assert(c.dialog.querySelector('[data-pin-slot="1"]').title.includes('山陽道'));
-  c.input('phone',294.3);assert.equal(c.w.localStorage.getItem(slotsKey),saved1,'Automatic last-input saving never overwrites a saved slot');
+  c.input('phone',294.3);assert.equal(JSON.parse(c.w.localStorage.getItem(slotsKey)).items[0].values.phone,294.3,'A changed field instantly overwrites only its active slot');
   assert.equal(JSON.parse(c.w.localStorage.getItem(draftKey)).plan.values.phone,294.3);
-  c.slot(2);assert.equal(c.api.getState().phone,294.3,'An empty slot leaves the current numbers intact');
+  const savedAfterEdit=c.w.localStorage.getItem(slotsKey);
+  c.slot(2);assert.equal(c.w.localStorage.getItem(slotsKey),savedAfterEdit,'Selecting an empty slot alone does not save into it');assert.equal(c.api.getState().phone,294.3,'An empty slot leaves the current numbers intact');
   c.dialog.querySelector('[data-distance="custom"]').click();c.input('distance',250);
-  c.fill({phone:295.8,stand:295.6,start:295.2,end:294.2});c.save();
+  c.fill({phone:295.8,stand:295.6,start:295.2,end:294.2});
   c.slot(3);const road=c.dialog.querySelector('.kp-pin-road-select');road.value='hiroshima_iwakuni';road.dispatchEvent(new c.w.Event('change',{bubbles:true}));
-  c.fill({phone:0,stand:.2,start:.4,end:1.2});c.dialog.querySelector('[data-distance="200"]').click();c.save();
+  c.fill({phone:0,stand:.2,start:.4,end:1.2});c.dialog.querySelector('[data-distance="200"]').click();
   assert.equal(JSON.parse(c.w.localStorage.getItem(slotsKey)).items.filter(Boolean).length,3);
   current.map.setView([34.8,134.6],14,{animate:false});
-  c.slot(1);assert.equal(c.api.getState().roadKey,'sanyo');
+  const beforeLoad=c.w.localStorage.getItem(slotsKey);
+  c.slot(1);assert.equal(c.w.localStorage.getItem(slotsKey),beforeLoad,'Reading a slot never alters saved contents');assert.equal(c.api.getState().roadKey,'sanyo');
   assert.equal(road.value,'sanyo');assert.equal(c.doc.getElementById('r').value,'sanyo');
   assert(c.dialog.querySelector('.kp-pin-storage-status').textContent.includes('山陽道'));
   assert(c.api.getState().points.every(p=>current.map.getBounds().contains(p.point)),'Loading a slot brings the saved road section into view');
- assert.equal(c.api.getState().phone,294.2);assert.equal(c.api.getState().finish,295.1);assert.equal(c.api.getState().total,1);
+ assert.equal(c.api.getState().phone,294.3);assert.equal(c.api.getState().finish,295.1);assert.equal(c.api.getState().total,1);
   c.slot(2);assert.equal(c.api.getState().distance,250);assert.equal(c.api.getState().directionText,'上り');assert.equal(c.api.getState().finish,294.95);assert(!c.dialog.querySelector('.kp-pin-custom').hidden);
   c.slot(3);assert.equal(c.api.getState().phone,0);assert.equal(c.api.getState().roadKey,'hiroshima_iwakuni');
   assert.equal(road.value,'hiroshima_iwakuni');assert.equal(c.doc.getElementById('r').value,'hiroshima_iwakuni');
@@ -62,7 +64,7 @@ function controls(app){
   assert.equal(c.api.getState().enabled,false);assert.equal(c.api.getState().selectedSlot,3);assert(!c.dialog.open,'Restoration does not reopen a modal');
   assert(c.doc.querySelector('.kp-pin-map-overlay').hidden);assert.equal(c.doc.querySelectorAll('.kr-pin-label').length,0);
   c.api.open();assert(c.dialog.querySelector('[data-pin-value="stand"]').parentElement.classList.contains('is-empty'));
-  c.slot(3);assert.equal(c.api.getState().stand,.2,'Explicit slot loading is independent of the newer automatic draft');
+  c.slot(3);assert.equal(c.api.getState().stand,null,'A field cleared before reload stays cleared in the slot');c.input('stand',.2);
   c.api.close();const fullscreenLaunch=c.doc.querySelector('.map-fullscreen-google').nextElementSibling.querySelector('.kp-pin-launch');fullscreenLaunch.click();await wait(40);assert(c.dialog.open);assert.equal(c.api.getState().enabled,true,'Fullscreen enables the shared editor and display');
   const sections=[...c.doc.querySelectorAll('.kp-pin-section')];assert.equal(sections.length,3);
   assert(sections.every(line=>line.getAttribute('stroke')===c.w.KPMAPPinPlanCore.sectionColors.hiroshima_iwakuni));
@@ -82,14 +84,14 @@ function controls(app){
   {storageDenied:true}
  ]){
   current=await create('dist',{width:390,...options});const c=controls(current);c.api.open();assert.equal(c.api.getState().distance,300);assert.equal(c.api.getState().phone,null);
-  c.fill(values);c.save();assert.equal(c.api.getState().finish,295.1);
+  c.fill(values);assert.equal(c.api.getState().finish,295.1);
   if(options.storageDenied)assert(c.dialog.querySelector('.kp-pin-storage-status').textContent.includes('保存できません'));
-  else{c.slot(2);c.save();assert.equal(c.api.getState().start,294.8);}
+  else{c.slot(2);assert.equal(c.api.getState().start,294.8);}
   assert.deepEqual(current.errors,[]);current.close();current=null;
  }
  current=await create('dist',{width:390});const quota=controls(current);quota.api.open();
  quota.w.Storage.prototype.setItem=function(){throw new quota.w.DOMException('Full','QuotaExceededError');};
- quota.fill(values);quota.save();assert.equal(quota.dialog.querySelector('[data-pin-slot="1"]').dataset.saved,'false');
+ quota.fill(values);assert.equal(quota.dialog.querySelector('[data-pin-slot="1"]').dataset.saved,'false');
  assert(quota.dialog.querySelector('.kp-pin-storage-status').textContent.includes('保存できません'));assert.equal(quota.api.getState().finish,295.1);assert.deepEqual(current.errors,[]);current.close();current=null;
  console.log('PASS: malformed/unsupported data and denied storage never block editing or falsely claim successful persistence');
 })().catch(error=>{current?.close();console.error(error);process.exitCode=1;});

@@ -61,20 +61,19 @@
   slotGroup.innerHTML=[1,2,3].map(n=>'<button type="button" data-pin-slot="'+n+'">'+n+'</button>').join('');
   dialog.querySelector('.kp-pin-close').before(slotGroup);
   const storageRow=document.createElement('div');storageRow.className='kp-pin-storage';
-  storageRow.innerHTML='<span class="kp-pin-storage-status" role="status" aria-live="polite"></span><button type="button" class="kp-pin-save"></button>';
+  storageRow.innerHTML='<span class="kp-pin-storage-status" role="status" aria-live="polite"></span>';
   dialog.querySelector('.kp-pin-head').after(storageRow);
-  const slotButtons=Array.from(slotGroup.children),storageStatus=storageRow.querySelector('span'),saveButton=storageRow.querySelector('button');
+  const slotButtons=Array.from(slotGroup.children),storageStatus=storageRow.querySelector('span');
   const savedRoadName=saved=>saved?D[saved.roadKey]?.name||'':'';
   function storageUI(message){
     for(const button of slotButtons){
       const n=Number(button.dataset.pinSlot),saved=slots[n-1],name=savedRoadName(saved);
       attr(button,'aria-pressed',n===selectedSlot);attr(button,'data-saved',!!saved);
       attr(button,'aria-label',saved?'保存'+n+'（'+name+'）を読み込む':'保存'+n+'（未保存）を選択');
-      attr(button,'title',saved?'保存'+n+'：'+name+'を読み込む':'保存'+n+'：現在の道路と入力を保存できます');
+      attr(button,'title',saved?'保存'+n+'：'+name+'を読み込む':'保存'+n+'：入力すると自動保存');
     }
     const saved=slots[selectedSlot-1],same=saved&&JSON.stringify(saved)===JSON.stringify(snapshot());
-    text(saveButton,selectedSlot+(saved?'を上書き保存':'に保存'));
-    text(storageStatus,storageIssue?'このブラウザでは保存できません':message||(saved?'保存'+selectedSlot+'：'+savedRoadName(saved)+(same?'（同じ内容）':'（保存済み）'):'前回の入力を自動保存'));
+    text(storageStatus,storageIssue?'このブラウザでは保存できません':message||('枠'+selectedSlot+(saved?'：'+savedRoadName(saved)+(same?' · 自動保存済み':' · 入力すると上書き'):' · 入力すると自動保存')));
   }
   slotGroup.addEventListener('click',event=>{
     const button=event.target.closest('[data-pin-slot]');if(!button)return;
@@ -85,13 +84,15 @@
     }
     update();
     if(saved)revealPlan();
-    storageUI(saved?'読み込み：'+savedRoadName(saved):'保存'+selectedSlot+'は未保存です');
+    storageUI(saved?'枠'+selectedSlot+'：'+savedRoadName(saved)+'を読み込み':undefined);
   });
-  saveButton.onclick=()=>{
-    const next=slots.slice();next[selectedSlot-1]=snapshot();
-    if(writeStorage(storageKeys.slots,JSON.stringify({version:1,items:next}))){slots[selectedSlot-1]=next[selectedSlot-1];storageUI('保存'+selectedSlot+'：'+savedRoadName(next[selectedSlot-1])+'を保存');}
-    else storageUI();
-  };
+  function saveActiveSlot(){
+    const i=selectedSlot-1,plan=snapshot();
+    if(JSON.stringify(slots[i])===JSON.stringify(plan))return;
+    const next=slots.slice();next[i]=plan;
+    if(writeStorage(storageKeys.slots,JSON.stringify({version:1,items:next})))slots[i]=plan;
+    storageUI();
+  }
   container.appendChild(dialog);L.DomEvent.disableClickPropagation(dialog);L.DomEvent.disableScrollPropagation(dialog);
   const roadSelect=dialog.querySelector('.kp-pin-road-select');
   const inputNodes=Array.from(dialog.querySelectorAll('[data-pin-value]'));
@@ -101,7 +102,7 @@
   const totalNumber=document.createElement('span');totalNumber.textContent='—';totalOutput.firstChild.replaceWith(totalNumber);
   inputNodes.forEach(input=>{if(!input.readOnly)input.placeholder='未入力';});
   for(const option of r.options)roadSelect.add(new Option(option.text,option.value));
-  roadSelect.addEventListener('change',()=>{if(!D[roadSelect.value])return;window.dispatchEvent(new CustomEvent('kpmap-browse-map'));r.value=roadSelect.value;r.dispatchEvent(new Event('change',{bubbles:true}));});
+  roadSelect.addEventListener('change',()=>{if(!D[roadSelect.value])return;window.dispatchEvent(new CustomEvent('kpmap-browse-map'));r.value=roadSelect.value;r.dispatchEvent(new Event('change',{bubbles:true}));saveActiveSlot();});
   const backdrop=document.createElement('div');backdrop.className='kp-pin-backdrop';backdrop.hidden=true;document.body.appendChild(backdrop);
   const overlay=document.createElement('div');overlay.className='kp-pin-map-overlay';overlay.setAttribute('aria-label','規制補助の地点');
   const leaders=svg('svg',{class:'kp-pin-leaders','aria-hidden':'true'}),pinDots=svg('g',{});leaders.appendChild(pinDots);overlay.appendChild(leaders);container.appendChild(overlay);L.DomEvent.disableClickPropagation(overlay);
@@ -212,9 +213,9 @@
     if(viewButton.disabled!==disabled)viewButton.disabled=disabled;
     window.KPMAPKpRuler?.setPlan(enabled?plan:null);schedule();persistDraft();storageUI();
   }
-  dialog.addEventListener('input',e=>{const key=e.target.dataset.pinValue;if(!key||e.target.readOnly)return;data()[key]=core.number(e.target.value);update(e.target);});
+  dialog.addEventListener('input',e=>{const key=e.target.dataset.pinValue;if(!key||e.target.readOnly||e.target.validity.badInput)return;data()[key]=core.number(e.target.value);update(e.target);saveActiveSlot();});
   dialog.addEventListener('focusin',e=>{const key=e.target.dataset.pinValue;if(core.keys.includes(key)&&data().active!==key){data().active=key;update(e.target);}});
-  dialog.addEventListener('click',e=>{const b=e.target.closest('[data-distance]');if(!b)return;const state=data();state.custom=b.dataset.distance==='custom';if(!state.custom)state.distance=Number(b.dataset.distance);update();});
+  dialog.addEventListener('click',e=>{const b=e.target.closest('[data-distance]');if(!b)return;const state=data();state.custom=b.dataset.distance==='custom';if(!state.custom)state.distance=Number(b.dataset.distance);update();saveActiveSlot();});
   dialog.addEventListener('focusout',e=>{const key=e.target.dataset.pinValue;if(!key||!open||!enabled)return;const plan=model(),point=plan.points.find(p=>p.key===key);if(point&&!map.getBounds().contains(point.point))navigate(point);});
   function drawLines(plan){
     const wanted=new Set();
