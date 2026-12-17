@@ -62,7 +62,7 @@ svg text{font:750 11px system-ui;fill:#2c4858}
 const roads=[['sanyo','山陽道','#2385ff'],['chugoku','中国道','#ec5bb4'],['hiroshima','広島道','#9b59b6'],['hiroshima_iwakuni','広島岩国道路','#ff8c00']];
 const previewMode=new URLSearchParams(location.search).get('mode');
 const instant=previewMode==='instant',band=previewMode==='band';
-const styles=instant?[['instant','道路色 ↔ 白','道路色 1.5秒 → 白 0.5秒。切り替えは瞬時。','switch']]:band?[['band','斜めに光る帯','旗アイコンの光沢を参考にした淡いミントの帯が、道路線を斜めに横切ります。','band']]:[
+const styles=instant?[['instant','道路色 ↔ 白','道路色 1.5秒 → 白 0.5秒。切り替えは瞬時。','switch']]:band?[['band','斜めに光る帯','道路の色をほんのり帯びた光が、道路線を斜めに横切ります。','band']]:[
  ['pulse','ゆっくり明滅','区間全体がふわっと明るくなり、元の色へ戻る。','full'],
  ['step','一拍だけ強調','短く明るく表示してから、長めに通常の濃さで休む。','full'],
  ['double','やさしい2連点滅','ゆるく2回光り、そのあと間を空ける。','full'],
@@ -83,7 +83,9 @@ function strokes(full,part,wide,kind,mode){
  const dark=(kind==='switch'?'<path class="section" d="'+part+'" stroke-width="'+(weight+2)+'"/>':'')+'<path class="section" d="'+part+'" stroke-width="'+weight+'"/>';
  if(kind==='band'){
    const id=wide?'map':'rail';
-   const color='<linearGradient id="band-light-'+id+'" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#68b99f" offset="0" stop-opacity="0"/><stop stop-color="#8dd2ba" offset="0.14" stop-opacity="0.65098"/><stop stop-color="#c9efdc" offset="0.32" stop-opacity="0.980392"/><stop stop-color="#f4fff7" offset="0.5" stop-opacity="1"/><stop stop-color="#c9efdc" offset="0.68" stop-opacity="0.980392"/><stop stop-color="#8dd2ba" offset="0.86" stop-opacity="0.65098"/><stop stop-color="#68b99f" offset="1" stop-opacity="0"/></linearGradient>';
+   const stops=[[0,0,0.45],[.14,.65098,.45],[.32,.980392,.28],[.5,1,0],[.68,.980392,.28],[.86,.65098,.45],[1,0,.45]];
+   const color='<linearGradient id="band-light-'+id+'" x1="0%" y1="0%" x2="100%" y2="0%">'+stops.map(([offset,opacity,tint])=>
+   '<stop offset="'+offset+'" stop-opacity="'+opacity+'" stop-color="#fff" data-band-tint="'+tint+'"/>').join('')+'</linearGradient>';
    const mask='<mask id="band-mask-'+id+'" maskUnits="userSpaceOnUse" x="0" y="0" width="410" height="'+(wide?137:62)+'"><path data-band-guide d="'+part+'" stroke="#fff" fill="none" stroke-width="'+(weight+1)+'"/></mask>';
    const stripes=['lead','wrap'].map(role=>'<g data-band-beam="'+role+'"><g transform="skewX(-34)"><rect class="band-halo" x="-28" y="-24" width="56" height="48" fill="url(#band-light-'+id+')"/><rect class="band-face" x="-21" y="-23" width="42" height="46" fill="url(#band-light-'+id+')"/></g></g>').join('');
    return '<defs>'+color+mask+'</defs><g fill="none">'+base+dark+'</g><g data-band-track mask="url(#band-mask-'+id+')">'+stripes+'</g>';
@@ -98,7 +100,18 @@ document.querySelector('#gallery').innerHTML=styles.map(([mode,title,desc,kind],
 <svg class="rail" viewBox="0 0 410 62" role="img" aria-label="スライダーの表示">${strokes('M12 35H398','M132 35H316',false,kind,mode)}${ticks}<text x="132" y="19" text-anchor="middle">始点</text><text x="316" y="19" text-anchor="middle">終点</text><rect x="198" y="24" width="14" height="22" rx="6" fill="#dc4856" stroke="#fff" stroke-width="2"/></svg></article>`).join('');
 const road=document.querySelector('#road'),play=document.querySelector('#play'),gallery=document.querySelector('#gallery');
 for(const [key,name] of roads){const option=document.createElement('option');option.value=key;option.textContent=name;road.append(option);}
-function setRoad(){const [key,,color]=roads.find(row=>row[0]===road.value);document.body.style.setProperty('--road',color);document.body.style.setProperty('--dark',KPMAPPinPlanCore.sectionColors[key]);}
+function setRoad(){
+ const [key,,color]=roads.find(row=>row[0]===road.value);
+ document.body.style.setProperty('--road',color);
+ document.body.style.setProperty('--dark',KPMAPPinPlanCore.sectionColors[key]);
+ if(!band)return;
+ const rgb=[1,3,5].map(i=>Number.parseInt(color.slice(i,i+2),16));
+ for(const stop of gallery.querySelectorAll('[data-band-tint]')){
+   const tint=Number(stop.dataset.bandTint);
+   const mixed=rgb.map(channel=>Math.round(255+(channel-255)*tint));
+   stop.setAttribute('stop-color','rgb('+mixed.join(',')+')');
+ }
+}
 let bandCenter=27,bandPeriod=3400,bandFrame=0,previousTime=null,tracks=[];
 function drawBand(){
  const wrapped=bandCenter<50?bandCenter+100:bandCenter-100;
@@ -130,7 +143,7 @@ if(instant){
 if(band){
  document.body.classList.add('band-mode');document.title='KPMAP｜規制区間を流れる太い光の帯';
  document.querySelector('#heading').textContent='規制区間｜太い光の帯';
- document.querySelector('#description').textContent='上が地図、下がスライダー。濃い規制線はそのまま。旗アイコンのように、芯が明るく縁が淡いミントの光の帯が、始点から終点へ斜めに流れます。';
+ document.querySelector('#description').textContent='上が地図、下がスライダー。濃い規制線はそのまま。光の芯は白、縁は白と道路色を混ぜた色。始点から終点へ斜めに流れます。';
  const speedLabel=document.createElement('label');speedLabel.innerHTML='速さ<select id="speed"><option value="2.5s">速め</option><option value="3.4s" selected>標準（3.4秒）</option><option value="5s">ゆっくり</option></select>';
  document.querySelector('.controls').insertBefore(speedLabel,play);
  const speed=speedLabel.querySelector('select');speed.addEventListener('change',()=>{bandPeriod=Number.parseFloat(speed.value)*1000;});
