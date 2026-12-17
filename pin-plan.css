@@ -72,13 +72,14 @@ body.kp-pin-modal-open{overflow:hidden}
 .kp-pin-map-anchor .kp-pin-point-icon{filter:drop-shadow(0 2px 2px #23374345)}
 .kp-pin-map-anchor[aria-pressed="true"] .kp-pin-point-icon{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 2px #396073)}
 .kpmap-kp-ruler .kr-pin-leaders{position:absolute;left:0;top:var(--kr-toolbar-space);width:100%;height:calc(100% - var(--kr-toolbar-space));pointer-events:none;z-index:0}
+.kpmap-kp-ruler .kr-pin-link{filter:drop-shadow(0 0 1px #142b3d)}
 .kpmap-kp-ruler .kr-pin-labels{position:absolute;inset:var(--kr-toolbar-space) 0 0;pointer-events:none;z-index:4}
-.kpmap-kp-ruler .kr-pin-label{position:absolute;display:grid;grid-template-columns:1fr;grid-template-rows:17px 11px;row-gap:1px;align-items:center;justify-items:center;height:33px;padding:1px 3px!important;transform:translateX(-50%);background:#fff;color:#203c50;border:1px solid var(--pin-color);border-bottom-width:2px;border-radius:5px;box-shadow:0 1px 3px #19354b20;font:700 10px/1.1 system-ui,sans-serif!important;white-space:nowrap;pointer-events:auto}
+.kpmap-kp-ruler .kr-pin-label{position:absolute;display:grid;grid-template-columns:1fr;grid-template-rows:17px 11px;row-gap:1px;align-items:center;justify-items:center;height:33px;padding:1px 3px!important;transform:translateX(-50%);background:#fff;color:#203c50;border:1px solid var(--pin-color);border-bottom-width:2px;border-radius:5px;box-shadow:0 0 0 1px #20374740,0 1px 3px #19354b20;font:700 10px/1.1 system-ui,sans-serif!important;white-space:nowrap;pointer-events:auto}
 .kpmap-kp-ruler .kr-pin-label[hidden]{display:none}
 .kpmap-kp-ruler:is(.is-dragging,[data-navigation]) .kr-pin-label .kp-pin-visual{translate:none;scale:1;filter:none}
 .kpmap-kp-ruler .kr-pin-label small{grid-column:1;grid-row:2;font-size:10px;color:#334e63;font-variant-numeric:tabular-nums}
 .kpmap-kp-ruler .kr-pin-label .kp-pin-visual{grid-column:1;grid-row:1;width:17px;height:17px}
-.kpmap-kp-ruler .kr-pin-label[aria-pressed="true"]{background:#edf5ff;box-shadow:0 0 0 2px color-mix(in srgb,var(--pin-color) 25%,transparent)}
+.kpmap-kp-ruler .kr-pin-label[aria-pressed="true"]{background:#edf5ff;box-shadow:0 0 0 1px #20374740,0 0 0 2px color-mix(in srgb,var(--pin-color) 25%,transparent)}
 .kpmap-kp-ruler.has-pin-plan .kr-scale{z-index:1}
 .kpmap-kp-ruler.has-pin-plan .kr-selection{z-index:2}
 .kpmap-kp-ruler.has-pin-plan .kr-flare{z-index:2}

@@ -249,12 +249,13 @@
     for(const p of labels){
       wanted.add(p.key);let button=pinButtons.get(p.key);
       if(!button){button=doc.createElement('button');button.type='button';button.className='kr-pin-label';button.dataset.pinPoint=p.key;button.innerHTML=root.KPMAPPinPointVisual(p.key)+'<small></small>';button.onclick=()=>root.dispatchEvent(new CustomEvent('kpmap-pin-point-selected',{detail:{roadKey:pinPlan.roadKey,key:p.key}}));pinLabels.appendChild(button);pinButtons.set(p.key,button);}
+      const color=root.KPMAPPinPointBackground?.(p.key)||p.color;
       const onTrack=p.x>=0&&p.x<=width,showLabel=p.left<width&&p.left+p.width>0;
       if(button.hidden===showLabel)button.hidden=!showLabel;
-      const top=bandTop+p.lane*laneHeight,x=(p.left+p.width/2).toFixed(2),anchor=p.x.toFixed(2);pinStyle(button,'left',x+'px');pinStyle(button,'top',top+'px');pinStyle(button,'width',p.width+'px');pinStyle(button,'--pin-color',p.color);
+      const top=bandTop+p.lane*laneHeight,x=(p.left+p.width/2).toFixed(2),anchor=p.x.toFixed(2);pinStyle(button,'left',x+'px');pinStyle(button,'top',top+'px');pinStyle(button,'width',p.width+'px');pinStyle(button,'--pin-color',color);
       pinText(button.lastElementChild,root.KPMAPPinPlanCore.format(p.kp)+' KP');pinAttr(button,'aria-label',p.label+' '+p.kp+' KP');pinAttr(button,'data-pin-name',p.label);pinAttr(button,'aria-pressed',pinPlan.active===p.key);
-      let link=pinLinks.get(p.key);if(!link){link=make('path',{fill:'none','stroke-width':1.2,opacity:.8});pinLeaders.appendChild(link);pinLinks.set(p.key,link);}pinAttr(link,'d','M'+x+' '+(top+labelHeight)+'L'+anchor+' '+(axisShift+96));pinAttr(link,'stroke',p.color);pinAttr(link,'visibility',showLabel&&onTrack?'visible':'hidden');
-      let dot=pinDots.get(p.key);if(!dot&&pinTrack){dot=make('circle',{cy:96,r:5,stroke:'#fff','stroke-width':1.5});pinTrack.appendChild(dot);pinDots.set(p.key,dot);}if(dot){pinAttr(dot,'cx',anchor);pinAttr(dot,'fill',p.color);pinAttr(dot,'visibility',onTrack?'visible':'hidden');}
+      let link=pinLinks.get(p.key);if(!link){link=make('path',{class:'kr-pin-link','data-annotation':p.key,fill:'none','stroke-width':1.5});pinLeaders.appendChild(link);pinLinks.set(p.key,link);}pinAttr(link,'d','M'+x+' '+(top+labelHeight)+'L'+anchor+' '+(axisShift+96));pinAttr(link,'stroke',color);pinAttr(link,'visibility',showLabel&&onTrack?'visible':'hidden');
+      let dot=pinDots.get(p.key);if(!dot&&pinTrack){dot=make('circle',{'data-annotation':p.key,cy:96,r:5,stroke:'#21394b','stroke-width':1.3});pinTrack.appendChild(dot);pinDots.set(p.key,dot);}if(dot){pinAttr(dot,'cx',anchor);pinAttr(dot,'fill',color);pinAttr(dot,'visibility',onTrack?'visible':'hidden');}
     }
     prunePins(pinButtons,wanted);prunePins(pinLinks,wanted);prunePins(pinDots,wanted);
   }

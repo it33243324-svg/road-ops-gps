@@ -333,7 +333,7 @@
       if(chosen){record.placementKey=placementKey;record.distance=chosen.distance;}
       for(const e of [record.anchor,record.label]){if(e.hidden!==!chosen)e.hidden=!chosen;style(e,'--pin-color',record.color);attr(e,'aria-pressed',plan.active===point.key);attr(e,'aria-label',point.label+' '+core.format(point.kp)+' KP');attr(e,'data-pin-name',point.label);}
       attr(record.dot,'visibility',onScreen?'visible':'hidden');
-      if(onScreen){attr(record.dot,'cx',p.x);attr(record.dot,'cy',p.y);attr(record.dot,'r',6*pinScale);}
+      if(onScreen){attr(record.dot,'cx',p.x);attr(record.dot,'cy',p.y);attr(record.dot,'r',8*pinScale);}
       attr(record.leader,'visibility',chosen?'visible':'hidden');text(record.value,core.format(point.kp)+' KP');if(!chosen)continue;
       const {icon,label}=chosen;occupied.push(icon,label);
       const move=(element,at)=>style(element,'transform','translate3d('+at.x.toFixed(2)+'px,'+at.y.toFixed(2)+'px,0) translate(-50%,-50%) scale(var(--pin-scale))');

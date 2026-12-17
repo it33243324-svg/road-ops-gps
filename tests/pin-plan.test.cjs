@@ -89,6 +89,10 @@ for(let i=0;i<packedBefore.length;i++){
   for(const key of core.keys){
     const mapIcon=doc.querySelector('.kp-pin-map-anchor[data-pin-point="'+key+'"] svg[data-pin-icon="'+key+'"]'),rulerIcon=ruler.querySelector('.kr-pin-label[data-pin-point="'+key+'"] svg[data-pin-icon="'+key+'"]');
     assert(mapIcon&&rulerIcon);assert.equal(mapIcon.getAttribute('aria-hidden'),'true');
+    const color=mapIcon.querySelector('rect').getAttribute('fill');
+    assert.equal(rulerIcon.closest('.kr-pin-label').style.getPropertyValue('--pin-color'),color);
+    assert.equal(ruler.querySelector('.kr-pin-link[data-annotation="'+key+'"]').getAttribute('stroke'),color);
+    assert.equal(ruler.querySelector('.kr-pin-sections circle[data-annotation="'+key+'"]').getAttribute('fill'),color);
     if(key==='stand'){assert.equal(mapIcon.querySelector('rect').getAttribute('fill'),'#18584d');assert.equal(mapIcon.innerHTML,rulerIcon.innerHTML);assert.equal(mapIcon.querySelector('path').getAttribute('fill'),'#f6fff6');}
     if(key==='start'||key==='finish')assert.equal(mapIcon.querySelector('rect').getAttribute('fill'),key==='start'?'#ffe370':'#b6222d');
   }
