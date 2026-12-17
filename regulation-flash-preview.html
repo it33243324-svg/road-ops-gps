@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KPMAP｜規制区間の点滅 10案</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ebf2f3;color:#162f3e;font:14px/1.6 system-ui,sans-serif;--road:#2385ff;--dark:#1254b3}
+main{max-width:1200px;margin:auto;padding:24px 14px 42px}
+header{padding:18px 20px;border:1px solid #c7d7dd;border-radius:14px;background:#f8fcfc}
+.kicker{font-size:11px;font-weight:850;letter-spacing:.12em;color:#2b6a77}h1{font-size:clamp(23px,4vw,34px);line-height:1.2;margin:4px 0 6px}p{margin:0;color:#47616f}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,select{font:inherit;color:#203c4b;min-height:36px;padding:4px 10px;background:#fff;border:1px solid #a7bfca;border-radius:7px}
+label select{margin-left:6px}button{cursor:pointer}button:hover{background:#edf6f8}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:13px;margin-top:15px}
+article{overflow:hidden;background:#fff;border:1px solid #c7d7dd;border-radius:11px}
+.info{padding:10px 13px 8px;min-height:83px}.info h2{font-size:16px;margin:0 0 2px}.info p{font-size:12px}
+.num{color:#256677;font-size:11px;margin-right:7px;font-variant-numeric:tabular-nums}
+svg{display:block;width:100%}.rail{border-top:1px solid #cfdbdf;background:#f1f7f8}
+svg text{font:750 11px system-ui;fill:#2c4858}
+.base{stroke:var(--road)}.section{stroke:var(--dark)}.effect{opacity:0}
+.stage{overflow:hidden}
+.pulse .effect{animation:pulse 2.5s ease-in-out infinite}
+.step .effect{animation:step 2.4s ease-in-out infinite}
+.double .effect{animation:double 3.4s ease-in-out infinite}
+.color .effect{stroke:var(--road);animation:color 2.8s ease-in-out infinite}
+.edge .effect{animation:edge 2.6s ease-in-out infinite}
+.core .effect{animation:core 2.25s ease-in-out infinite}
+.sweep .effect{stroke-dasharray:24 160;animation:sweep 2.6s ease-in-out infinite}
+.inward .effect{stroke-dasharray:24 180;animation:inward 2.9s ease-in-out infinite}
+.inward .effect.inward-right{animation-name:inward-right}
+.ends .effect{stroke-dasharray:12 76 12 120;animation:ends 2.4s ease-in-out infinite}
+.ripple .effect{stroke-dasharray:15 11;animation:ripple 2.8s ease-in-out infinite}
+.paused .effect{animation-play-state:paused}.reset .effect{animation:none}
+@keyframes pulse{0%,100%{opacity:.02}50%{opacity:.64}}
+@keyframes step{0%,22%,67%,100%{opacity:0}31%,58%{opacity:.57}}
+@keyframes double{0%,30%,61%,100%{opacity:0}17%,45%{opacity:.65}}
+@keyframes color{0%,100%{opacity:.03}48%,56%{opacity:.85}}
+@keyframes edge{0%,100%{opacity:0}29%,60%{opacity:.9}}
+@keyframes core{0%,18%,69%,100%{opacity:0}40%,53%{opacity:.85}}
+@keyframes sweep{0%{stroke-dashoffset:24;opacity:0}14%,72%{opacity:.86}87%,100%{stroke-dashoffset:-100;opacity:0}}
+@keyframes inward{0%{stroke-dashoffset:24;opacity:0}18%{opacity:.85}60%{stroke-dashoffset:-26;opacity:.8}78%,100%{stroke-dashoffset:-26;opacity:0}}
+@keyframes inward-right{0%{stroke-dashoffset:-100;opacity:0}18%{opacity:.85}60%{stroke-dashoffset:-50;opacity:.8}78%,100%{stroke-dashoffset:-50;opacity:0}}
+@keyframes ends{0%,100%{opacity:0}33%,64%{opacity:.9}}
+@keyframes ripple{0%,100%{stroke-dashoffset:0;opacity:0}38%,58%{stroke-dashoffset:-13;opacity:.79}82%{stroke-dashoffset:-26;opacity:0}}
+</style>
+<main>
+<header>
+ <div class="kicker">KPMAP TEST / EFFECT COMPARISON</div>
+ <h1>規制区間の点滅 10案</h1>
+ <p>各カードの上が地図、下がスライダー。濃い規制区間の線は、どの案も消えません。</p>
+ <div class="controls"><label>道路<select id="road"></select></label><button id="play" type="button">一時停止</button><button id="restart" type="button">最初から再生</button></div>
+</header>
+<div class="grid" id="gallery"></div>
+</main>
+<script src="/pin-plan-core.js"></script>
+<script>
+const roads=[['sanyo','山陽道','#2385ff'],['chugoku','中国道','#ec5bb4'],['hiroshima','広島道','#9b59b6'],['hiroshima_iwakuni','広島岩国道路','#ff8c00']];
+const styles=[
+ ['pulse','ゆっくり明滅','区間全体がふわっと明るくなり、元の色へ戻る。','full'],
+ ['step','一拍だけ強調','短く明るく表示してから、長めに通常の濃さで休む。','full'],
+ ['double','やさしい2連点滅','ゆるく2回光り、そのあと間を空ける。','full'],
+ ['color','濃淡の切り替え','白を足さず、同系色の中で濃い色と明るい色を行き来する。','full'],
+ ['edge','白い縁だけ点滅','線の中の色を保ち、両側の細い縁だけが光る。','edge'],
+ ['core','中央だけ発光','濃い道路線の芯に細い光が一瞬だけ出る。','thin'],
+ ['sweep','一方向の光','短い光が区間の左端から右端に一度走る。','thin'],
+ ['inward','両端に寄る光','両端から内側に短い光が入って消える。','thin'],
+ ['ends','端だけ明滅','区間の始点と終点だけを同時に光らせる。','full'],
+ ['ripple','点線の波','区間全体に間隔を空けた光が流れ、静かに消える。','thin']
+];
+const mapPath='M-5 112 C57 112 86 70 132 87 C171 100 192 111 227 87 C264 64 276 51 316 65 C351 76 371 88 415 66';
+const section='M132 87 C171 100 192 111 227 87 C264 64 276 51 316 65';
+function strokes(full,part,wide,kind,mode){
+ const weight=wide?12:6;
+ const effect=(opacityWidth,extra='')=>'<path class="effect '+extra+'" d="'+part+'" pathLength="100" stroke="#fff" stroke-width="'+opacityWidth+'" stroke-linecap="butt"/>';
+ const base='<path d="'+full+'" stroke="#ffffffee" stroke-width="'+(weight+4)+'"/><path class="base" d="'+full+'" stroke-width="'+weight+'"/>';
+ const dark='<path class="section" d="'+part+'" stroke-width="'+weight+'"/>';
+ return '<g fill="none">'+base+(kind==='edge'?effect(weight+3)+dark:dark+effect(kind==='thin'?weight*.32:weight)+(mode==='inward'?effect(weight*.32,'inward-right'):''))+'</g>';
+}
+const terrain='<rect width="410" height="137" fill="#e8e9d5"/><path d="M0 0H180L147 35 89 40 42 64 0 52zM213 137l62-35 61 5 74-38v68z" fill="#c3d6a5"/><path d="M282 -10Q180 52 215 147" stroke="#a4cbd8" stroke-width="10" fill="none"/><path d="M0 42l102 10 52-22 171 89 85-13M0 128l138-24 73-88 199 10M76 0l43 137M337 0l-24 137" stroke="#fffffaf0" stroke-width="2" fill="none"/>';
+const ticks=Array.from({length:40},(_,i)=>'<path d="M'+(15+i*9.65)+' 41v'+(i%5?4:9)+'" stroke="#768f9c"/>').join('');
+const mapBadge=(x,y,name)=>'<rect x="'+(x-22)+'" y="'+(y-12)+'" width="44" height="17" rx="4" fill="#fff" stroke="#a8bcc3"/><text x="'+x+'" y="'+y+'" text-anchor="middle">'+name+'</text>';
+document.querySelector('#gallery').innerHTML=styles.map(([mode,title,desc,kind],i)=>`<article class="stage ${mode}"><div class="info"><h2><span class="num">${String(i+1).padStart(2,'0')}</span>${title}</h2><p>${desc}</p></div>
+<svg viewBox="0 0 410 137" role="img" aria-label="地図の表示">${terrain}${strokes(mapPath,section,true,kind,mode)}${mapBadge(133,70,'始点')}${mapBadge(316,48,'終点')}</svg>
+<svg class="rail" viewBox="0 0 410 62" role="img" aria-label="スライダーの表示">${strokes('M12 35H398','M132 35H316',false,kind,mode)}${ticks}<text x="132" y="19" text-anchor="middle">始点</text><text x="316" y="19" text-anchor="middle">終点</text><rect x="198" y="24" width="14" height="22" rx="6" fill="#dc4856" stroke="#fff" stroke-width="2"/></svg></article>`).join('');
+const road=document.querySelector('#road'),play=document.querySelector('#play'),gallery=document.querySelector('#gallery');
+for(const [key,name] of roads){const option=document.createElement('option');option.value=key;option.textContent=name;road.append(option);}
+function setRoad(){const [key,,color]=roads.find(row=>row[0]===road.value);document.body.style.setProperty('--road',color);document.body.style.setProperty('--dark',KPMAPPinPlanCore.sectionColors[key]);}
+function setPause(paused){document.body.classList.toggle('paused',paused);play.textContent=paused?'再生':'一時停止';}
+road.addEventListener('change',setRoad);play.addEventListener('click',()=>setPause(!document.body.classList.contains('paused')));
+document.querySelector('#restart').addEventListener('click',()=>{document.body.classList.add('reset');void gallery.offsetWidth;document.body.classList.remove('reset');setPause(false);});
+setRoad();setPause(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);
+</script>
+</html>
