@@ -1,6 +1,0 @@
-(function(root,factory){const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.KPMAPRampCatalogue=api;})(typeof window==='undefined'?globalThis:window,function(){
-'use strict';const known=[['E2_UP','LOCAL_EXIT'],['E2_DOWN','LOCAL_EXIT'],['LOCAL_ENTRANCE','E2_UP'],['LOCAL_ENTRANCE','E2_DOWN'],['E2_UP','EXP1_OUT'],['E2_DOWN','EXP1_OUT'],['EXP1_IN','E2_UP'],['EXP1_IN','E2_DOWN']];
-const key=(a,b)=>JSON.stringify([a,b]),ids=new Map(known.map(([a,b])=>[key(a,b),'HIROSHIMA-EAST-DOC:'+a+'>'+b]));
-function load(input=[]){const accepted=[],issues=[],seen=new Set();for(const row of Array.isArray(input)?input:[]){const expect=ids.get(key(row?.from,row?.to));if(!expect||row.connectionId!==expect||row.interchange!=='HIROSHIMA-EAST'||row.topologyEvidence!=='NEXCO-WEST-DIAGRAM-1'||row.status!=='topology-confirmed'||row.synthetic===true){issues.push('unverified-connection');continue;}if(seen.has(expect)){issues.push('duplicate-connection');continue;}seen.add(expect);accepted.push(Object.freeze({connectionId:expect,from:row.from,to:row.to,interchange:row.interchange,topologyEvidence:row.topologyEvidence,geometryStatus:'held'}));}
-return Object.freeze({connections:Object.freeze(accepted),issues:Object.freeze(issues),geoFeatures:Object.freeze([])});}
-return Object.freeze({load,defaults:load()});});
