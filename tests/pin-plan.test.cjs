@@ -37,6 +37,14 @@ for(let i=0;i<packedBefore.length;i++){
  for(const width of [390,1280]){
   const app=await create('dist',{width,height:950}),w=app.window,doc=w.document,map=app.map,D=w.eval('D');
   running=app;
+  // jsdom lacks SVG geometry. Derive the path's metric from Leaflet's rendered vertices.
+  const vertices=path=>[...(path.getAttribute('d')||'').matchAll(/[ML]\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/g)].map(m=>[Number(m[1]),Number(m[2])]);
+  const spans=path=>vertices(path).slice(1).map(([x,y],i)=>{const [a,b]=vertices(path)[i];return {a,b,dx:x-a,dy:y-b,len:Math.hypot(x-a,y-b)};});
+  w.SVGElement.prototype.getTotalLength=function(){return spans(this).reduce((n,s)=>n+s.len,0);};
+  w.SVGElement.prototype.getPointAtLength=function(d){
+    const path=spans(this);for(const s of path){if(s.len>0&&d<=s.len)return {x:s.a+s.dx*d/s.len,y:s.b+s.dy*d/s.len};d-=s.len;}
+    const [x,y]=vertices(this).at(-1)||[0,0];return {x,y};
+  };
   Object.defineProperty(w,'innerWidth',{configurable:true,get:()=>app.width});
   const api=w.KPMAPPinPlan,dialog=doc.getElementById('kpmapPinWindow'),ruler=doc.getElementById('kpmapKpRuler');
   const pinRoad=dialog.querySelector('.kp-pin-road-select');
@@ -84,6 +92,20 @@ for(let i=0;i<packedBefore.length;i++){
   assert(leaders.every(([,top,,bottom])=>bottom===rail&&bottom-top<=43),'Leaders end on the dots and stay short');
   const mapLines=[...doc.querySelectorAll('.kp-pin-section')],rulerLines=[...ruler.querySelectorAll('.kr-pin-sections line')];
   assert.equal(mapLines.length,3);assert.equal(rulerLines.length,3);
+  const mapSheen=doc.querySelector('.leaflet-pinPlan-pane .kp-regulation-sheen')||mapLines[0].parentNode.querySelector('.kp-regulation-sheen');
+  const rulerSheen=ruler.querySelector('.kp-regulation-sheen');
+  for(const [sheen,sources] of [[mapSheen,mapLines],[rulerSheen,rulerLines]]){
+    assert(sheen,'The regulation range has one running sheen');
+    assert.equal(sheen.getAttribute('pointer-events'),'none');
+    assert.deepEqual([...sheen.querySelectorAll('mask use')].map(use=>use.getAttribute('href')),sources.map(node=>'#'+node.id));
+    const stops=sheen.querySelectorAll('stop');
+    assert.equal(stops[3].getAttribute('stop-color'),'rgb(255,255,255)');
+    assert.equal(stops[1].getAttribute('stop-color'),mapSheen.querySelectorAll('stop')[1].getAttribute('stop-color'));
+    assert.notEqual(stops[1].getAttribute('stop-color'),stops[3].getAttribute('stop-color'));
+  }
+  const beam=rulerSheen.querySelector('[mask] > g'),beforeSweep=beam.getAttribute('transform');
+  await wait(55);
+  assert.notEqual(beam.getAttribute('transform'),beforeSweep,'The light keeps moving');
   for(const line of [...mapLines,...rulerLines])assert.equal(line.getAttribute('stroke'),core.sectionColors.sanyo);
   assert(!doc.querySelector('.kp-pin-key').hidden);
   for(const key of core.keys){
@@ -102,6 +124,7 @@ for(let i=0;i<packedBefore.length;i++){
   const beforeToggle=entered();
   for(const launch of doc.querySelectorAll('.kp-pin-launch')){
     launch.click();assert(!dialog.open);assert(!doc.querySelector('[inert]'));assert.equal(api.getState().enabled,false);assert(doc.querySelector('.kp-pin-map-overlay').hidden);
+    assert.equal(doc.querySelector('.kp-regulation-sheen'),null,'Hiding regulation also removes the animation');
     for(const other of doc.querySelectorAll('.kp-pin-launch')){assert.equal(other.getAttribute('aria-expanded'),'false');assert(other.getAttribute('aria-label').includes('開く'));}
     assert.deepEqual(entered(),beforeToggle,'Closing retains all entered and calculated values');assert.equal(ruler.querySelectorAll('.kr-pin-label').length,0,'The launcher hides the slider plan too');
     launch.click();assert(dialog.open);

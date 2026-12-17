@@ -107,7 +107,7 @@
   const overlay=document.createElement('div');overlay.className='kp-pin-map-overlay';overlay.setAttribute('aria-label','規制補助の地点');
   const leaders=svg('svg',{class:'kp-pin-leaders','aria-hidden':'true'}),pinDots=svg('g',{});leaders.appendChild(pinDots);overlay.appendChild(leaders);container.appendChild(overlay);L.DomEvent.disableClickPropagation(overlay);
   map.createPane('pinPlanPane');map.getPane('pinPlanPane').style.zIndex='450';map.getPane('pinPlanPane').style.pointerEvents='none';
-  const renderer=L.svg({pane:'pinPlanPane',padding:.4}),lines=L.layerGroup(),sectionLayers=new Map();
+  const renderer=L.svg({pane:'pinPlanPane',padding:.4}),lines=L.layerGroup(),sectionLayers=new Map(),sectionSheen=core.sectionSheen(window);
   function addLaunch(after){
     if(!after)return;
     const group=document.createElement('span');group.className='kp-pin-launch-group';
@@ -124,7 +124,7 @@
   }
   function setEnabled(value){
     value=!!value;if(value===enabled)return;enabled=value;lastGeometry='';lastPinView='';
-    if(enabled){if(showSections)lines.addTo(map);}else{cancelPins();lines.remove();}
+    if(enabled){if(showSections)lines.addTo(map);}else{cancelPins();sectionSheen.pause();lines.remove();}
     syncEnabled();update();
   }
   const compact=()=>window.innerWidth<=700;
@@ -191,7 +191,7 @@
       const place=placement(plan[key]);if(place)points.push({key,label:core.names[key],kp:plan[key],...place,color:colors[phases[key]]});
       else if(!error)error=core.names[key]+'のKPはこの道路に未収録です';
     }
-    return {...plan,error,points,active:state.active,roadKey,roadName:D[roadKey].name,segments:error?[]:core.sections(plan).filter(s=>position(s.from)&&position(s.to)).map(s=>({...s,color:core.sectionColors[roadKey]||D[roadKey].color}))};
+    return {...plan,error,points,active:state.active,roadKey,roadName:D[roadKey].name,roadColor:D[roadKey].color,segments:error?[]:core.sections(plan).filter(s=>position(s.from)&&position(s.to)).map(s=>({...s,color:core.sectionColors[roadKey]||D[roadKey].color}))};
   }
   function update(editing){
     const state=data(),plan=model();
@@ -227,10 +227,16 @@
       wanted.add(section.type);
       if(previous){previous.layers.forEach(line=>line.setLatLngs(path));previous.key=key;continue;}
       const opts={renderer,pane:'pinPlanPane',interactive:false,lineCap:'butt',lineJoin:'round'};
-      const layers=[L.polyline(path,{...opts,color:section.color,weight:18,opacity:1,className:'kp-pin-section',pinPhase:section.type}).addTo(lines)];
+      const layers=[L.polyline(path,{...opts,color:section.color,weight:18,opacity:1,noClip:true,className:'kp-pin-section',pinPhase:section.type}).addTo(lines)];
       sectionLayers.set(section.type,{key,layers});
     }
     for(const[type,entry]of sectionLayers)if(!wanted.has(type)){entry.layers.forEach(line=>lines.removeLayer(line));sectionLayers.delete(type);}
+    drawSectionSheen(plan);
+  }
+  function drawSectionSheen(plan=shape){
+    if(disposed||!showSections||!enabled||pinZooming||!pinInView||document.hidden||!plan){sectionSheen.pause();return;}
+    const paths=plan.segments.map(s=>sectionLayers.get(s.type)?.layers[0].getElement()).filter(Boolean);
+    sectionSheen.show(paths[0]?.parentNode,paths.map(node=>({node})),plan.roadColor);
   }
   function navigate(point){
     data().active=point.key;window.dispatchEvent(new CustomEvent('kpmap-browse-map'));map.stop();map.panTo(point.point,{animate:false});update();
@@ -351,9 +357,9 @@
     cancelPins();drawPins();
   }
   function moveEnd(){pinPanning=false;lastPinView='';schedule();}
-  function zoomStart(){pinZooming=true;overlay.hidden=true;cancelPins();}
-  function zoomEnd(){pinZooming=false;overlay.hidden=!enabled;lastPinView='';schedule();}
-  function visibility(){if(document.hidden)cancelPins();else schedule();}
+  function zoomStart(){pinZooming=true;sectionSheen.pause();overlay.hidden=true;cancelPins();}
+  function zoomEnd(){pinZooming=false;overlay.hidden=!enabled;lastPinView='';schedule();queueMicrotask(()=>drawSectionSheen());}
+  function visibility(){if(document.hidden)cancelPins();else schedule();drawSectionSheen();}
   function syncRoad(){
     if(D[r.value]&&roadKey!==r.value){roadKey=r.value;lastGeometry='';if(open){dialog.style.left='';dialog.style.top='';dialog.style.right='';}update();}
   }
@@ -363,13 +369,13 @@
   const choose=e=>{if(e.detail?.roadKey!==roadKey)return;const point=shape?.points.find(p=>p.key===e.detail.key);if(point)navigate(point);};window.addEventListener('kpmap-pin-point-selected',choose);
   map.on('movestart',moveStart);map.on('move',movePins);map.on('moveend',moveEnd);map.on('rotate',schedule);map.on('resize',resize);map.on('zoomstart',zoomStart);map.on('zoomend',zoomEnd);window.addEventListener('resize',resize);document.addEventListener('fullscreenchange',resize);document.addEventListener('visibilitychange',visibility);
   const resizeObserver=window.ResizeObserver?new ResizeObserver(resize):null;resizeObserver?.observe(container);
-  const visibilityObserver=window.IntersectionObserver?new IntersectionObserver(entries=>{pinInView=entries[0]?.isIntersecting!==false;if(pinInView)schedule();else cancelPins();},{rootMargin:'100px'}):null;visibilityObserver?.observe(container);
+  const visibilityObserver=window.IntersectionObserver?new IntersectionObserver(entries=>{pinInView=entries[0]?.isIntersecting!==false;if(pinInView)schedule();else cancelPins();drawSectionSheen();},{rootMargin:'100px'}):null;visibilityObserver?.observe(container);
   let drag=null;const head=dialog.querySelector('.kp-pin-head');
   head.addEventListener('pointerdown',e=>{if(modal||e.target.closest('button'))return;const box=dialog.getBoundingClientRect(),host=container.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:box.left-host.left,top:box.top-host.top};head.setPointerCapture?.(e.pointerId);e.preventDefault();e.stopPropagation();});
   head.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;dialog.style.right='auto';dialog.style.left=Math.max(4,Math.min(container.clientWidth-dialog.offsetWidth-4,drag.left+e.clientX-drag.x))+'px';dialog.style.top=Math.max(4,Math.min(container.clientHeight-dialog.offsetHeight-4,drag.top+e.clientY-drag.y))+'px';invalidateLayout();schedule();});
   for(const event of ['pointerup','pointercancel','lostpointercapture'])head.addEventListener(event,()=>{drag=null;});
   window.KPMAPPinPlan={getState:()=>({...model(),open,modal,enabled,selectedSlot}),open:()=>openWindow(launches[0]),close:closeWindow,setEnabled};
-  map.on('unload',()=>{disposed=true;closeWindow();cancelPins();lines.remove();sectionLayers.clear();renderer.remove();overlay.remove();dialog.remove();backdrop.remove();launchGroups.forEach(e=>e.remove());resizeObserver?.disconnect();visibilityObserver?.disconnect();map.off('movestart',moveStart);map.off('move',movePins);map.off('moveend',moveEnd);map.off('rotate',schedule);map.off('resize',resize);map.off('zoomstart',zoomStart);map.off('zoomend',zoomEnd);document.removeEventListener('keydown',keydown,true);document.removeEventListener('focusin',keepFocus,true);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('resize',resize);document.removeEventListener('fullscreenchange',resize);r.removeEventListener('change',syncRoad);window.removeEventListener('kpmap-kp-selected',syncRoad);window.removeEventListener('kpmap-pin-point-selected',choose);document.getElementById('legend')?.removeEventListener('click',legendChanged);window.KPMAPKpRuler?.setPlan(null);});
+  map.on('unload',()=>{disposed=true;closeWindow();cancelPins();sectionSheen.pause();lines.remove();sectionLayers.clear();renderer.remove();overlay.remove();dialog.remove();backdrop.remove();launchGroups.forEach(e=>e.remove());resizeObserver?.disconnect();visibilityObserver?.disconnect();map.off('movestart',moveStart);map.off('move',movePins);map.off('moveend',moveEnd);map.off('rotate',schedule);map.off('resize',resize);map.off('zoomstart',zoomStart);map.off('zoomend',zoomEnd);document.removeEventListener('keydown',keydown,true);document.removeEventListener('focusin',keepFocus,true);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('resize',resize);document.removeEventListener('fullscreenchange',resize);r.removeEventListener('change',syncRoad);window.removeEventListener('kpmap-kp-selected',syncRoad);window.removeEventListener('kpmap-pin-point-selected',choose);document.getElementById('legend')?.removeEventListener('click',legendChanged);window.KPMAPKpRuler?.setPlan(null);});
   if(restored&&r.value!==roadKey){r.value=roadKey;r.dispatchEvent(new Event('change',{bubbles:true}));}
   if(enabled&&showSections)lines.addTo(map);syncEnabled();update();
 })();

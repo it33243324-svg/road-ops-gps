@@ -79,8 +79,87 @@
     // Editing the optional phone point does not pull a packed regulation group.
     return groups.flatMap(g=>g.rows.map(p=>({...p,left:p.offset+target(g)})));
   }
+  // One pass across the full ordered regulation range, shared by map and ruler.
+  let sheenId=0;
+  function sectionSheen(win){
+    const doc=win.document, svg=(tag,attrs={})=>{
+      const node=doc.createElementNS('http://www.w3.org/2000/svg',tag);
+      for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+      return node;
+    };
+    const id='kp-regulation-sheen-'+(++sheenId);
+    const group=svg('g',{class:'kp-regulation-sheen','pointer-events':'none','aria-hidden':'true'});
+    const defs=svg('defs'),gradient=svg('linearGradient',{id:id+'-light',x2:'100%',y2:'0%'});
+    const stops=[[0,0,.45],[.14,.65,.45],[.32,.98,.28],[.5,1,0],[.68,.98,.28],[.86,.65,.45],[1,0,.45]]
+      .map(([offset,opacity,tint])=>({tint,node:svg('stop',{offset,'stop-opacity':opacity,'stop-color':'#fff'})}));
+    gradient.append(...stops.map(s=>s.node));
+    const mask=svg('mask',{id:id+'-mask',style:'mask-type:alpha'});
+    defs.append(gradient,mask);
+    const lit=svg('g',{mask:'url(#'+id+'-mask)'});
+    const beams=[0,1].map(()=>{
+      const beam=svg('g'),tilt=svg('g',{transform:'skewX(-34)'}),fill='url(#'+id+'-light)';
+      tilt.append(svg('rect',{x:-28,y:-24,width:56,height:48,opacity:.8,style:'filter:blur(2px)',fill}),
+        svg('rect',{x:-21,y:-23,width:42,height:46,opacity:.97,fill}));
+      beam.appendChild(tilt);lit.appendChild(beam);return beam;
+    });
+    group.append(defs,lit);
+    let tracks=[],total=0,frame=0,lastColor,oldSources=[];
+    const reduced=win.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const setColor=color=>{
+      if(color===lastColor)return;
+      const hex=(/^#[0-9a-f]{6}$/i.test(color)?color:'#ffffff').slice(1);
+      const rgb=[0,2,4].map(i=>Number.parseInt(hex.slice(i,i+2),16));
+      for(const {node,tint} of stops)node.setAttribute('stop-color','rgb('+rgb.map(c=>Math.round(255+(c-255)*tint)).join(',')+')');
+      lastColor=color;
+    };
+    function pause(){
+      if(frame)win.cancelAnimationFrame(frame);
+      frame=0;group.remove();
+    }
+    function tick(now){
+      frame=0;
+      if(!group.isConnected||reduced?.matches){pause();return;}
+      const phase=((now/3400+.27)%1),wrapped=phase+(phase<.5?1:-1);
+      beams.forEach((beam,i)=>{
+        const distance=(i?wrapped:phase)*total;
+        if(distance < -46 || distance > total+46){if(!beam.hasAttribute('display'))beam.setAttribute('display','none');return;}
+        if(beam.hasAttribute('display'))beam.removeAttribute('display');
+        const track=tracks.find(t=>distance<=t.end)||tracks.at(-1);
+        const at=distance-track.start,d=Math.max(0,Math.min(track.length,at)),p=track.point(d);
+        const a=track.point(Math.max(0,d-1)),b=track.point(Math.min(track.length,d+1));
+        const angle=Math.atan2(b.y-a.y,b.x-a.x),over=at-d;
+        beam.setAttribute('transform','translate('+(p.x+over*Math.cos(angle)).toFixed(2)+' '+(p.y+over*Math.sin(angle)).toFixed(2)+') rotate('+(angle*180/Math.PI).toFixed(2)+')');
+      });
+      frame=win.requestAnimationFrame(tick);
+    }
+    function show(parent,segments,color,before=null){
+      if(!parent?.isConnected||reduced?.matches){pause();return;}
+      total=0;tracks=[];
+      for(const {node,x1,x2,y} of segments){
+        const length=x1===undefined?node?.getTotalLength?.():Math.abs(x2-x1);
+        if(!(length>.01))continue;
+        const point=x1===undefined?d=>node.getPointAtLength(d):d=>({x:x1+Math.sign(x2-x1)*d,y});
+        tracks.push({start:total,end:total+length,length,point});total+=length;
+      }
+      const sources=segments.map(s=>s.node).filter(Boolean);
+      if(!total||!sources.length){pause();return;}
+      if(sources.length!==oldSources.length||sources.some((node,i)=>node!==oldSources[i])){
+        mask.replaceChildren(...sources.map(node=>{
+          if(!node.id)node.id=id+'-source-'+(++sheenId);
+          const use=svg('use',{href:'#'+node.id});
+          use.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href','#'+node.id);
+          return use;
+        }));
+        oldSources=sources;
+      }
+      setColor(color);
+      if(group.parentNode!==parent||group.nextSibling!==before)parent.insertBefore(group,before);
+      if(!frame)tick(win.performance.now());
+    }
+    return {show,pause};
+  }
   const sectionColors=Object.freeze({sanyo:'#1254b3',chugoku:'#a42a76',hiroshima:'#643486',hiroshima_iwakuni:'#ac5100'});
-  const api={names,keys,number,format,round,savedPlan,calculate,coordinate,sections,packLabels,movingLabels,sectionColors};
+  const api={names,keys,number,format,round,savedPlan,calculate,coordinate,sections,packLabels,movingLabels,sectionColors,sectionSheen};
   root.KPMAPPinPlanCore=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

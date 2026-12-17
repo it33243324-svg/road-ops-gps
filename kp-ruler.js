@@ -91,7 +91,7 @@
   let renderKey='',movingGroup=null,axisLayer=null,numericLabels=[],facilityNodes=[],track=null,lastValue='';
   let wheelTimer=0,pulseTimer=0,directionTimer=0,effects=[];
   const showPinSections=root.KPMAPUiLayout?.pinSections!==false;
-  let pinPlan=null,pinTrack=null,pinGeometryKey='',pinDrawKey='';
+  let pinPlan=null,pinTrack=null,pinGeometryKey='',pinDrawKey='',pinSheen=null;
   const pinLeaders=make('svg',{class:'kr-pin-leaders','aria-hidden':'true'}),pinLabels=doc.createElement('div'),pinButtons=new Map(),pinSegments=new Map(),pinDots=new Map(),pinLinks=new Map(),pinStyles=new WeakMap();
   const edgeLayer=make('g',{'aria-hidden':'true',class:'kr-facility-edges'});
   const edgeNodes=['left','right'].map(side=>{
@@ -223,7 +223,7 @@
     }
     axisLayer=make('g',{'transform':'translate(0 '+axisShift+')'});
     track=make('line',{y1:96,y2:96,class:'kr-track'});axisLayer.appendChild(track);
-    pinTrack=make('g',{class:'kr-pin-sections'});pinSegments.clear();pinDots.clear();pinDrawKey='';axisLayer.appendChild(pinTrack);
+    pinSheen?.pause();pinTrack=make('g',{class:'kr-pin-sections'});pinSegments.clear();pinDots.clear();pinDrawKey='';axisLayer.appendChild(pinTrack);
     axisLayer.append(group);movingGroup=group;svg.replaceChildren(axisLayer,facilityLayer,edgeLayer);
   }
   function drawPinPlan(){
@@ -245,6 +245,11 @@
       pinAttr(line,'x1',a);pinAttr(line,'x2',b);pinAttr(line,'stroke',s.color);
     }
     prunePins(pinSegments,wantedSegments);
+    if(showPinSections&&visible&&pinTrack&&pinSegments.size&&core?.sectionSheen){
+      pinSheen??=core.sectionSheen(root);
+      const guides=pinPlan.segments.map(s=>({node:pinSegments.get(s.type),x1:position(s.from),x2:position(s.to),y:96}));
+      pinSheen.show(pinTrack,guides,pinPlan.roadColor,pinTrack.querySelector('circle'));
+    }else pinSheen?.pause();
     const wanted=new Set();
     for(const p of labels){
       wanted.add(p.key);let button=pinButtons.get(p.key);
@@ -553,7 +558,7 @@
   api.finishKeyMove=finishKeyMove;
   api.slideToFacility=point=>{clearLiveTimer();slideMap(point,false,false,true);};
   api.setPlan=plan=>{
-    const key=JSON.stringify(plan?[plan.roadKey,plan.points.map(p=>[p.key,p.kp,p.color]),plan.segments.map(s=>[s.type,s.from,s.to,s.color])]:null);
+    const key=JSON.stringify(plan?[plan.roadKey,plan.roadColor,plan.points.map(p=>[p.key,p.kp,p.color]),plan.segments.map(s=>[s.type,s.from,s.to,s.color])]:null);
     const same=key===pinGeometryKey,activeChanged=plan?.active!==pinPlan?.active;
     pinPlan=plan;pinGeometryKey=key;
     if(same){if(activeChanged)drawPinPlan();return;}

@@ -13,7 +13,7 @@ module.exports=async function profile(){
     const interval=w.KPMAPTrafficLocation.intervalPath;w.KPMAPTrafficLocation.intervalPath=function(...args){intervals++;return interval(...args);};
     const project=map.latLngToContainerPoint;map.latLngToContainerPoint=function(...args){projectionCalls++;return project.apply(this,args);};
     const overlay=doc.querySelector('.kp-pin-map-overlay'),ruler=doc.getElementById('kpmapKpRuler');
-    const observer=new w.MutationObserver(records=>{for(const r of records){if(overlay.contains(r.target))overlayWrites++;if(ruler.contains(r.target))rulerWrites++;}});
+    const observer=new w.MutationObserver(records=>{for(const r of records){if(overlay.contains(r.target))overlayWrites++;if(ruler.contains(r.target)&&!(r.attributeName==='transform'&&r.target.closest('.kp-regulation-sheen')))rulerWrites++;}});
     observer.observe(overlay,{attributes:true,childList:true,subtree:true});observer.observe(ruler,{attributes:true,childList:true,subtree:true});
     for(let i=0;i<12;i++){input('phone',i%2?294.2:294.3);await wait(20);}
     const phone={intervals,overlayWrites,rulerWrites};intervals=overlayWrites=rulerWrites=projectionCalls=0;
