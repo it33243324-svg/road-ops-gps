@@ -22,11 +22,9 @@ svg text{font:750 11px system-ui;fill:#2c4858}
 .instant .effect{animation:instant 2s steps(1,end) infinite}
 @keyframes instant{0%{opacity:0}75%,100%{opacity:1}}
 .instant-mode .grid,.band-mode .grid{grid-template-columns:minmax(0,720px)}
-.band .effect{stroke-dasharray:var(--beam-length) 220;animation:band var(--band-time,3.4s) linear infinite}
-.band .band-glow{--beam-length:68;--beam-half:34;--beam-opacity:.28;filter:blur(1.4px)}
-.band .band-body{--beam-length:54;--beam-half:27;--beam-opacity:.64}
-.band .band-core{--beam-length:38;--beam-half:19;--beam-opacity:.92}
-@keyframes band{from{stroke-dashoffset:calc(var(--beam-half) + 36);opacity:var(--beam-opacity)}to{stroke-dashoffset:calc(var(--beam-half) - 136);opacity:var(--beam-opacity)}}
+.band .band-glow{opacity:.5;filter:blur(1.15px)}
+.band .band-body{opacity:.9}
+.band .band-core{opacity:1}
 .pulse .effect{animation:pulse 2.5s ease-in-out infinite}
 .step .effect{animation:step 2.4s ease-in-out infinite}
 .double .effect{animation:double 3.4s ease-in-out infinite}
@@ -84,7 +82,10 @@ function strokes(full,part,wide,kind,mode){
  const effect=(opacityWidth,extra='')=>'<path class="effect '+extra+'" d="'+part+'" pathLength="100" stroke="#fff" stroke-width="'+opacityWidth+'" stroke-linecap="butt"/>';
  const base='<path d="'+full+'" stroke="#ffffffee" stroke-width="'+(weight+4)+'"/><path class="base" d="'+full+'" stroke-width="'+weight+'"/>';
  const dark=(kind==='switch'?'<path class="section" d="'+part+'" stroke-width="'+(weight+2)+'"/>':'')+'<path class="section" d="'+part+'" stroke-width="'+weight+'"/>';
- if(kind==='band')return '<g fill="none">'+base+dark+effect(weight*1.65,'band-glow')+effect(weight*1.12,'band-body')+effect(weight*.78,'band-core')+'</g>';
+ if(kind==='band'){
+   const beam=(className,length,strokeWidth)=>[0,1].map(wrap=>'<path class="'+className+'" data-band-length="'+length+'" data-band-wrap="'+wrap+'" d="'+part+'" pathLength="100" stroke="#fff" stroke-width="'+strokeWidth+'" stroke-dasharray="'+length+' 200" stroke-dashoffset="'+(length/2-27-wrap*100)+'"/>').join('');
+   return '<g fill="none">'+base+dark+beam('band-glow',68,weight*1.7)+beam('band-body',54,weight*1.18)+beam('band-core',38,weight*.85)+'</g>';
+ }
  return '<g fill="none">'+base+(kind==='edge'?effect(weight+3)+dark:dark+effect(kind==='thin'?weight*.32:weight)+(mode==='inward'?effect(weight*.32,'inward-right'):''))+'</g>';
 }
 const terrain='<rect width="410" height="137" fill="#e8e9d5"/><path d="M0 0H180L147 35 89 40 42 64 0 52zM213 137l62-35 61 5 74-38v68z" fill="#c3d6a5"/><path d="M282 -10Q180 52 215 147" stroke="#a4cbd8" stroke-width="10" fill="none"/><path d="M0 42l102 10 52-22 171 89 85-13M0 128l138-24 73-88 199 10M76 0l43 137M337 0l-24 137" stroke="#fffffaf0" stroke-width="2" fill="none"/>';
@@ -96,9 +97,26 @@ document.querySelector('#gallery').innerHTML=styles.map(([mode,title,desc,kind],
 const road=document.querySelector('#road'),play=document.querySelector('#play'),gallery=document.querySelector('#gallery');
 for(const [key,name] of roads){const option=document.createElement('option');option.value=key;option.textContent=name;road.append(option);}
 function setRoad(){const [key,,color]=roads.find(row=>row[0]===road.value);document.body.style.setProperty('--road',color);document.body.style.setProperty('--dark',KPMAPPinPlanCore.sectionColors[key]);}
-function setPause(paused){document.body.classList.toggle('paused',paused);play.textContent=paused?'再生':'一時停止';}
+let bandCenter=27,bandPeriod=3400,bandFrame=0,previousTime=null,beams=[];
+function drawBand(){
+ const wrapped=bandCenter<50?bandCenter+100:bandCenter-100;
+ for(const beam of beams){
+   const center=beam.dataset.bandWrap==='1'?wrapped:bandCenter;
+   beam.setAttribute('stroke-dashoffset',Number(beam.dataset.bandLength)/2-center);
+ }
+}
+function tickBand(now){
+ if(previousTime!==null)bandCenter=(bandCenter+(now-previousTime)*100/bandPeriod)%100;
+ previousTime=now;drawBand();bandFrame=requestAnimationFrame(tickBand);
+}
+function setPause(paused){
+ document.body.classList.toggle('paused',paused);play.textContent=paused?'再生':'一時停止';
+ if(!band)return;
+ cancelAnimationFrame(bandFrame);previousTime=null;
+ if(!paused)bandFrame=requestAnimationFrame(tickBand);
+}
 road.addEventListener('change',setRoad);play.addEventListener('click',()=>setPause(!document.body.classList.contains('paused')));
-document.querySelector('#restart').addEventListener('click',()=>{document.body.classList.add('reset');void gallery.offsetWidth;document.body.classList.remove('reset');setPause(false);});
+document.querySelector('#restart').addEventListener('click',()=>{if(band){bandCenter=27;drawBand();}else{document.body.classList.add('reset');void gallery.offsetWidth;document.body.classList.remove('reset');}setPause(false);});
 if(instant){
  document.body.classList.add('instant-mode');document.title='KPMAP｜規制区間の道路色と白の点滅';
  document.querySelector('#heading').textContent='規制区間｜道路色と白の瞬時切り替え';
@@ -110,7 +128,8 @@ if(band){
  document.querySelector('#description').textContent='上が地図、下がスライダー。元の濃い線はそのまま、太い白い光が始点から終点へ流れます。';
  const speedLabel=document.createElement('label');speedLabel.innerHTML='速さ<select id="speed"><option value="2.5s">速め</option><option value="3.4s" selected>標準（3.4秒）</option><option value="5s">ゆっくり</option></select>';
  document.querySelector('.controls').insertBefore(speedLabel,play);
- const speed=speedLabel.querySelector('select');speed.addEventListener('change',()=>document.body.style.setProperty('--band-time',speed.value));
+ const speed=speedLabel.querySelector('select');speed.addEventListener('change',()=>{bandPeriod=Number.parseFloat(speed.value)*1000;});
+ beams=[...gallery.querySelectorAll('[data-band-length]')];drawBand();
 }
 setRoad();setPause(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);
 </script>
