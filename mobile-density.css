@@ -28,9 +28,14 @@
   }
   #m.map-fullscreen .map-fullscreen-action .kp-pin-launch{padding:4px 7px!important}
   #m.map-fullscreen .map-tracking-status{top:calc(var(--kpmap-legend-height,24px) + 72px + env(safe-area-inset-top,0px))}
-  #m .location-panel{padding:4px 6px;border-radius:7px}
-  #m .location-summary{font-size:clamp(9px,2.35vw,12px);gap:4px}
-  #m.map-compact-controls .location-summary,#m.map-compact-controls #locationDirection.is-known{font-size:10px}
+  #m .location-panel{width:250px;height:49px;padding:5px 8px;border-radius:8px}
+  #m .location-summary{font-size:clamp(13px,4vw,16px);gap:6px}
+  #m .location-main{gap:5px}
+  #m .location-road-stack small{font-size:10px}
+  #m #locationDirection{font-size:11px}
+  #m #locationDirection.is-known{font-size:inherit}
+  #m.map-compact-controls .location-summary{font-size:clamp(12px,3.6vw,15px)}
+  #m.map-compact-controls #locationDirection.is-known{font-size:inherit}
   #m.map-compact-controls .location-panel{left:calc(52px + env(safe-area-inset-left,0px));max-width:calc(100% - 62px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
   #m .facility{transform:translate(-7px,-7px) scale(calc(var(--kpmap-label-scale,1) * .65))}
   #m .kpmark.up .kplabel,#m .kpmark.down .kplabel{transform:translate(-50%,-50%) scale(calc(var(--kpmap-label-scale,1) * .65))}
