@@ -19,6 +19,9 @@ svg{display:block;width:100%}.rail{border-top:1px solid #cfdbdf;background:#f1f7
 svg text{font:750 11px system-ui;fill:#2c4858}
 .base{stroke:var(--road)}.section{stroke:var(--dark)}.effect{opacity:0}
 .stage{overflow:hidden}
+.instant .effect{animation:instant 2s steps(1,end) infinite}
+@keyframes instant{0%{opacity:0}75%,100%{opacity:1}}
+.instant-mode .grid{grid-template-columns:minmax(0,720px)}
 .pulse .effect{animation:pulse 2.5s ease-in-out infinite}
 .step .effect{animation:step 2.4s ease-in-out infinite}
 .double .effect{animation:double 3.4s ease-in-out infinite}
@@ -46,8 +49,8 @@ svg text{font:750 11px system-ui;fill:#2c4858}
 <main>
 <header>
  <div class="kicker">KPMAP TEST / EFFECT COMPARISON</div>
- <h1>規制区間の点滅 10案</h1>
- <p>各カードの上が地図、下がスライダー。濃い規制区間の線は、どの案も消えません。</p>
+ <h1 id="heading">規制区間の点滅 10案</h1>
+ <p id="description">各カードの上が地図、下がスライダー。濃い規制区間の線は、どの案も消えません。</p>
  <div class="controls"><label>道路<select id="road"></select></label><button id="play" type="button">一時停止</button><button id="restart" type="button">最初から再生</button></div>
 </header>
 <div class="grid" id="gallery"></div>
@@ -55,7 +58,8 @@ svg text{font:750 11px system-ui;fill:#2c4858}
 <script src="/pin-plan-core.js"></script>
 <script>
 const roads=[['sanyo','山陽道','#2385ff'],['chugoku','中国道','#ec5bb4'],['hiroshima','広島道','#9b59b6'],['hiroshima_iwakuni','広島岩国道路','#ff8c00']];
-const styles=[
+const instant=new URLSearchParams(location.search).get('mode')==='instant';
+const styles=instant?[['instant','道路色 ↔ 白','道路色 1.5秒 → 白 0.5秒。切り替えは瞬時。','switch']]:[
  ['pulse','ゆっくり明滅','区間全体がふわっと明るくなり、元の色へ戻る。','full'],
  ['step','一拍だけ強調','短く明るく表示してから、長めに通常の濃さで休む。','full'],
  ['double','やさしい2連点滅','ゆるく2回光り、そのあと間を空ける。','full'],
@@ -73,7 +77,7 @@ function strokes(full,part,wide,kind,mode){
  const weight=wide?12:6;
  const effect=(opacityWidth,extra='')=>'<path class="effect '+extra+'" d="'+part+'" pathLength="100" stroke="#fff" stroke-width="'+opacityWidth+'" stroke-linecap="butt"/>';
  const base='<path d="'+full+'" stroke="#ffffffee" stroke-width="'+(weight+4)+'"/><path class="base" d="'+full+'" stroke-width="'+weight+'"/>';
- const dark='<path class="section" d="'+part+'" stroke-width="'+weight+'"/>';
+ const dark=(kind==='switch'?'<path class="section" d="'+part+'" stroke-width="'+(weight+2)+'"/>':'')+'<path class="section" d="'+part+'" stroke-width="'+weight+'"/>';
  return '<g fill="none">'+base+(kind==='edge'?effect(weight+3)+dark:dark+effect(kind==='thin'?weight*.32:weight)+(mode==='inward'?effect(weight*.32,'inward-right'):''))+'</g>';
 }
 const terrain='<rect width="410" height="137" fill="#e8e9d5"/><path d="M0 0H180L147 35 89 40 42 64 0 52zM213 137l62-35 61 5 74-38v68z" fill="#c3d6a5"/><path d="M282 -10Q180 52 215 147" stroke="#a4cbd8" stroke-width="10" fill="none"/><path d="M0 42l102 10 52-22 171 89 85-13M0 128l138-24 73-88 199 10M76 0l43 137M337 0l-24 137" stroke="#fffffaf0" stroke-width="2" fill="none"/>';
@@ -88,6 +92,11 @@ function setRoad(){const [key,,color]=roads.find(row=>row[0]===road.value);docum
 function setPause(paused){document.body.classList.toggle('paused',paused);play.textContent=paused?'再生':'一時停止';}
 road.addEventListener('change',setRoad);play.addEventListener('click',()=>setPause(!document.body.classList.contains('paused')));
 document.querySelector('#restart').addEventListener('click',()=>{document.body.classList.add('reset');void gallery.offsetWidth;document.body.classList.remove('reset');setPause(false);});
+if(instant){
+ document.body.classList.add('instant-mode');document.title='KPMAP｜規制区間の道路色と白の点滅';
+ document.querySelector('#heading').textContent='規制区間｜道路色と白の瞬時切り替え';
+ document.querySelector('#description').textContent='上が地図、下がスライダー。2秒周期で、規制区間だけが今の濃い道路色と白を行き来します。';
+}
 setRoad();setPause(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);
 </script>
 </html>
