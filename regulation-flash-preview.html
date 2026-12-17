@@ -21,7 +21,12 @@ svg text{font:750 11px system-ui;fill:#2c4858}
 .stage{overflow:hidden}
 .instant .effect{animation:instant 2s steps(1,end) infinite}
 @keyframes instant{0%{opacity:0}75%,100%{opacity:1}}
-.instant-mode .grid{grid-template-columns:minmax(0,720px)}
+.instant-mode .grid,.band-mode .grid{grid-template-columns:minmax(0,720px)}
+.band .effect{stroke-dasharray:var(--beam-length) 220;animation:band var(--band-time,3.4s) linear infinite}
+.band .band-glow{--beam-length:68;--beam-half:34;--beam-opacity:.28;filter:blur(1.4px)}
+.band .band-body{--beam-length:54;--beam-half:27;--beam-opacity:.64}
+.band .band-core{--beam-length:38;--beam-half:19;--beam-opacity:.92}
+@keyframes band{from{stroke-dashoffset:calc(var(--beam-half) + 36);opacity:var(--beam-opacity)}to{stroke-dashoffset:calc(var(--beam-half) - 136);opacity:var(--beam-opacity)}}
 .pulse .effect{animation:pulse 2.5s ease-in-out infinite}
 .step .effect{animation:step 2.4s ease-in-out infinite}
 .double .effect{animation:double 3.4s ease-in-out infinite}
@@ -58,8 +63,9 @@ svg text{font:750 11px system-ui;fill:#2c4858}
 <script src="/pin-plan-core.js"></script>
 <script>
 const roads=[['sanyo','山陽道','#2385ff'],['chugoku','中国道','#ec5bb4'],['hiroshima','広島道','#9b59b6'],['hiroshima_iwakuni','広島岩国道路','#ff8c00']];
-const instant=new URLSearchParams(location.search).get('mode')==='instant';
-const styles=instant?[['instant','道路色 ↔ 白','道路色 1.5秒 → 白 0.5秒。切り替えは瞬時。','switch']]:[
+const previewMode=new URLSearchParams(location.search).get('mode');
+const instant=previewMode==='instant',band=previewMode==='band';
+const styles=instant?[['instant','道路色 ↔ 白','道路色 1.5秒 → 白 0.5秒。切り替えは瞬時。','switch']]:band?[['band','太い光の帯','白い光が進み、端から抜けて次の周へ。','band']]:[
  ['pulse','ゆっくり明滅','区間全体がふわっと明るくなり、元の色へ戻る。','full'],
  ['step','一拍だけ強調','短く明るく表示してから、長めに通常の濃さで休む。','full'],
  ['double','やさしい2連点滅','ゆるく2回光り、そのあと間を空ける。','full'],
@@ -78,6 +84,7 @@ function strokes(full,part,wide,kind,mode){
  const effect=(opacityWidth,extra='')=>'<path class="effect '+extra+'" d="'+part+'" pathLength="100" stroke="#fff" stroke-width="'+opacityWidth+'" stroke-linecap="butt"/>';
  const base='<path d="'+full+'" stroke="#ffffffee" stroke-width="'+(weight+4)+'"/><path class="base" d="'+full+'" stroke-width="'+weight+'"/>';
  const dark=(kind==='switch'?'<path class="section" d="'+part+'" stroke-width="'+(weight+2)+'"/>':'')+'<path class="section" d="'+part+'" stroke-width="'+weight+'"/>';
+ if(kind==='band')return '<g fill="none">'+base+dark+effect(weight*1.65,'band-glow')+effect(weight*1.12,'band-body')+effect(weight*.78,'band-core')+'</g>';
  return '<g fill="none">'+base+(kind==='edge'?effect(weight+3)+dark:dark+effect(kind==='thin'?weight*.32:weight)+(mode==='inward'?effect(weight*.32,'inward-right'):''))+'</g>';
 }
 const terrain='<rect width="410" height="137" fill="#e8e9d5"/><path d="M0 0H180L147 35 89 40 42 64 0 52zM213 137l62-35 61 5 74-38v68z" fill="#c3d6a5"/><path d="M282 -10Q180 52 215 147" stroke="#a4cbd8" stroke-width="10" fill="none"/><path d="M0 42l102 10 52-22 171 89 85-13M0 128l138-24 73-88 199 10M76 0l43 137M337 0l-24 137" stroke="#fffffaf0" stroke-width="2" fill="none"/>';
@@ -96,6 +103,14 @@ if(instant){
  document.body.classList.add('instant-mode');document.title='KPMAP｜規制区間の道路色と白の点滅';
  document.querySelector('#heading').textContent='規制区間｜道路色と白の瞬時切り替え';
  document.querySelector('#description').textContent='上が地図、下がスライダー。2秒周期で、規制区間だけが今の濃い道路色と白を行き来します。';
+}
+if(band){
+ document.body.classList.add('band-mode');document.title='KPMAP｜規制区間を流れる太い光の帯';
+ document.querySelector('#heading').textContent='規制区間｜太い光の帯';
+ document.querySelector('#description').textContent='上が地図、下がスライダー。元の濃い線はそのまま、太い白い光が始点から終点へ流れます。';
+ const speedLabel=document.createElement('label');speedLabel.innerHTML='速さ<select id="speed"><option value="2.5s">速め</option><option value="3.4s" selected>標準（3.4秒）</option><option value="5s">ゆっくり</option></select>';
+ document.querySelector('.controls').insertBefore(speedLabel,play);
+ const speed=speedLabel.querySelector('select');speed.addEventListener('change',()=>document.body.style.setProperty('--band-time',speed.value));
 }
 setRoad();setPause(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false);
 </script>
