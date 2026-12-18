@@ -314,6 +314,17 @@ for(const asset of ['facility-details.js','map-shortcuts.js','news-preview.html'
 html=fs.readFileSync(file,'utf8').replace('</body>','<script src="/junction-maps.js"></script><script src="/facility-details.js"></script><script src="/map-shortcuts.js"></script></body>');
 html=html.replace('</head>','<link rel="stylesheet" href="/junction-maps.css"><style>#m .facility,#m .detail-label{pointer-events:auto}.kp-facility-detail{font:12px/1.7 system-ui;min-width:170px}.kp-facility-detail strong{display:block;font-size:14px}.kp-facility-detail button{margin-top:7px;padding:4px 8px}</style></head>');
 html=html.replace('</head>','<style>.map-tools .map-aerial-toggle{position:absolute;left:calc(100% + 6px);bottom:0}.map-aerial-toggle span{font-size:9px;white-space:nowrap}.map-aerial-status{position:absolute;left:calc(200% + 12px);bottom:4px;border:1px solid #a6b7bf;background:white;border-radius:6px;padding:4px 7px;white-space:nowrap;color:#38515e;font-size:11px}.map-aerial-status[hidden]{display:none}#m.kpmap-aerial-enabled .kpmap-inline-credit{overflow:hidden;text-overflow:ellipsis}</style></head>');
+// The ramp board pilot must not be shipped in a production build.
+const withRampKp=process.env.VERCEL_ENV!=='production'&&
+  (process.env.VERCEL_ENV==='preview'||process.env.KPMAP_ENV==='test');
+for(const asset of ['ramp-kp.js','ramp-kp.css']){
+  if(withRampKp)fs.copyFileSync(asset,'dist/'+asset);
+  else fs.rmSync('dist/'+asset,{force:true});
+}
+if(withRampKp){
+  html=html.replace('</head>','<link rel="stylesheet" href="/ramp-kp.css"></head>');
+  html=html.replace('</body>','<script src="/ramp-kp.js"></script></body>');
+}
 fs.copyFileSync('mobile-density.css','dist/mobile-density.css');
 html=html.replace('</head>','<link rel="stylesheet" href="/mobile-density.css"></head>');
 fs.writeFileSync(file,html);

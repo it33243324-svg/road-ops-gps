@@ -1,0 +1,6 @@
+#m .kp-ramp-kp-marker::after{content:"";position:absolute;top:50%;left:50%;width:9px;height:9px;transform:translate(-50%,-50%);background:#16725f;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #0c5847}
+#m .kp-ramp-kp-label{left:50%;bottom:14px;transform:translateX(-50%);background:#f4fff9;color:#145748;border-color:#23846e;letter-spacing:normal;font-weight:800;font-size:13px;padding:4px 7px;white-space:pre}
+#m .kp-ramp-kp-marker:is(.is-selected,:focus-visible) .kp-ramp-kp-label{color:#fff;background:#176451;border-color:#103f34}
+.kp-ramp-kp-detail details{margin-top:5px;color:#425860}
+.kp-ramp-kp-action{display:block;max-width:100%}
+@media(pointer:coarse){#m .kp-ramp-kp-label{padding:7px 9px}}
