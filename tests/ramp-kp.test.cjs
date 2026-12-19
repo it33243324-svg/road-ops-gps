@@ -1,6 +1,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),create=require('./app-harness.cjs');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-const point=[34.45176850938194,132.54321960117088];
+const records=[
+ ['A 300',[34.45090210977018,132.5445726250845],27480388,'2026年5月','2視点・交会角 79.69°','接続：E2上り入口'],
+ ['B2 380',[34.45157038606686,132.5447116814169],149100478,'2025年5月','2視点・交会角 43.71°','行先：広島東'],
+ ['B2 480',[34.45177475970786,132.54365131806495],149100478,'2025年5月','2視点・交会角 40.20°','行先：広島東'],
+ ['B2 520',[34.45176850938194,132.54321960117088],149100478,'2025年5月','3視点・最大交会角 49.09°','行先：広島東']
+];
 (async()=>{
  if(process.argv.includes('--production')){
   const html=fs.readFileSync('dist/index.html','utf8');
@@ -17,51 +22,77 @@ const point=[34.45176850938194,132.54321960117088];
    const q=d.querySelector('#q');q.value='279';q.dispatchEvent(new w.Event('input'));d.querySelector('#go').click();
    const original=w.eval('JSON.stringify(pickedKp)'),storage=app.storageWrites.length,
      plan=JSON.stringify(w.KPMAPPinPlan.getState()),ruler=w.KPMAPKpRuler.getState().baseKp;
-   map.setView(point,15,{animate:false});assert.equal(d.querySelector('.kp-ramp-kp-marker'),null);
-   const input=d.querySelector('#facilitySearch'),list=d.querySelector('#facilitySearchResults');
-   input.value='広島東IC';input.dispatchEvent(new w.Event('input',{bubbles:true}));
-   const result=[...list.children].find(e=>e.querySelector('strong').textContent==='広島東IC');assert(result);result.click();
-   assert.equal(map.getZoom(),15,'Ordinary facility search retains zoom');
-   assert(!d.querySelector('.kp-jct-dialog'),'Only the map label opens the large IC diagram');
-   const action=d.querySelector('.kp-facility-search-popup [data-kp-ramp-action]');assert(action);
-   action.click();
-   assert.equal(map.getZoom(),17);assert(map.getCenter().equals(w.L.latLng(point),1e-10));
-   const marker=d.querySelector('.kp-ramp-kp-marker');assert(marker);
-   assert.equal(d.querySelectorAll('.kp-ramp-kp-marker').length,1);
-   assert.equal(marker.querySelector('.kp-ramp-kp-label').textContent,'B2 520');
-   assert(marker.classList.contains('is-selected'));
-   const detail=d.querySelector('.kp-ramp-kp-detail');assert(detail);
-   assert.match(detail.textContent,/行先：広島東/);assert.match(detail.textContent,/標識の位置（推定）/);
-   assert.match(detail.textContent,/149100478/);assert.match(detail.textContent,/2025年5月/);
-   assert.match(detail.textContent,/3視点・最大交会角 49.09°/);
-   assert.doesNotMatch(detail.textContent,/27480388|454645944|上り|下り|A1-P2|撮影地点|132\.543189/);
-   assert(!detail.querySelector('a'));assert.equal(detail.querySelector('strong').textContent,'B2 520');
-   let layer;map.eachLayer(l=>{if(l.getElement?.()===marker)layer=l;});
-   assert(layer.getLatLng().equals(w.L.latLng(point),1e-10),'The anchor is the board estimate, not the camera position');
-   d.querySelector('.kp-ramp-kp-popup .leaflet-popup-close-button').click();
-   assert(!d.querySelector('.kp-ramp-kp-detail'));assert(!marker.classList.contains('is-selected'));
-   marker.click();assert(d.querySelector('.kp-ramp-kp-detail'),'A normal map click reopens the details');
-   map.fire('preclick');assert(!d.querySelector('.kp-ramp-kp-detail'),'An empty-map click closes the ramp selection');
-   marker.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',keyCode:13,bubbles:true}));
-   // Leaflet handles Enter on keypress (and emits the marker click).
+   const center=[34.4514,132.5443];
+   const markers=()=>[...d.querySelectorAll('.kp-ramp-kp-marker')];
+   const list=d.querySelector('#facilitySearchResults'),input=d.querySelector('#facilitySearch');
+   const openSearch=()=>{
+    input.value='広島東IC';input.dispatchEvent(new w.Event('input',{bubbles:true}));
+    const result=[...list.children].find(e=>e.querySelector('strong').textContent==='広島東IC');assert(result);result.click();
+    assert(!d.querySelector('.kp-jct-dialog'));
+    return d.querySelector('.kp-facility-search-popup');
+   };
+   const action=(root,label)=>{
+    const buttons=[...root.querySelectorAll('[data-kp-ramp-action]')];
+    assert.deepEqual(buttons.map(b=>b.dataset.kpRampAction),records.map(r=>r[0]));
+    buttons.find(b=>b.dataset.kpRampAction===label).click();
+   };
+   const verify=([label,point,way,observed,angle,destination])=>{
+    const detail=d.querySelector('.kp-ramp-kp-detail');assert(detail);
+    assert.equal(detail.querySelector('strong').textContent,label);
+    for(const item of [String(way),observed,angle,destination,'標識の位置（推定）'])assert(detail.textContent.includes(item),item);
+    assert.doesNotMatch(detail.textContent,/454645944|B2 500|A1-P2|撮影地点|132\.543189/);
+    if(label.startsWith('B2'))assert.doesNotMatch(detail.textContent,/上り|下り|入口|出口/);
+    assert(!detail.querySelector('a'));
+    const selected=markers().filter(m=>m.classList.contains('is-selected'));
+    assert.equal(selected.length,1);
+    let layer;map.eachLayer(l=>{if(l.getElement?.()===selected[0])layer=l;});
+    assert(layer.getLatLng().equals(w.L.latLng(point),1e-10));
+    assert.equal(selected[0].querySelector('.kp-ramp-kp-label').textContent,label);
+   };
+   for(const record of records){
+    map.setView(center,15,{animate:false});assert.equal(markers().length,0);
+    const popup=openSearch();assert.equal(map.getZoom(),15,'Facility search preserves zoom');
+    action(popup,record[0]);assert.equal(map.getZoom(),17);
+    assert(map.getCenter().equals(w.L.latLng(record[1]),1e-10));
+    verify(record);
+   }
+   for(const zoom of [16,17]){
+    map.closePopup();
+    map.setView(center,zoom,{animate:false});assert.equal(markers().length,4);
+    const placed=markers().map(m=>{
+     const label=m.querySelector('.kp-ramp-kp-label');
+     const record=records.find(r=>r[0]===label.textContent);
+     const p=map.latLngToContainerPoint(record[1]);
+     const x=p.x+parseFloat(m.style.getPropertyValue('--ramp-x')),y=p.y+parseFloat(m.style.getPropertyValue('--ramp-y'));
+     return {x,y,label,record};
+    });
+    for(const [i,a] of placed.entries())for(const b of placed.slice(i+1))
+     assert(Math.abs(a.x-b.x)>=74||Math.abs(a.y-b.y)>=32,'Labels must not overlap: '+a.record[0]+' / '+b.record[0]);
+    for(const {label,record} of placed){
+     label.click();verify(record);
+     d.querySelector('.kp-ramp-kp-popup .leaflet-popup-close-button').click();
+     assert(!d.querySelector('.kp-ramp-kp-detail'));
+    }
+   }
+   const marker=markers().find(el=>el.textContent==='B2 520');
    marker.dispatchEvent(new w.KeyboardEvent('keypress',{key:'Enter',keyCode:13,charCode:13,bubbles:true}));
-   assert(d.querySelector('.kp-ramp-kp-detail'),'Keyboard selection opens the same popup');
-   map.setZoom(15,{animate:false});assert(!d.querySelector('.kp-ramp-kp-marker'));assert(!d.querySelector('.kp-ramp-kp-detail'));
-   map.setZoom(17,{animate:false});assert(d.querySelector('.kp-ramp-kp-marker'));assert(!d.querySelector('.kp-ramp-kp-detail'));
+   verify(records[3]);map.fire('preclick');assert(!d.querySelector('.kp-ramp-kp-detail'));
+
    const f=w.eval('D.sanyo.facilities.find(x=>x.name==="広島東IC")');
-   map.setView([f.lat,f.lng],16,{animate:false});await wait(100);
-   const ic=[...d.querySelectorAll('.fname')].find(x=>x.textContent==='広島東IC');assert(ic);ic.click();
-   const dialog=d.querySelector('.kp-jct-dialog');assert(dialog?.open);
-   assert.match(dialog.querySelector('img').src,/hiroshima_higashi\.webp/);
-   const diagramAction=dialog.querySelector('[data-kp-ramp-action]');assert(diagramAction);diagramAction.click();
-   assert(!dialog.open);assert(d.querySelector('.kp-ramp-kp-detail'));
-   const other=w.KPMAPFacilityDetails.content('sanyo',{name:'広島IC',type:'IC',point},{includeDiagram:false});
+   for(const record of records){
+    map.setView([f.lat,f.lng],16,{animate:false});await wait(100);
+    const ic=[...d.querySelectorAll('.fname')].find(x=>x.textContent==='広島東IC');assert(ic);ic.click();
+    const dialog=d.querySelector('.kp-jct-dialog');assert(dialog?.open);
+    assert.match(dialog.querySelector('img').src,/hiroshima_higashi\.webp/);
+    action(dialog,record[0]);assert(!dialog.open);verify(record);
+   }
+   const other=w.KPMAPFacilityDetails.content('sanyo',{name:'広島IC',type:'IC',point:center},{includeDiagram:false});
    assert(!other.querySelector('[data-kp-ramp-action]'));
    assert.equal(q.value,'279');assert.equal(w.eval('JSON.stringify(pickedKp)'),original);
    assert.equal(w.KPMAPKpRuler.getState().baseKp,ruler);
    assert.equal(JSON.stringify(w.KPMAPPinPlan.getState()),plan);assert.equal(app.storageWrites.length,storage);
    assert.deepEqual(app.errors,[]);
-   console.log('PASS: Hiroshima East ramp board, search and official IC dialog, map/keyboard selection, zoom/close, separate mainline and regulation',width);
+   console.log('PASS: all four boards via search, official diagram and map; separate anchors and hit areas at zoom 16/17; keyboard and mainline/PIN isolation',width);
   }finally{app.close();}
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,6 +1,8 @@
 #m .kp-ramp-kp-marker::after{content:"";position:absolute;top:50%;left:50%;width:9px;height:9px;transform:translate(-50%,-50%);background:#16725f;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #0c5847}
-#m .kp-ramp-kp-label{left:50%;bottom:14px;transform:translateX(-50%);background:#f4fff9;color:#145748;border-color:#23846e;letter-spacing:normal;font-weight:800;font-size:13px;padding:4px 7px;white-space:pre}
+#m .kp-ramp-kp-label{box-sizing:border-box;display:grid;place-items:center;left:calc(50% + var(--ramp-x,0px));top:calc(50% + var(--ramp-y,-32px));width:74px;height:32px;transform:translate(-50%,-50%);background:#f4fff9;color:#145748;border-color:#23846e;letter-spacing:normal;font-weight:800;font-size:13px;padding:0;white-space:pre}
+#m .kp-ramp-kp-leader{position:absolute;left:50%;top:50%;width:var(--ramp-length,0px);border-top:1px solid #16725f;transform:rotate(var(--ramp-angle,0rad));transform-origin:left center;pointer-events:none}
 #m .kp-ramp-kp-marker:is(.is-selected,:focus-visible) .kp-ramp-kp-label{color:#fff;background:#176451;border-color:#103f34}
 .kp-ramp-kp-detail details{margin-top:5px;color:#425860}
-.kp-ramp-kp-action{display:block;max-width:100%}
-@media(pointer:coarse){#m .kp-ramp-kp-label{padding:7px 9px}}
+.kp-ramp-kp-actions{display:grid;gap:5px;margin-top:6px}
+.kp-facility-detail .kp-ramp-kp-actions button{margin:0;min-height:30px;text-align:left}
+@media(pointer:coarse){.kp-facility-detail .kp-ramp-kp-actions button{min-height:36px}}
