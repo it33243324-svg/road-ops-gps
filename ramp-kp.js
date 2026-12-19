@@ -9,6 +9,9 @@
       point:[34.45157038606686,132.5447116814169],observed:'2025年5月',views:2,intersectionAngle:43.71},
     {label:'B2 480',way:149100478,destination:'広島東',
       point:[34.45177475970786,132.54365131806495],observed:'2025年5月',views:2,intersectionAngle:40.20},
+    {label:'B2 500',way:149100478,destination:'広島東',
+      point:[34.45176487244098,132.5434342987233],observed:'2025年5月',views:3,intersectionAngle:67.20,
+      evidenceNote:'交会角には裏側からの同一支柱の照合も含む。独立した位置推定。'},
     {label:'B2 520',way:149100478,destination:'広島東',
       point:[34.45176850938194,132.54321960117088],observed:'2025年5月',views:3,intersectionAngle:49.09}
   ];
@@ -30,6 +33,7 @@
       element('div',board.views+'視点・'+(board.views>2?'最大':'')+'交会角 '+board.intersectionAngle.toFixed(2)+'°'),
       element('div',board.point.map(n=>n.toFixed(7)).join(', ')),
       element('div','OpenStreetMap way '+board.way));
+    if(board.evidenceNote)details.append(element('div',board.evidenceNote));
     root.append(details);
     return root;
   }

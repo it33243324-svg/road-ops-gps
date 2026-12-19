@@ -4,6 +4,7 @@ const records=[
  ['A 300',[34.45090210977018,132.5445726250845],27480388,'2026年5月','2視点・交会角 79.69°','接続：E2上り入口'],
  ['B2 380',[34.45157038606686,132.5447116814169],149100478,'2025年5月','2視点・交会角 43.71°','行先：広島東'],
  ['B2 480',[34.45177475970786,132.54365131806495],149100478,'2025年5月','2視点・交会角 40.20°','行先：広島東'],
+ ['B2 500',[34.45176487244098,132.5434342987233],149100478,'2025年5月','3視点・最大交会角 67.20°','行先：広島東'],
  ['B2 520',[34.45176850938194,132.54321960117088],149100478,'2025年5月','3視点・最大交会角 49.09°','行先：広島東']
 ];
 (async()=>{
@@ -40,7 +41,8 @@ const records=[
     const detail=d.querySelector('.kp-ramp-kp-detail');assert(detail);
     assert.equal(detail.querySelector('strong').textContent,label);
     for(const item of [String(way),observed,angle,destination,'標識の位置（推定）'])assert(detail.textContent.includes(item),item);
-    assert.doesNotMatch(detail.textContent,/454645944|B2 500|A1-P2|撮影地点|132\.543189/);
+    assert.doesNotMatch(detail.textContent,/454645944|A1-P2|撮影地点|132\.543189/);
+    if(label==='B2 500')assert.match(detail.textContent,/裏側からの同一支柱の照合.*独立した位置推定/);
     if(label.startsWith('B2'))assert.doesNotMatch(detail.textContent,/上り|下り|入口|出口/);
     assert(!detail.querySelector('a'));
     const selected=markers().filter(m=>m.classList.contains('is-selected'));
@@ -58,7 +60,7 @@ const records=[
    }
    for(const zoom of [16,17]){
     map.closePopup();
-    map.setView(center,zoom,{animate:false});assert.equal(markers().length,4);
+    map.setView(center,zoom,{animate:false});assert.equal(markers().length,records.length);
     const placed=markers().map(m=>{
      const label=m.querySelector('.kp-ramp-kp-label');
      const record=records.find(r=>r[0]===label.textContent);
@@ -68,6 +70,11 @@ const records=[
     });
     for(const [i,a] of placed.entries())for(const b of placed.slice(i+1))
      assert(Math.abs(a.x-b.x)>=74||Math.abs(a.y-b.y)>=32,'Labels must not overlap: '+a.record[0]+' / '+b.record[0]);
+    const close=['B2 480','B2 500','B2 520'].map(name=>placed.find(a=>a.record[0]===name));
+    for(const [a,b] of [[close[0],close[1]],[close[1],close[2]]]){
+     const metres=map.distance(a.record[1],b.record[1]);
+     assert(metres>18&&metres<22,'The fixture covers a tightly spaced pair (~20 m)');
+    }
     for(const {label,record} of placed){
      label.click();verify(record);
      d.querySelector('.kp-ramp-kp-popup .leaflet-popup-close-button').click();
@@ -76,7 +83,7 @@ const records=[
    }
    const marker=markers().find(el=>el.textContent==='B2 520');
    marker.dispatchEvent(new w.KeyboardEvent('keypress',{key:'Enter',keyCode:13,charCode:13,bubbles:true}));
-   verify(records[3]);map.fire('preclick');assert(!d.querySelector('.kp-ramp-kp-detail'));
+   verify(records.find(r=>r[0]==='B2 520'));map.fire('preclick');assert(!d.querySelector('.kp-ramp-kp-detail'));
 
    const f=w.eval('D.sanyo.facilities.find(x=>x.name==="広島東IC")');
    for(const record of records){
@@ -92,7 +99,7 @@ const records=[
    assert.equal(w.KPMAPKpRuler.getState().baseKp,ruler);
    assert.equal(JSON.stringify(w.KPMAPPinPlan.getState()),plan);assert.equal(app.storageWrites.length,storage);
    assert.deepEqual(app.errors,[]);
-   console.log('PASS: all four boards via search, official diagram and map; separate anchors and hit areas at zoom 16/17; keyboard and mainline/PIN isolation',width);
+   console.log('PASS: all five boards via search, official diagram and map; separate anchors and hit areas at zoom 16/17; keyboard and mainline/PIN isolation',width);
   }finally{app.close();}
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});
