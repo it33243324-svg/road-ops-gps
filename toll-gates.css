@@ -1,0 +1,7 @@
+#m .kp-toll{pointer-events:auto}
+.kp-toll-icon{display:flex;align-items:center;justify-content:center;position:relative;box-sizing:border-box;width:24px;height:24px;background:#273550;color:white;border:2px solid white;border-radius:7px;box-shadow:0 1px 4px #10254069;font:800 16px/1 system-ui}
+.kp-toll-icon b{position:absolute;right:-8px;top:-8px;border-radius:9px;padding:2px 4px;background:#ffcf54;color:#252d41;font:800 10px/1 system-ui;border:1px solid #fff}
+.kp-toll-icon span{position:absolute;top:22px;white-space:nowrap;background:#fff;color:#233552;border:1px solid #273550;border-radius:5px;font:700 11px/16px system-ui;padding:0 4px}
+.kp-toll-detail a,.kp-toll-detail small{display:block}
+.kp-toll-detail small{color:#465265;margin-top:4px}
+.kp-toll-detail button{background:#273550;color:white;border:0;border-radius:7px;cursor:pointer}

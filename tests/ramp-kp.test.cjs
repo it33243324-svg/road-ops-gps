@@ -72,6 +72,10 @@ assert.equal(new Set(records.map(r=>r[0])).size,126);
   try{
    w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
    w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
+   map.setView([34.4511,132.54415],17,{animate:false});
+   const g=d.querySelector('#gmap');assert(g.disabled);
+   d.querySelector('.kp-ramp-kp-marker').click();assert(!g.disabled);
+   d.querySelector('.kp-ramp-kp-popup .leaflet-popup-close-button').click();assert(g.disabled);
    const q=d.querySelector('#q');q.value='279';q.dispatchEvent(new w.Event('input'));d.querySelector('#go').click();
    const original=w.eval('JSON.stringify(pickedKp)'),storage=app.storageWrites.length,
      plan=JSON.stringify(w.KPMAPPinPlan.getState()),ruler=w.KPMAPKpRuler.getState().baseKp;
@@ -117,6 +121,20 @@ assert.equal(new Set(records.map(r=>r[0])).size,126);
     if(label==='B1 520')assert.doesNotMatch(detail.textContent,/B2 520|27944971/);
     if(label!=='A 300')assert.doesNotMatch(detail.textContent,/上り|下り|入口|出口/);
     assert(!detail.querySelector('a,img'));
+    assert(!detail.querySelector('button'));
+    const google=d.querySelector('#gmap');
+    assert(!google.disabled);
+    assert(d.querySelector('.map-fullscreen-action span').textContent.includes(label));
+    assert(google);
+    const previous=w.open,opened=[];
+    w.open=(...args)=>opened.push(args);
+    try{google.click();d.querySelector('.map-fullscreen-google').click();}finally{w.open=previous;}
+    assert.equal(opened.length,2);assert.equal(opened[0][0],opened[1][0]);
+    const url=new URL(opened[0][0]);
+    assert.equal(url.origin,'https://www.google.com');
+    assert.equal(url.searchParams.get('query'),point.join(','));
+    assert.deepEqual([...url.searchParams.keys()],['api','query']);
+    assert.equal(google.title.includes('道路上補間'),interpolated);
     assert.equal(detail.textContent.includes('数字と板位置は確認済み。接頭辞は推定。'),label==='B2 460');
     const selected=markers().filter(m=>m.classList.contains('is-selected'));
     assert.equal(selected.length,1);
@@ -168,6 +186,8 @@ assert.equal(new Set(records.map(r=>r[0])).size,126);
      verify(record);directlySelected.add(record[0]);
      d.querySelector('.kp-ramp-kp-popup .leaflet-popup-close-button').click();
      assert(!d.querySelector('.kp-ramp-kp-detail'));
+     assert.equal(w.KPMAPRampKP.selected,null);
+     assert.equal(d.querySelector('#gmap').disabled,false);
     }
    }
    assert.deepEqual([...directlySelected].sort(),records.map(r=>r[0]).sort());

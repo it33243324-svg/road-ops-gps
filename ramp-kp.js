@@ -276,6 +276,20 @@
       }
     }
   }
+  // Use the existing Google Map control without changing mainline selection or PIN data.
+  let selected=null;
+  const google=document.getElementById('gmap');
+  const defaultTitle=google.title;
+  function selectRamp(board){
+    selected=board;
+    google.disabled=!selected&&!pickedKp;
+    google.title=board?readLabel(board)+' をGoogleマップで開く':defaultTitle;
+    window.dispatchEvent(new CustomEvent('kpmap-ramp-selected'));
+  }
+  function dismissRamp(){if(selected)markers.get(selected.label).marker.closePopup();}
+  window.addEventListener('kpmap-kp-selected',dismissRamp);
+  q.addEventListener('input',dismissRamp,true);
+  r.addEventListener('change',dismissRamp,true);
   const markers=new Map(boards.map(board=>{
     const icon=element('div',null,'kp-ramp-kp-icon');
     const label=element('span',board.label,'detail-label kp-ramp-kp-label');
@@ -289,7 +303,11 @@
       icon:L.divIcon({className:'kp-ramp-kp-marker'+(board.labelStatus?' kp-ramp-kp-'+board.labelStatus:''),iconSize:[20,20],iconAnchor:[10,10],popupAnchor:[0,-22],html:icon})
     }).bindPopup(()=>content(board),{autoPan:false,className:'kp-ramp-kp-popup'});
     marker.on('add',()=>marker.getElement()?.style.setProperty('--ramp-color',colors[seriesOf(board)]));
-    marker.on('popupopen popupclose',event=>marker.getElement()?.classList.toggle('is-selected',event.type==='popupopen'));
+    marker.on('popupopen popupclose',event=>{
+      const opened=event.type==='popupopen';
+      marker.getElement()?.classList.toggle('is-selected',opened);
+      if(opened||selected===board)selectRamp(opened?board:null);
+    });
     return [board.label,{board,marker}];
   }));
   // Keep the map pins at the actual board positions. Move only the labels
@@ -408,11 +426,14 @@
   document.addEventListener('click',reveal);
   map.on('moveend zoomend rotate resize',sync);
   map.on('unload',()=>{
+    window.removeEventListener('kpmap-kp-selected',dismissRamp);
+    q.removeEventListener('input',dismissRamp,true);
+    r.removeEventListener('change',dismissRamp,true);
     map.off('click',clearSeries);
     document.removeEventListener('click',reveal);
     map.off('moveend zoomend rotate resize',sync);
     for(const {marker} of markers.values())marker.remove();
   });
-  window.KPMAPRampKP={appendFacility};
+  window.KPMAPRampKP={appendFacility,get selected(){return selected;}};
   sync();
 })();

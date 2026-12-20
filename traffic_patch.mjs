@@ -317,13 +317,13 @@ html=html.replace('</head>','<style>.map-tools .map-aerial-toggle{position:absol
 // The ramp board pilot must not be shipped in a production build.
 const withRampKp=process.env.VERCEL_ENV!=='production'&&
   (process.env.VERCEL_ENV==='preview'||process.env.KPMAP_ENV==='test');
-for(const asset of ['ramp-kp.js','ramp-kp.css']){
+for(const asset of ['ramp-kp.js','ramp-kp.css','toll-gates.js','toll-gates.css']){
   if(withRampKp)fs.copyFileSync(asset,'dist/'+asset);
   else fs.rmSync('dist/'+asset,{force:true});
 }
 if(withRampKp){
-  html=html.replace('</head>','<link rel="stylesheet" href="/ramp-kp.css"></head>');
-  html=html.replace('</body>','<script src="/ramp-kp.js"></script></body>');
+  html=html.replace('</head>','<link rel="stylesheet" href="/ramp-kp.css"><link rel="stylesheet" href="/toll-gates.css"></head>');
+  html=html.replace('</body>','<script src="/toll-gates.js"></script><script src="/ramp-kp.js"></script></body>');
 }
 fs.copyFileSync('mobile-density.css','dist/mobile-density.css');
 html=html.replace('</head>','<link rel="stylesheet" href="/mobile-density.css"></head>');

@@ -205,7 +205,8 @@
   function syncSelected() {
     fullGoogle.disabled = gmap.disabled;
     fullGoogle.classList.toggle('gmap-selected-action', !gmap.disabled);
-    selectedLabel.textContent = typeof pickedKp !== 'undefined' && pickedKp ? pickedKp[2].toFixed(1) + ' KP 選択中' : 'KPを選択してください';
+    const ramp=window.KPMAPRampKP?.selected;
+    selectedLabel.textContent = ramp ? ramp.label+' 選択中' : typeof pickedKp !== 'undefined' && pickedKp ? pickedKp[2].toFixed(1) + ' KP 選択中' : 'KPを選択してください';
   }
   fullAction.onAdd = () => {
     const panel = L.DomUtil.create('div', 'map-fullscreen-action');
@@ -218,6 +219,7 @@
   };
   fullAction.addTo(map);
   window.addEventListener('kpmap-kp-selected',syncSelected);
+  window.addEventListener('kpmap-ramp-selected',syncSelected);
   new MutationObserver(syncSelected).observe(gmap, { attributes: true, attributeFilter: ['disabled'] });
   map.on('click', () => requestAnimationFrame(syncSelected));
   q.addEventListener('input', () => requestAnimationFrame(syncSelected));
