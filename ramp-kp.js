@@ -5,6 +5,17 @@
   const boards=[
     {label:'A 300',way:27480388,connection:'E2上り入口',
       point:[34.45090210977018,132.5445726250845],observed:'2026年5月',views:2,intersectionAngle:79.69},
+    {label:'A2 560',way:27944980,destination:'福山・岡山・広島空港方面',
+      point:[34.4509522307,132.5444379773],observed:'2026年5月',views:3,intersectionAngle:78.43},
+    {label:'A2 580',way:27944980,destination:'福山・岡山・広島空港方面',
+      point:[34.4509426621,132.5446585063],observed:'2026年5月',views:3,intersectionAngle:89.44,
+      evidenceNote:'同表記の板が2枚見える写真では、別の2写真と照合できた壁継ぎ目側の板だけを登録。'},
+    {label:'A2 600',way:27944980,destination:'福山・岡山・広島空港方面',
+      point:[34.4509209269,132.5448767546],observed:'2026年5月',views:3,intersectionAngle:80.84},
+    {label:'A2 620',way:27944980,destination:'福山・岡山・広島空港方面',
+      point:[34.4508882295,132.5450922369],observed:'2026年5月',views:2,intersectionAngle:65.22},
+    {label:'A2 640',way:27944980,destination:'福山・岡山・広島空港方面',
+      point:[34.4508456696,132.5453037246],observed:'2026年5月',views:2,intersectionAngle:31.43},
     {label:'B2 380',way:149100478,destination:'広島東',
       point:[34.45157038606686,132.5447116814169],observed:'2025年5月',views:2,intersectionAngle:43.71},
     {label:'B2 480',way:149100478,destination:'広島東',
@@ -13,7 +24,20 @@
       point:[34.45176487244098,132.5434342987233],observed:'2025年5月',views:3,intersectionAngle:67.20,
       evidenceNote:'交会角には裏側からの同一支柱の照合も含む。独立した位置推定。'},
     {label:'B2 520',way:149100478,destination:'広島東',
-      point:[34.45176850938194,132.54321960117088],observed:'2025年5月',views:3,intersectionAngle:49.09}
+      point:[34.45176850938194,132.54321960117088],observed:'2025年5月',views:3,intersectionAngle:49.09},
+    {label:'B2 540',way:149100478,destination:'広島東',
+      point:[34.4517837603,132.5430035155],observed:'2025年5月',views:2,intersectionAngle:58.09},
+    {label:'B2 560',way:149100478,destination:'広島東',
+      point:[34.451808047,132.5428116943],observed:'2025年5月',views:2,intersectionAngle:60.54,
+      evidenceNote:'板面1視点と、裏の取付金具で同じ支柱を確認した1視点を照合。'},
+    {label:'B2 580',way:149100478,destination:'広島東',
+      point:[34.4518492583,132.5426015139],observed:'2025年5月',views:3,intersectionAngle:88.81,
+      evidenceNote:'板面2視点と、裏面から同じ支柱を確認した1視点を照合。'}
+  ];
+  const ramps=[
+    {way:27480388,name:'A｜E2上り入口'},
+    {way:27944980,name:'A2｜福山・岡山・広島空港方面'},
+    {way:149100478,name:'B2｜広島東方面'}
   ];
   const element=(tag,text,cls)=>{
     const node=document.createElement(tag);
@@ -54,15 +78,23 @@
   const collides=(a,b)=>a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom+4&&a.bottom>b.top-4;
   const rect=(x,y,w,h)=>({left:x-w,right:x+w,top:y-h,bottom:y+h});
   const offsets=[[0,-32],[0,32],[-49,0],[49,0],[-48,-32],[48,-32],[-48,32],[48,32],[0,-68],[0,68],[-83,-32],[83,-32],[-83,32],[83,32]];
+  // Dense ramps need more rows than an isolated pair of boards. Keep the
+  // nearby placements first; use farther ones only if those are occupied.
+  const overflowOffsets=[0,-42,42,-84,84,-126,126,-168,168].flatMap(dx=>
+    [-68,68,-104,104,-140,140,-176,176].map(dy=>[dx,dy])
+  ).sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
+  const candidates=[...offsets,...overflowOffsets];
   function placeLabels(visible){
     const size=map.getSize();
     const occupied=visible.map(({p})=>rect(p.x,p.y,10,10));
-    for(const {marker,p} of visible){
+    const inside=p=>p.x>=0&&p.x<=size.x&&p.y>=0&&p.y<=size.y;
+    const ordered=visible.slice().sort((a,b)=>Number(inside(b.p))-Number(inside(a.p)));
+    for(const {marker,p} of ordered){
       const icon=marker.getElement();
       if(!icon)continue;
-      const onScreen=p.x>=0&&p.x<=size.x&&p.y>=0&&p.y<=size.y;
+      const onScreen=inside(p);
       let score=Infinity,chosen;
-      for(const [dx,dy] of offsets){
+      for(const [dx,dy] of candidates){
         const x=onScreen?Math.max(halfWidth+3,Math.min(size.x-halfWidth-3,p.x+dx)):p.x+dx;
         const y=onScreen?Math.max(halfHeight+3,Math.min(size.y-halfHeight-3,p.y+dy)):p.y+dy;
         const area=rect(x,y,halfWidth,halfHeight);
@@ -111,10 +143,19 @@
     if(key!==road||root.dataset.facilityName!==facility||!['IC','motorway_junction'].includes(item.type))return;
     const list=element('div',null,'kp-ramp-kp-actions');
     list.setAttribute('role','group');list.setAttribute('aria-label','ランプKPを地図で見る');
-    for(const board of boards){
-      const button=element('button','ランプKP '+board.label+' を地図で見る','kp-ramp-kp-action');
-      button.type='button';button.dataset.kpRampAction=board.label;
-      list.append(button);
+    for(const ramp of ramps){
+      const group=element('section',null,'kp-ramp-kp-group');
+      group.setAttribute('aria-label',ramp.name);
+      group.dataset.rampWay=ramp.way;
+      group.append(element('div',ramp.name,'kp-ramp-kp-group-title'));
+      const buttons=element('div',null,'kp-ramp-kp-buttons');
+      for(const board of boards.filter(board=>board.way===ramp.way)){
+        const button=element('button',board.label,'kp-ramp-kp-action');
+        button.type='button';button.dataset.kpRampAction=board.label;
+        button.setAttribute('aria-label','ランプKP '+board.label+' を地図で見る');
+        buttons.append(button);
+      }
+      group.append(buttons);list.append(group);
     }
     root.append(list);
   }

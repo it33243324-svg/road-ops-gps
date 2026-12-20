@@ -3,6 +3,10 @@
 #m .kp-ramp-kp-leader{position:absolute;left:50%;top:50%;width:var(--ramp-length,0px);border-top:1px solid #16725f;transform:rotate(var(--ramp-angle,0rad));transform-origin:left center;pointer-events:none}
 #m .kp-ramp-kp-marker:is(.is-selected,:focus-visible) .kp-ramp-kp-label{color:#fff;background:#176451;border-color:#103f34}
 .kp-ramp-kp-detail details{margin-top:5px;color:#425860}
-.kp-ramp-kp-actions{display:grid;gap:5px;margin-top:6px}
-.kp-facility-detail .kp-ramp-kp-actions button{margin:0;min-height:30px;text-align:left}
-@media(pointer:coarse){.kp-facility-detail .kp-ramp-kp-actions button{min-height:36px}}
+.kp-ramp-kp-actions{display:grid;gap:6px;margin-top:6px;min-width:0}
+.kp-jct-summary>.kp-ramp-kp-actions{flex-basis:100%}
+.kp-facility-search-popup .kp-ramp-kp-actions{max-height:min(32vh,235px);overflow:auto;overscroll-behavior:contain;padding:2px}
+.kp-ramp-kp-group-title{font-weight:750;font-size:11px}
+.kp-ramp-kp-buttons{display:flex;flex-wrap:wrap;gap:4px}
+.kp-ramp-kp-buttons .kp-ramp-kp-action{margin:0;padding:3px 7px;min-height:30px;white-space:pre}
+@media(pointer:coarse){.kp-ramp-kp-buttons .kp-ramp-kp-action{min-height:36px}}

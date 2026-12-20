@@ -2,10 +2,18 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),create=require(
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const records=[
  ['A 300',[34.45090210977018,132.5445726250845],27480388,'2026年5月','2視点・交会角 79.69°','接続：E2上り入口'],
+ ['A2 560',[34.4509522307,132.5444379773],27944980,'2026年5月','3視点・最大交会角 78.43°','行先：福山・岡山・広島空港方面'],
+ ['A2 580',[34.4509426621,132.5446585063],27944980,'2026年5月','3視点・最大交会角 89.44°','行先：福山・岡山・広島空港方面'],
+ ['A2 600',[34.4509209269,132.5448767546],27944980,'2026年5月','3視点・最大交会角 80.84°','行先：福山・岡山・広島空港方面'],
+ ['A2 620',[34.4508882295,132.5450922369],27944980,'2026年5月','2視点・交会角 65.22°','行先：福山・岡山・広島空港方面'],
+ ['A2 640',[34.4508456696,132.5453037246],27944980,'2026年5月','2視点・交会角 31.43°','行先：福山・岡山・広島空港方面'],
  ['B2 380',[34.45157038606686,132.5447116814169],149100478,'2025年5月','2視点・交会角 43.71°','行先：広島東'],
  ['B2 480',[34.45177475970786,132.54365131806495],149100478,'2025年5月','2視点・交会角 40.20°','行先：広島東'],
  ['B2 500',[34.45176487244098,132.5434342987233],149100478,'2025年5月','3視点・最大交会角 67.20°','行先：広島東'],
- ['B2 520',[34.45176850938194,132.54321960117088],149100478,'2025年5月','3視点・最大交会角 49.09°','行先：広島東']
+ ['B2 520',[34.45176850938194,132.54321960117088],149100478,'2025年5月','3視点・最大交会角 49.09°','行先：広島東'],
+ ['B2 540',[34.4517837603,132.5430035155],149100478,'2025年5月','2視点・交会角 58.09°','行先：広島東'],
+ ['B2 560',[34.451808047,132.5428116943],149100478,'2025年5月','2視点・交会角 60.54°','行先：広島東'],
+ ['B2 580',[34.4518492583,132.5426015139],149100478,'2025年5月','3視点・最大交会角 88.81°','行先：広島東']
 ];
 (async()=>{
  if(process.argv.includes('--production')){
@@ -33,6 +41,9 @@ const records=[
     return d.querySelector('.kp-facility-search-popup');
    };
    const action=(root,label)=>{
+    const groups=[...root.querySelectorAll('[data-ramp-way]')];
+    assert.deepEqual(groups.map(g=>Number(g.dataset.rampWay)),[27480388,27944980,149100478]);
+    for(const g of groups)assert.deepEqual([...g.querySelectorAll('button')].map(b=>b.textContent),records.filter(r=>r[2]===Number(g.dataset.rampWay)).map(r=>r[0]));
     const buttons=[...root.querySelectorAll('[data-kp-ramp-action]')];
     assert.deepEqual(buttons.map(b=>b.dataset.kpRampAction),records.map(r=>r[0]));
     buttons.find(b=>b.dataset.kpRampAction===label).click();
@@ -41,9 +52,10 @@ const records=[
     const detail=d.querySelector('.kp-ramp-kp-detail');assert(detail);
     assert.equal(detail.querySelector('strong').textContent,label);
     for(const item of [String(way),observed,angle,destination,'標識の位置（推定）'])assert(detail.textContent.includes(item),item);
-    assert.doesNotMatch(detail.textContent,/454645944|A1-P2|撮影地点|132\.543189/);
+    assert.doesNotMatch(detail.textContent,/454645944|A2 320|A1-P2|撮影地点|132\.543189/);
     if(label==='B2 500')assert.match(detail.textContent,/裏側からの同一支柱の照合.*独立した位置推定/);
-    if(label.startsWith('B2'))assert.doesNotMatch(detail.textContent,/上り|下り|入口|出口/);
+    if(label==='A2 580')assert.match(detail.textContent,/壁継ぎ目側の板だけ/);
+    if(label!=='A 300')assert.doesNotMatch(detail.textContent,/上り|下り|入口|出口/);
     assert(!detail.querySelector('a'));
     const selected=markers().filter(m=>m.classList.contains('is-selected'));
     assert.equal(selected.length,1);
@@ -70,10 +82,12 @@ const records=[
     });
     for(const [i,a] of placed.entries())for(const b of placed.slice(i+1))
      assert(Math.abs(a.x-b.x)>=74||Math.abs(a.y-b.y)>=32,'Labels must not overlap: '+a.record[0]+' / '+b.record[0]);
-    const close=['B2 480','B2 500','B2 520'].map(name=>placed.find(a=>a.record[0]===name));
-    for(const [a,b] of [[close[0],close[1]],[close[1],close[2]]]){
-     const metres=map.distance(a.record[1],b.record[1]);
-     assert(metres>18&&metres<22,'The fixture covers a tightly spaced pair (~20 m)');
+    for(const prefix of ['A2 ','B2 ']){
+     const close=placed.filter(a=>a.record[0].startsWith(prefix)).filter(a=>a.record[0]!=='B2 380');
+     for(let i=1;i<close.length;i++){
+      const metres=map.distance(close[i-1].record[1],close[i].record[1]);
+      assert(metres>16&&metres<24,'The fixture covers tightly spaced boards (~20 m)');
+     }
     }
     for(const {label,record} of placed){
      label.click();verify(record);
@@ -99,7 +113,7 @@ const records=[
    assert.equal(w.KPMAPKpRuler.getState().baseKp,ruler);
    assert.equal(JSON.stringify(w.KPMAPPinPlan.getState()),plan);assert.equal(app.storageWrites.length,storage);
    assert.deepEqual(app.errors,[]);
-   console.log('PASS: all five boards via search, official diagram and map; separate anchors and hit areas at zoom 16/17; keyboard and mainline/PIN isolation',width);
+   console.log('PASS: all 13 boards via search, official diagram and map; separate anchors and hit areas at zoom 16/17; keyboard and mainline/PIN isolation',width);
   }finally{app.close();}
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});
