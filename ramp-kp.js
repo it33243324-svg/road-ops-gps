@@ -16,6 +16,21 @@
       point:[34.4508882295,132.5450922369],observed:'2026年5月',views:2,intersectionAngle:65.22},
     {label:'A2 640',way:27944980,destination:'福山・岡山・広島空港方面',
       point:[34.4508456696,132.5453037246],observed:'2026年5月',views:2,intersectionAngle:31.43},
+    {label:'A2 660',way:27944980,destination:'福山・岡山・広島空港方面',
+      point:[34.4507870501,132.5455179448],observed:'2026年5月',views:3,intersectionAngle:84.05},
+    {label:'A2 680',way:27944980,destination:'福山・岡山・広島空港方面',
+      point:[34.4507190159,132.5457222917],observed:'2026年5月',views:3,intersectionAngle:77.38},
+    {label:'A2 700',way:27944980,destination:'福山・岡山・広島空港方面',
+      point:[34.4506400037,132.5459209128],observed:'2026年5月',views:3,intersectionAngle:73.16},
+    {label:'A2 720',way:27944980,destination:'福山・岡山・広島空港方面',
+      point:[34.4505498224,132.5461132066],observed:'2026年5月',views:3,intersectionAngle:71.03,
+      evidenceNote:'橋端の壁の板。隣接way 27944981にも撮影視点があるが、板は27944980側。'},
+    {label:'A2 740',way:27944981,destination:'福山・岡山・広島空港方面',
+      point:[34.450470079,132.5462894429],observed:'2026年5月',views:3,intersectionAngle:83.96,
+      evidenceNote:'A2の継続区間。板の前面2視点と裏の取付金具1視点を照合。'},
+    {label:'B1 520',way:149100478,destination:'広島東',
+      point:[34.4519614879,132.5421761856],observed:'2025年5月',views:2,intersectionAngle:48.95,
+      evidenceNote:'正面2視点で合流付近の白い板と壁の汚れを照合。板は共用区間149100478側の壁。'},
     {label:'B2 380',way:149100478,destination:'広島東',
       point:[34.45157038606686,132.5447116814169],observed:'2025年5月',views:2,intersectionAngle:43.71},
     {label:'B2 480',way:149100478,destination:'広島東',
@@ -32,12 +47,16 @@
       evidenceNote:'板面1視点と、裏の取付金具で同じ支柱を確認した1視点を照合。'},
     {label:'B2 580',way:149100478,destination:'広島東',
       point:[34.4518492583,132.5426015139],observed:'2025年5月',views:3,intersectionAngle:88.81,
-      evidenceNote:'板面2視点と、裏面から同じ支柱を確認した1視点を照合。'}
+      evidenceNote:'板面2視点と、裏面から同じ支柱を確認した1視点を照合。'},
+    {label:'B2 600',way:149100478,destination:'広島東',
+      point:[34.4518992772,132.542389254],observed:'2025年5月',views:2,intersectionAngle:83.62,
+      evidenceNote:'板の前面1視点と裏の取付金具1視点を照合。'}
   ];
   const ramps=[
-    {way:27480388,name:'A｜E2上り入口'},
-    {way:27944980,name:'A2｜福山・岡山・広島空港方面'},
-    {way:149100478,name:'B2｜広島東方面'}
+    {series:'A',name:'A｜E2上り入口'},
+    {series:'A2',name:'A2｜福山・岡山・広島空港方面'},
+    {series:'B1',name:'B1｜広島東方面'},
+    {series:'B2',name:'B2｜広島東方面'}
   ];
   const element=(tag,text,cls)=>{
     const node=document.createElement(tag);
@@ -146,10 +165,10 @@
     for(const ramp of ramps){
       const group=element('section',null,'kp-ramp-kp-group');
       group.setAttribute('aria-label',ramp.name);
-      group.dataset.rampWay=ramp.way;
+      group.dataset.rampSeries=ramp.series;
       group.append(element('div',ramp.name,'kp-ramp-kp-group-title'));
       const buttons=element('div',null,'kp-ramp-kp-buttons');
-      for(const board of boards.filter(board=>board.way===ramp.way)){
+      for(const board of boards.filter(board=>board.label.startsWith(ramp.series+' '))){
         const button=element('button',board.label,'kp-ramp-kp-action');
         button.type='button';button.dataset.kpRampAction=board.label;
         button.setAttribute('aria-label','ランプKP '+board.label+' を地図で見る');

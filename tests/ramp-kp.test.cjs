@@ -7,13 +7,20 @@ const records=[
  ['A2 600',[34.4509209269,132.5448767546],27944980,'2026年5月','3視点・最大交会角 80.84°','行先：福山・岡山・広島空港方面'],
  ['A2 620',[34.4508882295,132.5450922369],27944980,'2026年5月','2視点・交会角 65.22°','行先：福山・岡山・広島空港方面'],
  ['A2 640',[34.4508456696,132.5453037246],27944980,'2026年5月','2視点・交会角 31.43°','行先：福山・岡山・広島空港方面'],
+ ['A2 660',[34.4507870501,132.5455179448],27944980,'2026年5月','3視点・最大交会角 84.05°','行先：福山・岡山・広島空港方面'],
+ ['A2 680',[34.4507190159,132.5457222917],27944980,'2026年5月','3視点・最大交会角 77.38°','行先：福山・岡山・広島空港方面'],
+ ['A2 700',[34.4506400037,132.5459209128],27944980,'2026年5月','3視点・最大交会角 73.16°','行先：福山・岡山・広島空港方面'],
+ ['A2 720',[34.4505498224,132.5461132066],27944980,'2026年5月','3視点・最大交会角 71.03°','行先：福山・岡山・広島空港方面'],
+ ['A2 740',[34.450470079,132.5462894429],27944981,'2026年5月','3視点・最大交会角 83.96°','行先：福山・岡山・広島空港方面'],
+ ['B1 520',[34.4519614879,132.5421761856],149100478,'2025年5月','2視点・交会角 48.95°','行先：広島東'],
  ['B2 380',[34.45157038606686,132.5447116814169],149100478,'2025年5月','2視点・交会角 43.71°','行先：広島東'],
  ['B2 480',[34.45177475970786,132.54365131806495],149100478,'2025年5月','2視点・交会角 40.20°','行先：広島東'],
  ['B2 500',[34.45176487244098,132.5434342987233],149100478,'2025年5月','3視点・最大交会角 67.20°','行先：広島東'],
  ['B2 520',[34.45176850938194,132.54321960117088],149100478,'2025年5月','3視点・最大交会角 49.09°','行先：広島東'],
  ['B2 540',[34.4517837603,132.5430035155],149100478,'2025年5月','2視点・交会角 58.09°','行先：広島東'],
  ['B2 560',[34.451808047,132.5428116943],149100478,'2025年5月','2視点・交会角 60.54°','行先：広島東'],
- ['B2 580',[34.4518492583,132.5426015139],149100478,'2025年5月','3視点・最大交会角 88.81°','行先：広島東']
+ ['B2 580',[34.4518492583,132.5426015139],149100478,'2025年5月','3視点・最大交会角 88.81°','行先：広島東'],
+ ['B2 600',[34.4518992772,132.542389254],149100478,'2025年5月','2視点・交会角 83.62°','行先：広島東']
 ];
 (async()=>{
  if(process.argv.includes('--production')){
@@ -31,7 +38,7 @@ const records=[
    const q=d.querySelector('#q');q.value='279';q.dispatchEvent(new w.Event('input'));d.querySelector('#go').click();
    const original=w.eval('JSON.stringify(pickedKp)'),storage=app.storageWrites.length,
      plan=JSON.stringify(w.KPMAPPinPlan.getState()),ruler=w.KPMAPKpRuler.getState().baseKp;
-   const center=[34.4514,132.5443];
+   const center=[34.4514,132.54423];
    const markers=()=>[...d.querySelectorAll('.kp-ramp-kp-marker')];
    const list=d.querySelector('#facilitySearchResults'),input=d.querySelector('#facilitySearch');
    const openSearch=()=>{
@@ -41,9 +48,9 @@ const records=[
     return d.querySelector('.kp-facility-search-popup');
    };
    const action=(root,label)=>{
-    const groups=[...root.querySelectorAll('[data-ramp-way]')];
-    assert.deepEqual(groups.map(g=>Number(g.dataset.rampWay)),[27480388,27944980,149100478]);
-    for(const g of groups)assert.deepEqual([...g.querySelectorAll('button')].map(b=>b.textContent),records.filter(r=>r[2]===Number(g.dataset.rampWay)).map(r=>r[0]));
+    const groups=[...root.querySelectorAll('[data-ramp-series]')];
+    assert.deepEqual(groups.map(g=>g.dataset.rampSeries),['A','A2','B1','B2']);
+    for(const g of groups)assert.deepEqual([...g.querySelectorAll('button')].map(b=>b.textContent),records.filter(r=>r[0].startsWith(g.dataset.rampSeries+' ')).map(r=>r[0]));
     const buttons=[...root.querySelectorAll('[data-kp-ramp-action]')];
     assert.deepEqual(buttons.map(b=>b.dataset.kpRampAction),records.map(r=>r[0]));
     buttons.find(b=>b.dataset.kpRampAction===label).click();
@@ -55,6 +62,9 @@ const records=[
     assert.doesNotMatch(detail.textContent,/454645944|A2 320|A1-P2|撮影地点|132\.543189/);
     if(label==='B2 500')assert.match(detail.textContent,/裏側からの同一支柱の照合.*独立した位置推定/);
     if(label==='A2 580')assert.match(detail.textContent,/壁継ぎ目側の板だけ/);
+    if(label==='A2 720')assert.match(detail.textContent,/OpenStreetMap way 27944980.*板は27944980側/);
+    if(label==='A2 740')assert.match(detail.textContent,/OpenStreetMap way 27944981/);
+    if(label==='B1 520')assert.doesNotMatch(detail.textContent,/B2 520|27944971/);
     if(label!=='A 300')assert.doesNotMatch(detail.textContent,/上り|下り|入口|出口/);
     assert(!detail.querySelector('a'));
     const selected=markers().filter(m=>m.classList.contains('is-selected'));
@@ -113,7 +123,7 @@ const records=[
    assert.equal(w.KPMAPKpRuler.getState().baseKp,ruler);
    assert.equal(JSON.stringify(w.KPMAPPinPlan.getState()),plan);assert.equal(app.storageWrites.length,storage);
    assert.deepEqual(app.errors,[]);
-   console.log('PASS: all 13 boards via search, official diagram and map; separate anchors and hit areas at zoom 16/17; keyboard and mainline/PIN isolation',width);
+   console.log('PASS: all 20 boards via search, official diagram and map; separate anchors and hit areas at zoom 16/17; keyboard and mainline/PIN isolation',width);
   }finally{app.close();}
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});
