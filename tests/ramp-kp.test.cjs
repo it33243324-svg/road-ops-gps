@@ -152,6 +152,24 @@ assert.equal(new Set(records.map(r=>r[0])).size,126);
     const popup=openSearch();assert.equal(map.getZoom(),15,'Facility search preserves zoom');
     action(popup,series);
    }
+   for(const labels of [['B1 520','B2 600'],['A 300','A2 320'],['A1 620','A2 740','1号 600'],['C2 180','C1 400']]){
+    const mid=w.L.latLngBounds(labels.map(label=>records.find(r=>r[0]===label)[1])).getCenter();
+    for(const level of [17,18,19]){
+     if(labels[0]==='C2 180'&&level===19&&width===390){
+      map.setView(records.find(r=>r[0]==='C2 180')[1],level,{animate:false});
+      assert(markers().some(m=>m.textContent==='C2 180'&&!m.classList.contains('kp-ramp-kp-pin-only')));
+      assert(!markers().some(m=>m.textContent==='C1 400'));
+      continue;
+     }
+     map.setView(mid,level,{animate:false});
+     const visible=markers().filter(m=>!m.classList.contains('kp-ramp-kp-pin-only')).map(m=>m.textContent);
+     for(const label of labels)assert(visible.includes(label),[label,level,width,visible].join(' / '));
+    }
+   }
+   action(openSearch(),'B1');
+   map.setView([34.45193,132.54228],19,{animate:false});
+   for(const label of ['B1 520','B2 600'])assert(markers().some(m=>m.textContent===label&&!m.classList.contains('kp-ramp-kp-pin-only')));
+   action(openSearch(),'');
    const directlySelected=new Set(),selectedByLabel=new Set();
    for(const [zoom,at] of [[16,center],[17,[34.4511,132.54255]],[17,[34.45096,132.5460]],[18,[34.45195,132.54165]],[18,[34.4512,132.5432]],[18,[34.4513,132.54465]],[18,[34.4506,132.5459]],[18,[34.4502,132.5473]],[18,[34.44938,132.54175]],[18,[34.4500,132.54325]],[18,[34.4503,132.54465]],[19,[34.4502,132.5426]],[19,[34.45062,132.5434]],[19,[34.45164,132.54408]],[19,[34.4512,132.54472]]]){
     map.closePopup();
@@ -168,7 +186,7 @@ assert.equal(new Set(records.map(r=>r[0])).size,126);
     });
     const shown=placed.filter(p=>!p.pinOnly);
     assert(shown.length<=(zoom<17?5:zoom<18?10:16));
-    for(const {record} of shown)assert(Number(record[0].split(' ')[1])%100===0||record[0].startsWith('C2 '));
+    for(const {record} of shown)assert(Number(record[0].split(' ')[1])%100===0||record[0].startsWith('C2 ')||['B1 520','A2 320','A2 740','A1 620'].includes(record[0]));
     const roads=[];
     map.eachLayer(l=>{if(l.options?.rampWay&&!l.options.rampEdge)roads.push(l);});
     assert.equal(roads.length,33);

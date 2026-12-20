@@ -322,29 +322,69 @@
     const hundreds=members.filter(b=>boardNumber(b)%100===0);
     for(const board of hundreds.length?hundreds:[members[0]])landmarks.add(board.label);
   }
+  // Known end boards on connected ramps. These labels do not define a new KP boundary.
+  const transitions=[
+    ['B1 520','B2 600'],
+    ['A 300','A2 320'],
+    ['A1 620','A2 740','1号 600'],
+    ['C2 180','C1 400']
+  ];
+  const edgeOffsets=[[0,34],[0,-34],[-56,0],[56,0],[-48,34],[48,34],[-48,-34],[48,-34],
+    ...[70,-70,106,-106].flatMap(y=>[0,-48,48,-88,88].map(x=>[x,y])),
+    ...[-90,90].flatMap(x=>[0,36,-36].map(y=>[x,y]))];
   function placeLabels(visible){
     const size=map.getSize();
     const occupied=visible.map(({p})=>rect(p.x,p.y,9,9));
     const zoom=map.getZoom();
     const limit=zoom<17?5:zoom<18?10:16;
-    let shown=0;
+    const byLabel=new Map(visible.map(v=>[v.board.label,v]));
+    const placements=new Map(),priority=new Set();
+    const candidates=({p},choices)=>choices.map(([dx,dy])=>{
+      const x=p.x+dx,y=p.y+dy;
+      return {x,y,area:rect(x,y,halfWidth,halfHeight)};
+    }).filter(({area})=>area.left>=3&&area.right<=size.x-3&&area.top>=3&&area.bottom<=size.y-3&&
+      !occupied.some(r=>collides(area,r)));
+    const groups=transitions.map(labels=>labels.map(l=>byLabel.get(l)).filter(Boolean))
+      .filter(group=>group.length>=1&&(!active||group.some(v=>seriesOf(v.board)===active)));
+    const distance=group=>Math.min(...group.map(({p})=>Math.hypot(p.x-size.x/2,p.y-size.y/2)));
+    groups.sort((a,b)=>Number(a.length===1)-Number(b.length===1)||distance(a)-distance(b));
+    for(const group of groups){
+      for(const v of group)priority.add(v.board.label);
+      if(placements.size+group.length>limit)continue;
+      const options=group.map(v=>candidates(v,edgeOffsets));
+      // Reserve all labels together so a normal 100 m label cannot crowd out one side.
+      const plan=[];
+      function fit(i){
+        if(i===group.length)return true;
+        for(const choice of options[i]){
+          if(plan.some(p=>collides(p.area,choice.area)))continue;
+          plan.push(choice);
+          if(fit(i+1))return true;
+          plan.pop();
+        }
+        return false;
+      }
+      if(fit(0))group.forEach((v,i)=>{
+        placements.set(v.board.label,plan[i]);
+        occupied.push(plan[i].area);
+      });
+    }
+    for(const v of visible){
+      const {board}=v;
+      if(placements.size>=limit)break;
+      if(priority.has(board.label)||!landmarks.has(board.label)||(active&&active!==seriesOf(board)))continue;
+      const choice=candidates(v,offsets.slice(0,8))[0];
+      if(choice){placements.set(board.label,choice);occupied.push(choice.area);}
+    }
     for(const {marker,p,board} of visible){
       const icon=marker.getElement();
       if(!icon)continue;
-      let chosen;
-      if((!active||active===seriesOf(board))&&shown<limit&&landmarks.has(board.label)){
-        for(const [dx,dy] of offsets.slice(0,8)){
-          const x=p.x+dx,y=p.y+dy,area=rect(x,y,halfWidth,halfHeight);
-          if(area.left<3||area.right>size.x-3||area.top<3||area.bottom>size.y-3)continue;
-          if(occupied.some(r=>collides(area,r)))continue;
-          chosen={x,y,area};break;
-        }
-      }
+      const chosen=placements.get(board.label);
+      const counterpart=priority.has(board.label)&&!!chosen;
+      marker.setOpacity(active&&active!==seriesOf(board)&&!counterpart?0.53:1);
       icon.classList.toggle('kp-ramp-kp-pin-only',!chosen);
       if(!chosen)continue;
-      shown++;
       const {x,y,area}=chosen;
-      occupied.push(area);
       const dx=Math.max(area.left,Math.min(area.right,p.x))-p.x;
       const dy=Math.max(area.top,Math.min(area.bottom,p.y))-p.y;
       for(const [key,value] of Object.entries({
@@ -365,7 +405,6 @@
         if(!map.hasLayer(marker))marker.addTo(map);
         const selected=seriesOf(board)===active;
         marker.getElement()?.classList.toggle('kp-ramp-active',selected);
-        marker.setOpacity(active&&!selected?0.53:1);
         visible.push({...entry,p});
       }else if(map.hasLayer(marker))marker.remove();
     }
