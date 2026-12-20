@@ -1,0 +1,134 @@
+[
+  {
+    "label": "A2 320",
+    "way_id": "27480388",
+    "estimate": {
+      "lat": 34.45099753163753,
+      "lon": 132.54463359734316
+    },
+    "view_count": 3,
+    "label_status": "read"
+  },
+  {
+    "label": "A2 340",
+    "way_id": "27480388",
+    "estimate": {
+      "lat": 34.45112715071302,
+      "lon": 132.5447150482236
+    },
+    "view_count": 0,
+    "label_status": "interpolated",
+    "from_label": "A2 320",
+    "to_label": "A2 400"
+  },
+  {
+    "label": "A2 360",
+    "way_id": "27480388",
+    "estimate": {
+      "lat": 34.451275057629864,
+      "lon": 132.54471074207893
+    },
+    "view_count": 0,
+    "label_status": "interpolated",
+    "from_label": "A2 320",
+    "to_label": "A2 400"
+  },
+  {
+    "label": "A2 380",
+    "way_id": "27480388",
+    "estimate": {
+      "lat": 34.451416638638335,
+      "lon": 132.54465832897836
+    },
+    "view_count": 0,
+    "label_status": "interpolated",
+    "from_label": "A2 320",
+    "to_label": "A2 400"
+  },
+  {
+    "label": "A2 400",
+    "way_id": "27480388",
+    "estimate": {
+      "lat": 34.4515162982402,
+      "lon": 132.54452980044675
+    },
+    "view_count": 2,
+    "label_status": "read"
+  },
+  {
+    "label": "A2 420",
+    "way_id": "27480388",
+    "estimate": {
+      "lat": 34.45165275055411,
+      "lon": 132.54433821889356
+    },
+    "view_count": 0,
+    "label_status": "interpolated",
+    "from_label": "A2 400",
+    "to_label": "A2 460"
+  },
+  {
+    "label": "A2 440",
+    "way_id": "27480388",
+    "estimate": {
+      "lat": 34.4516392465761,
+      "lon": 132.5440791201322
+    },
+    "view_count": 0,
+    "label_status": "interpolated",
+    "from_label": "A2 400",
+    "to_label": "A2 460"
+  },
+  {
+    "label": "A2 460",
+    "way_id": "27480388",
+    "estimate": {
+      "lat": 34.451472237134645,
+      "lon": 132.5439460675708
+    },
+    "view_count": 3,
+    "label_status": "read"
+  },
+  {
+    "label": "A2 480",
+    "way_id": "27480388",
+    "estimate": {
+      "lat": 34.451302831260584,
+      "lon": 132.54388859628617
+    },
+    "view_count": 3,
+    "label_status": "read"
+  },
+  {
+    "label": "A2 500",
+    "way_id": "27480388",
+    "estimate": {
+      "lat": 34.45115103966848,
+      "lon": 132.543942501892
+    },
+    "view_count": 3,
+    "label_status": "read"
+  },
+  {
+    "label": "A2 520",
+    "way_id": "27480388",
+    "estimate": {
+      "lat": 34.45104874291934,
+      "lon": 132.54406291320885
+    },
+    "view_count": 3,
+    "label_status": "read"
+  },
+  {
+    "label": "A2 540",
+    "way_id": "27480388",
+    "estimate": {
+      "lat": 34.450938974903394,
+      "lon": 132.54422203828665
+    },
+    "view_count": 0,
+    "label_status": "interpolated",
+    "from_label": "A2 520",
+    "to_label": "A2 560"
+  }
+]

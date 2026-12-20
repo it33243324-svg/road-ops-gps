@@ -29,7 +29,11 @@ const order=['A','A1','A2','B1','B2','C1','C2','1号','2号','3号','4号'];
 records.push(...incoming.map(x=>[x.label,[x.estimate.lat,x.estimate.lon],Number(x.way_id),'保存画像で照合',
   x.view_count+'視点・'+(x.view_count>2?'最大':'')+'交会角 '+x.crossing_angle_deg.toFixed(2)+'°','行先：'+x.direction]));
 const next=require('./fixtures/hiroshima-east-ramp-63.json');
-const nextByLabel=new Map(next.map(x=>[x.label,x]));
+const loop=require('./fixtures/hiroshima-east-a2-loop.json');
+assert.equal(loop.length,12);
+assert.equal(loop.filter(x=>x.label_status==='interpolated').length,6);
+const additional=[...next,...loop];
+const nextByLabel=new Map(additional.map(x=>[x.label,x]));
 assert.equal(next.length,63);
 assert.deepEqual(Object.fromEntries(['read','number_inferred','interpolated'].map(status=>
  [status,next.filter(x=>x.label_status===status).length])),{read:47,number_inferred:3,interpolated:13});
@@ -43,12 +47,18 @@ for(const x of next.filter(x=>x.label_status==='interpolated')){
  assert.equal(a.label_status,'read');assert.equal(b.label_status,'read');
  assert.equal(x.view_count,0);
 }
-records.push(...next.map(x=>[x.label,[x.estimate.lat,x.estimate.lon],Number(x.way_id),
+directions.A2='福山・岡山・広島空港方面';
+for(const row of loop.filter(x=>x.label_status==='interpolated')){
+ for(const endpoint of [row.from_label,row.to_label]){
+  assert(loop.some(x=>x.label===endpoint&&x.label_status==='read')||records.some(r=>r[0]===endpoint));
+ }
+}
+records.push(...additional.map(x=>[x.label,[x.estimate.lat,x.estimate.lon],Number(x.way_id),
  x.label_status==='read'?'保存画像で板面を判読':x.label_status==='number_inferred'?'保存写真で板位置を照合（番号未判読）':'道路上補間（参考点）',
  x.view_count?x.view_count+'視点':'補間の根拠：'+x.from_label+'〜'+x.to_label,'行先：'+directions[seriesOf(x.label)]]));
 records.sort((a,b)=>order.indexOf(seriesOf(a[0]))-order.indexOf(seriesOf(b[0]))||
  Number(a[0].split(' ').at(-1))-Number(b[0].split(' ').at(-1)));
-assert.equal(new Set(records.map(r=>r[0])).size,114);
+assert.equal(new Set(records.map(r=>r[0])).size,126);
 (async()=>{
  if(process.argv.includes('--production')){
   const html=fs.readFileSync('dist/index.html','utf8');
@@ -100,7 +110,8 @@ assert.equal(new Set(records.map(r=>r[0])).size,114);
     }
     if(row?.label_status==='number_inferred')assert.match(detail.textContent,/番号は推定/);
     for(const item of [String(way),observed,angle,destination,...(interpolated?[]:['標識の位置（推定）'])])assert(detail.textContent.includes(item),item);
-    assert.doesNotMatch(detail.textContent,/454645944|A2 320|A1-P2|撮影地点|132\.543189/);
+    assert.doesNotMatch(detail.textContent,/454645944|A1-P2|撮影地点|132\.543189/);
+    assert.equal(detail.textContent.includes('約14m'),['A2 340','A2 360','A2 380','A2 420','A2 440'].includes(label));
     if(label==='B2 500')assert.match(detail.textContent,/裏側からの同一支柱の照合.*独立した位置推定/);
     if(label==='A2 580')assert.match(detail.textContent,/壁継ぎ目側の板だけ/);
     if(label==='A2 720')assert.match(detail.textContent,/OpenStreetMap way 27944980.*板は27944980側/);
@@ -128,7 +139,7 @@ assert.equal(new Set(records.map(r=>r[0])).size,114);
     verify(record);
    }
    const directlySelected=new Set(),selectedByLabel=new Set();
-   for(const [zoom,at] of [[16,center],[17,[34.4511,132.54255]],[17,[34.45096,132.5460]],[18,[34.45195,132.54165]],[18,[34.4512,132.5432]],[18,[34.4513,132.54465]],[18,[34.4506,132.5459]],[18,[34.4502,132.5473]],[18,[34.44938,132.54175]],[18,[34.4500,132.54325]],[18,[34.4503,132.54465]],[19,[34.4502,132.5426]],[19,[34.45062,132.5434]]]){
+   for(const [zoom,at] of [[16,center],[17,[34.4511,132.54255]],[17,[34.45096,132.5460]],[18,[34.45195,132.54165]],[18,[34.4512,132.5432]],[18,[34.4513,132.54465]],[18,[34.4506,132.5459]],[18,[34.4502,132.5473]],[18,[34.44938,132.54175]],[18,[34.4500,132.54325]],[18,[34.4503,132.54465]],[19,[34.4502,132.5426]],[19,[34.45062,132.5434]],[19,[34.45164,132.54408]],[19,[34.4512,132.54472]]]){
     map.closePopup();
     map.setView(at,zoom,{animate:false});
     const {x:width,y:height}=map.getSize();
@@ -175,7 +186,7 @@ assert.equal(new Set(records.map(r=>r[0])).size,114);
    assert.equal(w.KPMAPKpRuler.getState().baseKp,ruler);
    assert.equal(JSON.stringify(w.KPMAPPinPlan.getState()),plan);assert.equal(app.storageWrites.length,storage);
    assert.deepEqual(app.errors,[]);
-   console.log('PASS: all 114 points via search, official diagram and map; separate anchors and hit areas at zoom 16–19; keyboard and mainline/PIN isolation',width);
+   console.log('PASS: all 126 points via search, official diagram and map; separate anchors and hit areas at zoom 16–19; keyboard and mainline/PIN isolation',width);
   }finally{app.close();}
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});

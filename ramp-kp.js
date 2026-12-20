@@ -139,6 +139,18 @@
     {label:'1号 580',way:1472223414,point:[34.45038529580063,132.54620943068596],views:2},
     {label:'1号 600',way:1472223414,point:[34.450349862497575,132.54637876998922],views:2},
     {label:'1号 500',way:24238057,point:[34.45064905410651,132.54538601321704],views:2,labelStatus:"number_inferred"},
+    {label:'A2 320',way:27480388,point:[34.45099753163753,132.54463359734316],views:3},
+    {label:'A2 340',way:27480388,point:[34.45112715071302,132.5447150482236],views:0,labelStatus:'interpolated',fromLabel:'A2 320',toLabel:'A2 400',distanceWarning:true},
+    {label:'A2 360',way:27480388,point:[34.451275057629864,132.54471074207893],views:0,labelStatus:'interpolated',fromLabel:'A2 320',toLabel:'A2 400',distanceWarning:true},
+    {label:'A2 380',way:27480388,point:[34.451416638638335,132.54465832897836],views:0,labelStatus:'interpolated',fromLabel:'A2 320',toLabel:'A2 400',distanceWarning:true},
+    {label:'A2 400',way:27480388,point:[34.4515162982402,132.54452980044675],views:2},
+    {label:'A2 420',way:27480388,point:[34.45165275055411,132.54433821889356],views:0,labelStatus:'interpolated',fromLabel:'A2 400',toLabel:'A2 460',distanceWarning:true},
+    {label:'A2 440',way:27480388,point:[34.4516392465761,132.5440791201322],views:0,labelStatus:'interpolated',fromLabel:'A2 400',toLabel:'A2 460',distanceWarning:true},
+    {label:'A2 460',way:27480388,point:[34.451472237134645,132.5439460675708],views:3},
+    {label:'A2 480',way:27480388,point:[34.451302831260584,132.54388859628617],views:3},
+    {label:'A2 500',way:27480388,point:[34.45115103966848,132.543942501892],views:3},
+    {label:'A2 520',way:27480388,point:[34.45104874291934,132.54406291320885],views:3},
+    {label:'A2 540',way:27480388,point:[34.450938974903394,132.54422203828665],views:0,labelStatus:'interpolated',fromLabel:'A2 520',toLabel:'A2 560'},
     {label:'1号 180',way:24238057,point:[34.45018988631864,132.54265054393545],views:0,labelStatus:"interpolated",fromLabel:"1号 160",toLabel:"1号 200"},
     {label:'1号 280',way:24238057,point:[34.45085504953362,132.5433777609127],views:0,labelStatus:"interpolated",fromLabel:"1号 240",toLabel:"1号 340"},
     {label:'1号 300',way:24238057,point:[34.45098316812036,132.54352662882894],views:0,labelStatus:"interpolated",fromLabel:"1号 240",toLabel:"1号 340"},
@@ -156,7 +168,7 @@
   const existingDirections=new Map(addedBoards.filter(board=>/^[1-4]号$/.test(seriesOf(board)))
     .map(board=>[seriesOf(board),board.destination]));
   const boards=[...existingBoards,...addedBoards,...nextBoards.map(board=>({
-    ...board,hasReadStatus:!board.labelStatus,destination:existingDirections.get(seriesOf(board))
+    ...board,hasReadStatus:!board.labelStatus,destination:seriesOf(board)==='A2'?'福山・岡山・広島空港方面':existingDirections.get(seriesOf(board))
   }))];
   const seriesTitles={A:'A｜E2上り入口',A2:'A2｜福山・岡山・広島空港方面',B1:'B1｜広島東方面',B2:'B2｜広島東方面'};
   const ramps=boards.reduce((groups,board)=>{
@@ -191,13 +203,14 @@
       root.append(element('div','道路上補間（参考点）'),
         element('div','標識の実在と板位置は写真未確認。'),
         element('div','補間の根拠：'+basis(board)));
+      if(board.distanceWarning)root.append(element('div','A2 400前後は道なりの距離と番号差に約14mのずれがあり、補間位置は参考値です。'));
     }else{
       root.append(element('div','標識の位置（推定）'));
       if(numberInferred)root.append(element('div','板位置を写真から推定。番号は推定。'));
     }
     const details=element('details');
     details.append(element('summary',interpolated?'補間と座標の根拠':'位置と判読の根拠'));
-    if(interpolated)details.append(element('div','同一way・同一系列で分合流のない区間を道なりに補間。'));
+    if(interpolated)details.append(element('div','同一系列で分合流のない区間を道なりに補間。'));
     else{
       details.append(element('div',numberInferred?'保存写真で板位置を照合（番号未判読）':
         board.observed?board.observed+'の保存画像で判読':board.hasReadStatus?'保存画像で板面を判読':'保存画像で照合'));
