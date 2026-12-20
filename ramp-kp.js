@@ -88,7 +88,76 @@
   ];
   const seriesOf=board=>board.label.slice(0,board.label.lastIndexOf(' '));
   const boardNumber=board=>Number(board.label.slice(board.label.lastIndexOf(' ')+1));
-  const boards=[...existingBoards,...addedBoards];
+  const nextBoards=[
+    {label:'3号 40',way:114673845,point:[34.449287595884115,132.5415335385808],views:2},
+    {label:'3号 80',way:114673845,point:[34.44957825685505,132.54179787215185],views:2},
+    {label:'3号 140',way:114673516,point:[34.449984324419155,132.54224190500554],views:3},
+    {label:'4号 100',way:28664559,point:[34.44949951981323,132.54232588827261],views:2},
+    {label:'4号 120',way:28664559,point:[34.44960490968295,132.5425010089215],views:2},
+    {label:'1号 160',way:24238057,point:[34.45008083643128,132.5424757161288],views:2},
+    {label:'2号 260',way:105261979,point:[34.450442029077614,132.5435804887059],views:2},
+    {label:'3号 60',way:114673845,point:[34.449438402140814,132.54166107904115],views:2},
+    {label:'3号 100',way:114673516,point:[34.449714430010374,132.54194967020211],views:3},
+    {label:'3号 120',way:114673516,point:[34.44985016212702,132.54209609406368],views:3},
+    {label:'3号 160',way:114673516,point:[34.45012115924008,132.54239038039603],views:2},
+    {label:'3号 180',way:114673516,point:[34.45025693817228,132.5425369489191],views:2},
+    {label:'3号 200',way:114673516,point:[34.45039674805845,132.54266177784777],views:3},
+    {label:'3号 220',way:114673516,point:[34.45054940296697,132.5427450275055],views:2},
+    {label:'1号 140',way:24238057,point:[34.44994427794669,132.54232964058153],views:2},
+    {label:'1号 200',way:24238057,point:[34.45034459537036,132.54276435604388],views:3},
+    {label:'1号 220',way:24238057,point:[34.450481181411845,132.5429134341555],views:3},
+    {label:'2号 100',way:105261979,point:[34.44958205148001,132.54219192888974],views:2},
+    {label:'2号 120',way:105261979,point:[34.449710673960524,132.54234323969763],views:3},
+    {label:'2号 140',way:105261979,point:[34.44983250982655,132.54250057694276],views:3},
+    {label:'2号 160',way:105261979,point:[34.4499499576611,132.54267087435164],views:2},
+    {label:'2号 200',way:105261979,point:[34.45015603571344,132.5430171780695],views:2},
+    {label:'2号 220',way:105261979,point:[34.45024977766466,132.5432031863754],views:3},
+    {label:'2号 240',way:105261979,point:[34.45033740602099,132.5433927467802],views:3},
+    {label:'2号 280',way:105261979,point:[34.45058012285568,132.54372912817016],views:2},
+    {label:'2号 340',way:105261979,point:[34.451131156837924,132.5438104138248],views:2},
+    {label:'2号 360',way:105261979,point:[34.451293703079564,132.54369985751055],views:2},
+    {label:'4号 280',way:28664559,point:[34.4501858258499,132.54407785107378],views:2},
+    {label:'3号 260',way:114673516,point:[34.45087488581034,132.54272440244634],views:2},
+    {label:'3号 280',way:114673516,point:[34.45101923792167,132.54261636691422],views:2},
+    {label:'4号 220',way:28664559,point:[34.44999649026583,132.54347694783635],views:2},
+    {label:'4号 240',way:28664559,point:[34.450062446893554,132.5436749243394],views:3},
+    {label:'4号 300',way:28664559,point:[34.45023189601383,132.54428312149335],views:2},
+    {label:'1号 340',way:24238057,point:[34.4512142262292,132.54386297269662],views:2},
+    {label:'1号 380',way:24238057,point:[34.45125479396476,132.54432312690668],views:3},
+    {label:'1号 400',way:24238057,point:[34.45120476793708,132.5445383371548],views:2},
+    {label:'1号 120',way:24238057,point:[34.44980965029939,132.54218201471687],views:2},
+    {label:'1号 80',way:149100485,point:[34.44954058954871,132.5418844260644],views:2},
+    {label:'3号 20',way:114673845,point:[34.44912363210031,132.54140572464036],views:2},
+    {label:'1号 100',way:24238057,point:[34.44967229530392,132.54203328652386],views:3},
+    {label:'1号 260',way:24238057,point:[34.45074923703053,132.5432064530146],views:2,labelStatus:"number_inferred"},
+    {label:'1号 360',way:24238057,point:[34.45125845393897,132.54409375846984],views:3},
+    {label:'4号 160',way:28664559,point:[34.44977876735749,132.5428750606454],views:2},
+    {label:'4号 260',way:28664559,point:[34.45012802619904,132.54387731457254],views:3,labelStatus:"number_inferred"},
+    {label:'1号 480',way:24238057,point:[34.45074728891754,132.5452292304878],views:2},
+    {label:'1号 520',way:1472223414,point:[34.45054738457187,132.54558955968733],views:2},
+    {label:'1号 540',way:1472223414,point:[34.45048301347831,132.54579404215977],views:2},
+    {label:'1号 580',way:1472223414,point:[34.45038529580063,132.54620943068596],views:2},
+    {label:'1号 600',way:1472223414,point:[34.450349862497575,132.54637876998922],views:2},
+    {label:'1号 500',way:24238057,point:[34.45064905410651,132.54538601321704],views:2,labelStatus:"number_inferred"},
+    {label:'1号 180',way:24238057,point:[34.45018988631864,132.54265054393545],views:0,labelStatus:"interpolated",fromLabel:"1号 160",toLabel:"1号 200"},
+    {label:'1号 280',way:24238057,point:[34.45085504953362,132.5433777609127],views:0,labelStatus:"interpolated",fromLabel:"1号 240",toLabel:"1号 340"},
+    {label:'1号 300',way:24238057,point:[34.45098316812036,132.54352662882894],views:0,labelStatus:"interpolated",fromLabel:"1号 240",toLabel:"1号 340"},
+    {label:'1号 320',way:24238057,point:[34.45109810678958,132.54369018602281],views:0,labelStatus:"interpolated",fromLabel:"1号 240",toLabel:"1号 340"},
+    {label:'1号 420',way:24238057,point:[34.45107967267323,132.5447101949693],views:0,labelStatus:"interpolated",fromLabel:"1号 400",toLabel:"1号 480"},
+    {label:'1号 440',way:24238057,point:[34.450964784600295,132.54487998929787],views:0,labelStatus:"interpolated",fromLabel:"1号 400",toLabel:"1号 480"},
+    {label:'1号 460',way:24238057,point:[34.450838980113105,132.54503833483034],views:0,labelStatus:"interpolated",fromLabel:"1号 400",toLabel:"1号 480"},
+    {label:'1号 560',way:1472223414,point:[34.45039425017587,132.54598810066284],views:0,labelStatus:"interpolated",fromLabel:"1号 540",toLabel:"1号 580"},
+    {label:'2号 180',way:105261979,point:[34.45007743883365,132.5428237949271],views:0,labelStatus:"interpolated",fromLabel:"2号 160",toLabel:"2号 200"},
+    {label:'2号 300',way:105261979,point:[34.45076230178507,132.54378343353133],views:0,labelStatus:"interpolated",fromLabel:"2号 280",toLabel:"2号 340"},
+    {label:'2号 320',way:105261979,point:[34.4509414594753,132.5438025299074],views:0,labelStatus:"interpolated",fromLabel:"2号 280",toLabel:"2号 340"},
+    {label:'4号 180',way:28664559,point:[34.44988305186147,132.54305761655013],views:0,labelStatus:"interpolated",fromLabel:"4号 160",toLabel:"4号 220"},
+    {label:'4号 200',way:28664559,point:[34.449957616535954,132.5432583675968],views:0,labelStatus:"interpolated",fromLabel:"4号 160",toLabel:"4号 220"}
+  ];
+  const existingDirections=new Map(addedBoards.filter(board=>/^[1-4]号$/.test(seriesOf(board)))
+    .map(board=>[seriesOf(board),board.destination]));
+  const boards=[...existingBoards,...addedBoards,...nextBoards.map(board=>({
+    ...board,hasReadStatus:!board.labelStatus,destination:existingDirections.get(seriesOf(board))
+  }))];
   const seriesTitles={A:'A｜E2上り入口',A2:'A2｜福山・岡山・広島空港方面',B1:'B1｜広島東方面',B2:'B2｜広島東方面'};
   const ramps=boards.reduce((groups,board)=>{
       const series=seriesOf(board);
@@ -98,7 +167,12 @@
     },new Map());
   const seriesOrder=['A','A1','A2','B1','B2','C1','C2','1号','2号','3号','4号'];
   const orderedSeries=[...new Set([...seriesOrder,...ramps.keys()])].filter(series=>ramps.has(series));
-  const readLabel=board=>board.label+(board.prefixEstimated?'（接頭辞推定）':'');
+  const statusText={number_inferred:'番号推定',interpolated:'道路上補間'};
+  const readLabel=board=>{
+    const status=board.prefixEstimated?'接頭辞推定':statusText[board.labelStatus];
+    return board.label+(status?'（'+status+'）':'');
+  };
+  const basis=board=>board.fromLabel+'〜'+board.toLabel;
   const element=(tag,text,cls)=>{
     const node=document.createElement(tag);
     if(text)node.textContent=text;
@@ -111,12 +185,26 @@
     if(board.prefixEstimated)root.append(element('div','数字と板位置は確認済み。接頭辞は推定。'));
     if(board.connection)root.append(element('div','接続：'+board.connection));
     if(board.destination)root.append(element('div','行先：'+board.destination));
-    root.append(element('div','標識の位置（推定）'));
+    const interpolated=board.labelStatus==='interpolated';
+    const numberInferred=board.labelStatus==='number_inferred';
+    if(interpolated){
+      root.append(element('div','道路上補間（参考点）'),
+        element('div','標識の実在と板位置は写真未確認。'),
+        element('div','補間の根拠：'+basis(board)));
+    }else{
+      root.append(element('div','標識の位置（推定）'));
+      if(numberInferred)root.append(element('div','板位置を写真から推定。番号は推定。'));
+    }
     const details=element('details');
-    details.append(element('summary','位置と判読の根拠'),
-      element('div',board.observed?board.observed+'の保存画像で判読':'保存画像で照合'),
-      element('div',board.views+'視点・'+(board.views>2?'最大':'')+'交会角 '+board.intersectionAngle.toFixed(2)+'°'),
-      element('div',board.point.map(n=>n.toFixed(7)).join(', ')),
+    details.append(element('summary',interpolated?'補間と座標の根拠':'位置と判読の根拠'));
+    if(interpolated)details.append(element('div','同一way・同一系列で分合流のない区間を道なりに補間。'));
+    else{
+      details.append(element('div',numberInferred?'保存写真で板位置を照合（番号未判読）':
+        board.observed?board.observed+'の保存画像で判読':board.hasReadStatus?'保存画像で板面を判読':'保存画像で照合'));
+      details.append(element('div',board.views+'視点'+(Number.isFinite(board.intersectionAngle)?
+        '・'+(board.views>2?'最大':'')+'交会角 '+board.intersectionAngle.toFixed(2)+'°':'')));
+    }
+    details.append(element('div',board.point.map(n=>n.toFixed(7)).join(', ')),
       element('div','OpenStreetMap way '+board.way));
     if(board.evidenceNote)details.append(element('div',board.evidenceNote));
     root.append(details);
@@ -126,11 +214,12 @@
     const icon=element('div',null,'kp-ramp-kp-icon');
     const label=element('span',board.label,'detail-label kp-ramp-kp-label');
     if(board.prefixEstimated)label.dataset.prefixEstimated='';
+    if(board.labelStatus)label.dataset.kpStatus=board.labelStatus;
     icon.append(element('i',null,'kp-ramp-kp-leader'),label);
     const marker=L.marker(board.point,{
       pane:'facilityPane',keyboard:true,bubblingMouseEvents:false,zIndexOffset:250,
       title:facility+' ランプKP '+readLabel(board),
-      icon:L.divIcon({className:'kp-ramp-kp-marker',iconSize:[20,20],iconAnchor:[10,10],popupAnchor:[0,-22],html:icon})
+      icon:L.divIcon({className:'kp-ramp-kp-marker'+(board.labelStatus?' kp-ramp-kp-'+board.labelStatus:''),iconSize:[20,20],iconAnchor:[10,10],popupAnchor:[0,-22],html:icon})
     }).bindPopup(()=>content(board),{autoPan:false,className:'kp-ramp-kp-popup'});
     marker.on('popupopen popupclose',event=>marker.getElement()?.classList.toggle('is-selected',event.type==='popupopen'));
     return [board.label,{board,marker}];
@@ -165,7 +254,7 @@
       }
       // In particularly dense views, try the edges of occupied boxes as
       // well. This finds free space without needing to move a board's pin.
-      if(score>=1000){
+      if(score>=1000&&visible.length<=65){
         const xs=[halfWidth+3,size.x-halfWidth-3,p.x],ys=[halfHeight+3,size.y-halfHeight-3,p.y];
         for(const r of occupied){
           xs.push(r.left-halfWidth-4,r.right+halfWidth+4);
@@ -241,6 +330,8 @@
         const button=element('button',board.label,'kp-ramp-kp-action');
         button.type='button';button.dataset.kpRampAction=board.label;
         if(board.prefixEstimated)button.dataset.prefixEstimated='';
+        if(board.labelStatus)button.dataset.kpStatus=board.labelStatus;
+        if(board.labelStatus==='interpolated')button.title='補間の根拠：'+basis(board);
         button.setAttribute('aria-label','ランプKP '+readLabel(board)+' を地図で見る');
         buttons.append(button);
       }

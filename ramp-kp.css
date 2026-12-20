@@ -16,3 +16,14 @@
 
 #m .kp-ramp-kp-pin-only .kp-ramp-kp-label,#m .kp-ramp-kp-pin-only .kp-ramp-kp-leader{display:none}
 #m .kp-ramp-kp-pin-only.is-selected::after{background:#fff;border-color:#16725f;box-shadow:0 0 0 2px #103f34}
+#m .kp-ramp-kp-label[data-kp-status]{grid-template-rows:1fr 11px}
+.kp-ramp-kp-label[data-kp-status]::after,.kp-ramp-kp-action[data-kp-status]::after{display:block;font-size:9px;line-height:1}
+.kp-ramp-kp-label[data-kp-status="number_inferred"]::after,.kp-ramp-kp-action[data-kp-status="number_inferred"]::after{content:"番号推定"}
+.kp-ramp-kp-label[data-kp-status="interpolated"]::after,.kp-ramp-kp-action[data-kp-status="interpolated"]::after{content:"道路上補間"}
+#m .kp-ramp-kp-interpolated::after{transform:translate(-50%,-50%) rotate(45deg);border:2px dashed #5e3b86;border-radius:1px;background:#fcf8ff;box-shadow:none}
+#m .kp-ramp-kp-interpolated.is-selected::after{background:#dac6f3;border-color:#442867;box-shadow:none}
+#m .kp-ramp-kp-label[data-kp-status="interpolated"],.kp-ramp-kp-action[data-kp-status="interpolated"]{border:1px dashed #7754a1;color:#50317b;background:#f8f1ff}
+#m .kp-ramp-kp-interpolated.is-selected .kp-ramp-kp-label,#m .kp-ramp-kp-interpolated:focus-visible .kp-ramp-kp-label{background:#533679;color:#fff}
+#m .kp-ramp-kp-number_inferred::after{background:#a16a14;box-shadow:0 0 0 1px #784b0c}
+#m .kp-ramp-kp-label[data-kp-status="number_inferred"],.kp-ramp-kp-action[data-kp-status="number_inferred"]{border-color:#a16a14;color:#744b0c;background:#fffbeb}
+#m .kp-ramp-kp-number_inferred.is-selected .kp-ramp-kp-label,#m .kp-ramp-kp-number_inferred:focus-visible .kp-ramp-kp-label{background:#754b0a;color:#fff}
