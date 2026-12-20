@@ -22,6 +22,15 @@ const records=[
  ['B2 580',[34.4518492583,132.5426015139],149100478,'2025年5月','3視点・最大交会角 88.81°','行先：広島東'],
  ['B2 600',[34.4518992772,132.542389254],149100478,'2025年5月','2視点・交会角 83.62°','行先：広島東']
 ];
+const incoming=require('./fixtures/hiroshima-east-ramp-31.json');
+assert.equal(incoming.length,31);
+const seriesOf=label=>label.slice(0,label.lastIndexOf(' '));
+const order=['A','A1','A2','B1','B2','C1','C2','1号','2号','3号','4号'];
+records.push(...incoming.map(x=>[x.label,[x.estimate.lat,x.estimate.lon],Number(x.way_id),'保存画像で照合',
+  x.view_count+'視点・'+(x.view_count>2?'最大':'')+'交会角 '+x.crossing_angle_deg.toFixed(2)+'°','行先：'+x.direction]));
+records.sort((a,b)=>order.indexOf(seriesOf(a[0]))-order.indexOf(seriesOf(b[0]))||
+ Number(a[0].split(' ').at(-1))-Number(b[0].split(' ').at(-1)));
+assert.equal(new Set(records.map(r=>r[0])).size,51);
 (async()=>{
  if(process.argv.includes('--production')){
   const html=fs.readFileSync('dist/index.html','utf8');
@@ -38,7 +47,7 @@ const records=[
    const q=d.querySelector('#q');q.value='279';q.dispatchEvent(new w.Event('input'));d.querySelector('#go').click();
    const original=w.eval('JSON.stringify(pickedKp)'),storage=app.storageWrites.length,
      plan=JSON.stringify(w.KPMAPPinPlan.getState()),ruler=w.KPMAPKpRuler.getState().baseKp;
-   const center=[34.4514,132.54423];
+   const center=[34.4511,132.54415];
    const markers=()=>[...d.querySelectorAll('.kp-ramp-kp-marker')];
    const list=d.querySelector('#facilitySearchResults'),input=d.querySelector('#facilitySearch');
    const openSearch=()=>{
@@ -49,10 +58,13 @@ const records=[
    };
    const action=(root,label)=>{
     const groups=[...root.querySelectorAll('[data-ramp-series]')];
-    assert.deepEqual(groups.map(g=>g.dataset.rampSeries),['A','A2','B1','B2']);
+    assert.deepEqual(groups.map(g=>g.dataset.rampSeries),order);
     for(const g of groups)assert.deepEqual([...g.querySelectorAll('button')].map(b=>b.textContent),records.filter(r=>r[0].startsWith(g.dataset.rampSeries+' ')).map(r=>r[0]));
     const buttons=[...root.querySelectorAll('[data-kp-ramp-action]')];
     assert.deepEqual(buttons.map(b=>b.dataset.kpRampAction),records.map(r=>r[0]));
+    const inferred=buttons.filter(b=>b.hasAttribute('data-prefix-estimated'));
+    assert.deepEqual(inferred.map(b=>b.dataset.kpRampAction),['B2 460']);
+    assert.match(inferred[0].getAttribute('aria-label'),/接頭辞推定/);
     buttons.find(b=>b.dataset.kpRampAction===label).click();
    };
    const verify=([label,point,way,observed,angle,destination])=>{
@@ -66,12 +78,15 @@ const records=[
     if(label==='A2 740')assert.match(detail.textContent,/OpenStreetMap way 27944981/);
     if(label==='B1 520')assert.doesNotMatch(detail.textContent,/B2 520|27944971/);
     if(label!=='A 300')assert.doesNotMatch(detail.textContent,/上り|下り|入口|出口/);
-    assert(!detail.querySelector('a'));
+    assert(!detail.querySelector('a,img'));
+    assert.equal(detail.textContent.includes('数字と板位置は確認済み。接頭辞は推定。'),label==='B2 460');
     const selected=markers().filter(m=>m.classList.contains('is-selected'));
     assert.equal(selected.length,1);
     let layer;map.eachLayer(l=>{if(l.getElement?.()===selected[0])layer=l;});
     assert(layer.getLatLng().equals(w.L.latLng(point),1e-10));
-    assert.equal(selected[0].querySelector('.kp-ramp-kp-label').textContent,label);
+    const tag=selected[0].querySelector('.kp-ramp-kp-label');
+    assert.equal(tag.textContent,label);
+    assert.equal(tag.hasAttribute('data-prefix-estimated'),label==='B2 460');
    };
    for(const record of records){
     map.setView(center,15,{animate:false});assert.equal(markers().length,0);
@@ -80,31 +95,36 @@ const records=[
     assert(map.getCenter().equals(w.L.latLng(record[1]),1e-10));
     verify(record);
    }
-   for(const zoom of [16,17]){
+   const directlySelected=new Set(),selectedByLabel=new Set();
+   for(const [zoom,at] of [[16,center],[17,[34.4511,132.54255]],[17,[34.45096,132.5460]],[18,[34.45195,132.54165]],[18,[34.4512,132.5432]],[18,[34.4513,132.54465]],[18,[34.4506,132.5459]],[18,[34.4502,132.5473]]]){
     map.closePopup();
-    map.setView(center,zoom,{animate:false});assert.equal(markers().length,records.length);
+    map.setView(at,zoom,{animate:false});
+    const {x:width,y:height}=map.getSize();
+    const expected=records.filter(r=>{const p=map.latLngToContainerPoint(r[1]);return p.x>=0&&p.y>=0&&p.x<=width&&p.y<=height;});
+    assert.equal(markers().length,expected.length);
     const placed=markers().map(m=>{
      const label=m.querySelector('.kp-ramp-kp-label');
      const record=records.find(r=>r[0]===label.textContent);
      const p=map.latLngToContainerPoint(record[1]);
      const x=p.x+parseFloat(m.style.getPropertyValue('--ramp-x')),y=p.y+parseFloat(m.style.getPropertyValue('--ramp-y'));
-     return {x,y,label,record};
+     return {x,y,label,record,marker:m,pinOnly:m.classList.contains('kp-ramp-kp-pin-only')};
     });
-    for(const [i,a] of placed.entries())for(const b of placed.slice(i+1))
+    const shown=placed.filter(p=>!p.pinOnly);
+    for(const [i,a] of shown.entries())for(const b of shown.slice(i+1))
      assert(Math.abs(a.x-b.x)>=74||Math.abs(a.y-b.y)>=32,'Labels must not overlap: '+a.record[0]+' / '+b.record[0]);
-    for(const prefix of ['A2 ','B2 ']){
-     const close=placed.filter(a=>a.record[0].startsWith(prefix)).filter(a=>a.record[0]!=='B2 380');
-     for(let i=1;i<close.length;i++){
-      const metres=map.distance(close[i-1].record[1],close[i].record[1]);
-      assert(metres>16&&metres<24,'The fixture covers tightly spaced boards (~20 m)');
-     }
-    }
-    for(const {label,record} of placed){
-     label.click();verify(record);
+    for(const {x,y,record} of shown)assert(x>=37&&x<=width-37&&y>=16&&y<=height-16,record[0]+' stays within the map');
+    for(const {label,record,marker,pinOnly} of placed){
+     if(!pinOnly&&!selectedByLabel.has(record[0])){label.click();selectedByLabel.add(record[0]);}
+     else if(!directlySelected.has(record[0]))marker.click();
+     else continue;
+     verify(record);directlySelected.add(record[0]);
      d.querySelector('.kp-ramp-kp-popup .leaflet-popup-close-button').click();
      assert(!d.querySelector('.kp-ramp-kp-detail'));
     }
    }
+   assert.deepEqual([...directlySelected].sort(),records.map(r=>r[0]).sort());
+   assert.deepEqual([...selectedByLabel].sort(),records.map(r=>r[0]).sort());
+   map.setView(center,16,{animate:false});
    const marker=markers().find(el=>el.textContent==='B2 520');
    marker.dispatchEvent(new w.KeyboardEvent('keypress',{key:'Enter',keyCode:13,charCode:13,bubbles:true}));
    verify(records.find(r=>r[0]==='B2 520'));map.fire('preclick');assert(!d.querySelector('.kp-ramp-kp-detail'));
@@ -123,7 +143,7 @@ const records=[
    assert.equal(w.KPMAPKpRuler.getState().baseKp,ruler);
    assert.equal(JSON.stringify(w.KPMAPPinPlan.getState()),plan);assert.equal(app.storageWrites.length,storage);
    assert.deepEqual(app.errors,[]);
-   console.log('PASS: all 20 boards via search, official diagram and map; separate anchors and hit areas at zoom 16/17; keyboard and mainline/PIN isolation',width);
+   console.log('PASS: all 51 boards via search, official diagram and map; separate anchors and hit areas at zoom 16–18; keyboard and mainline/PIN isolation',width);
   }finally{app.close();}
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -5,8 +5,14 @@
 .kp-ramp-kp-detail details{margin-top:5px;color:#425860}
 .kp-ramp-kp-actions{display:grid;gap:6px;margin-top:6px;min-width:0}
 .kp-jct-summary>.kp-ramp-kp-actions{flex-basis:100%}
-.kp-facility-search-popup .kp-ramp-kp-actions{max-height:min(32vh,235px);overflow:auto;overscroll-behavior:contain;padding:2px}
+.kp-facility-search-popup .kp-ramp-kp-actions,.kp-jct-summary>.kp-ramp-kp-actions{max-height:min(32vh,235px);overflow:auto;overscroll-behavior:contain;padding:2px}
 .kp-ramp-kp-group-title{font-weight:750;font-size:11px}
 .kp-ramp-kp-buttons{display:flex;flex-wrap:wrap;gap:4px}
 .kp-ramp-kp-buttons .kp-ramp-kp-action{margin:0;padding:3px 7px;min-height:30px;white-space:pre}
 @media(pointer:coarse){.kp-ramp-kp-buttons .kp-ramp-kp-action{min-height:36px}}
+#m .kp-ramp-kp-label[data-prefix-estimated]{grid-template-rows:1fr 11px}
+.kp-ramp-kp-label[data-prefix-estimated]::after,.kp-ramp-kp-action[data-prefix-estimated]::after{content:"接頭辞推定";font-size:9px;line-height:1}
+.kp-ramp-kp-action[data-prefix-estimated]::after{display:block}
+
+#m .kp-ramp-kp-pin-only .kp-ramp-kp-label,#m .kp-ramp-kp-pin-only .kp-ramp-kp-leader{display:none}
+#m .kp-ramp-kp-pin-only.is-selected::after{background:#fff;border-color:#16725f;box-shadow:0 0 0 2px #103f34}
