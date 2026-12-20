@@ -84,21 +84,18 @@ assert.equal(new Set(records.map(r=>r[0])).size,126);
     assert(!d.querySelector('.kp-jct-dialog'));
     return d.querySelector('.kp-facility-search-popup');
    };
-   const action=(root,label)=>{
-    const groups=[...root.querySelectorAll('[data-ramp-series]')];
-    assert.deepEqual(groups.map(g=>g.dataset.rampSeries),order);
-    for(const g of groups)assert.deepEqual([...g.querySelectorAll('button')].map(b=>b.textContent),records.filter(r=>r[0].startsWith(g.dataset.rampSeries+' ')).map(r=>r[0]));
+   const action=(root,series)=>{
     const buttons=[...root.querySelectorAll('[data-kp-ramp-action]')];
-    assert.deepEqual(buttons.map(b=>b.dataset.kpRampAction),records.map(r=>r[0]));
-    const inferred=buttons.filter(b=>b.hasAttribute('data-prefix-estimated'));
-    assert.deepEqual(inferred.map(b=>b.dataset.kpRampAction),['B2 460']);
-    assert.match(inferred[0].getAttribute('aria-label'),/接頭辞推定/);
-    const button=buttons.find(b=>b.dataset.kpRampAction===label);
-    const row=nextByLabel.get(label);
-    const status=row&&row.label_status!=='read'?row.label_status:undefined;
-    assert.equal(button.dataset.kpStatus,status);
-    if(status==='interpolated')assert.equal(button.title,'補間の根拠：'+row.from_label+'〜'+row.to_label);
-    button.click();
+    assert.deepEqual(buttons.map(b=>b.dataset.kpRampAction),[...order,'']);
+    assert.deepEqual(buttons.map(b=>b.textContent),[...order,'全体']);
+    buttons.find(b=>b.dataset.kpRampAction===series).click();
+    assert(map.getZoom()>=16);
+    const picked=markers().filter(m=>m.classList.contains('kp-ramp-active'));
+    assert.equal(picked.length,records.filter(r=>seriesOf(r[0])===series).length,series);
+    map.eachLayer(l=>{
+      if(l.options?.rampWay&&!l.options.rampEdge)
+        assert.equal(l.options.weight,l.options.rampSeries===series?9:6);
+    });
    };
    const verify=([label,point,way,observed,angle,destination])=>{
     const detail=d.querySelector('.kp-ramp-kp-detail');assert(detail);
@@ -131,12 +128,10 @@ assert.equal(new Set(records.map(r=>r[0])).size,126);
     assert.equal(tag.dataset.kpStatus,status);
     if(status)assert(selected[0].classList.contains('kp-ramp-kp-'+status));
    };
-   for(const record of records){
+   for(const series of [...order,'']){
     map.setView(center,15,{animate:false});assert.equal(markers().length,0);
     const popup=openSearch();assert.equal(map.getZoom(),15,'Facility search preserves zoom');
-    action(popup,record[0]);assert.equal(map.getZoom(),17);
-    assert(map.getCenter().equals(w.L.latLng(record[1]),1e-10));
-    verify(record);
+    action(popup,series);
    }
    const directlySelected=new Set(),selectedByLabel=new Set();
    for(const [zoom,at] of [[16,center],[17,[34.4511,132.54255]],[17,[34.45096,132.5460]],[18,[34.45195,132.54165]],[18,[34.4512,132.5432]],[18,[34.4513,132.54465]],[18,[34.4506,132.5459]],[18,[34.4502,132.5473]],[18,[34.44938,132.54175]],[18,[34.4500,132.54325]],[18,[34.4503,132.54465]],[19,[34.4502,132.5426]],[19,[34.45062,132.5434]],[19,[34.45164,132.54408]],[19,[34.4512,132.54472]]]){
@@ -153,6 +148,15 @@ assert.equal(new Set(records.map(r=>r[0])).size,126);
      return {x,y,label,record,marker:m,pinOnly:m.classList.contains('kp-ramp-kp-pin-only')};
     });
     const shown=placed.filter(p=>!p.pinOnly);
+    assert(shown.length<=(zoom<17?5:zoom<18?10:16));
+    for(const {record} of shown)assert(Number(record[0].split(' ')[1])%100===0||record[0].startsWith('C2 '));
+    const roads=[];
+    map.eachLayer(l=>{if(l.options?.rampWay&&!l.options.rampEdge)roads.push(l);});
+    assert.equal(roads.length,33);
+    assert.equal(new Set(roads.map(l=>l.options.rampWay)).size,30);
+    assert.equal(new Set(roads.map(l=>l.options.color)).size,12);
+    assert(roads.every(l=>!l.options.interactive));
+    for(const m of placed)assert(roads.some(l=>l.options.rampSeries===m.record[0].split(' ')[0]&&l.options.color===m.marker.style.getPropertyValue('--ramp-color')));
     for(const [i,a] of shown.entries())for(const b of shown.slice(i+1))
      assert(Math.abs(a.x-b.x)>=74||Math.abs(a.y-b.y)>=32,'Labels must not overlap: '+a.record[0]+' / '+b.record[0]);
     for(const {x,y,record} of shown)assert(x>=37&&x<=width-37&&y>=16&&y<=height-16,record[0]+' stays within the map');
@@ -166,19 +170,21 @@ assert.equal(new Set(records.map(r=>r[0])).size,126);
     }
    }
    assert.deepEqual([...directlySelected].sort(),records.map(r=>r[0]).sort());
-   assert.deepEqual([...selectedByLabel].sort(),records.map(r=>r[0]).sort());
+   assert(selectedByLabel.size>0&&selectedByLabel.size<records.length);
+   map.setView(center,15,{animate:false});
+   map.eachLayer(l=>assert(!l.options?.rampWay));
    map.setView(center,16,{animate:false});
    const marker=markers().find(el=>el.textContent==='B2 520');
    marker.dispatchEvent(new w.KeyboardEvent('keypress',{key:'Enter',keyCode:13,charCode:13,bubbles:true}));
    verify(records.find(r=>r[0]==='B2 520'));map.fire('preclick');assert(!d.querySelector('.kp-ramp-kp-detail'));
 
    const f=w.eval('D.sanyo.facilities.find(x=>x.name==="広島東IC")');
-   for(const record of records){
+   for(const series of [...order,'']){
     map.setView([f.lat,f.lng],16,{animate:false});await wait(100);
     const ic=[...d.querySelectorAll('.fname')].find(x=>x.textContent==='広島東IC');assert(ic);ic.click();
     const dialog=d.querySelector('.kp-jct-dialog');assert(dialog?.open);
     assert.match(dialog.querySelector('img').src,/hiroshima_higashi\.webp/);
-    action(dialog,record[0]);assert(!dialog.open);verify(record);
+    action(dialog,series);assert(!dialog.open);
    }
    const other=w.KPMAPFacilityDetails.content('sanyo',{name:'広島IC',type:'IC',point:center},{includeDiagram:false});
    assert(!other.querySelector('[data-kp-ramp-action]'));
@@ -186,7 +192,7 @@ assert.equal(new Set(records.map(r=>r[0])).size,126);
    assert.equal(w.KPMAPKpRuler.getState().baseKp,ruler);
    assert.equal(JSON.stringify(w.KPMAPPinPlan.getState()),plan);assert.equal(app.storageWrites.length,storage);
    assert.deepEqual(app.errors,[]);
-   console.log('PASS: all 126 points via search, official diagram and map; separate anchors and hit areas at zoom 16–19; keyboard and mainline/PIN isolation',width);
+   console.log('PASS: 11 routes via search and official diagram, 126 pins via map; separate anchors and hit areas at zoom 16–19; keyboard and mainline/PIN isolation',width);
   }finally{app.close();}
  }
 })().catch(error=>{console.error(error);process.exitCode=1;});

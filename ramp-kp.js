@@ -223,17 +223,72 @@
     root.append(details);
     return root;
   }
+  // © OpenStreetMap contributors, ODbL. Shared-way colour breaks are visual only.
+  const colors={A:'#08736b',A1:'#007f8b',A2:'#009661',B1:'#bb4c1d',B2:'#cc3766',
+    C1:'#7240b5',C2:'#a02e91','1号':'#bc7400','2号':'#5442ae','3号':'#147553','4号':'#af3640',link:'#74818d'};
+  // layer, display series, way id, [latitude, longitude][]
+  const geometry=[
+    [0,"1号",149100485,[[34.4486004,132.5411657],[34.4487967,132.5413227],[34.4489327,132.5414315],[34.4490704,132.5415323],[34.4491975,132.5416275],[34.4493126,132.5417198],[34.4494302,132.5418272],[34.4495316,132.5419307],[34.4496263,132.542036]]],
+    [0,"1号",1472223414,[[34.4505847,132.545415],[34.4505182,132.5455571],[34.4504681,132.5456955],[34.4504258,132.5458491],[34.4503632,132.5461249],[34.450284,132.546537],[34.4502042,132.5469781]]],
+    [0,"2号",105261961,[[34.4495631,132.5421204],[34.4494674,132.5420196],[34.4493482,132.5419055],[34.4492109,132.5417844],[34.4490742,132.5416744],[34.44897,132.541598],[34.4488563,132.5415297],[34.4485049,132.5413659]]],
+    [0,"2号",149100482,[[34.4519325,132.5420633],[34.4518036,132.5423105],[34.4517314,132.5424646],[34.4516639,132.5426265],[34.4516069,132.5427998],[34.4515647,132.5429816],[34.4515318,132.5431553],[34.4515022,132.5432766],[34.4514695,132.543372],[34.4514251,132.5434708],[34.4513712,132.5435555],[34.4513204,132.543621]]],
+    [0,"3号",114673845,[[34.4486004,132.5411657],[34.4487906,132.5412616],[34.44897,132.5413521],[34.4490942,132.541436],[34.4492209,132.5415316],[34.4493461,132.5416322],[34.4494802,132.5417527],[34.4495903,132.5418621],[34.4496814,132.5419584]]],
+    [0,"3号",149100454,[[34.4511375,132.5425273],[34.4512041,132.5424142],[34.4512635,132.5422973],[34.4513414,132.5421432],[34.4514353,132.5419704],[34.4515433,132.5417824],[34.4516468,132.5416055]]],
+    [0,"4号",28664557,[[34.44948,132.5422317],[34.4494008,132.542127],[34.4492996,132.5420087],[34.449194,132.5419],[34.44908,132.5417936],[34.4489661,132.5417033],[34.4485049,132.5413659]]],
+    [0,"4号",1472223410,[[34.4500318,132.5458982],[34.4502014,132.545218],[34.4502382,132.545055],[34.4502622,132.5449085],[34.4502812,132.5447506],[34.4502911,132.5446235],[34.4502883,132.5444878]]],
+    [0,"A",27480388,[[34.4503,132.5424475],[34.4502279,132.5425923],[34.45019,132.5426945],[34.4501676,132.5427806],[34.4501496,132.5428939],[34.4501427,132.5430337],[34.4501493,132.5431634],[34.4501687,132.5433329],[34.4502071,132.5435024],[34.4502609,132.5436806],[34.450321,132.5438364],[34.4503915,132.5439964],[34.4504626,132.5441194],[34.4505435,132.5442433],[34.4506256,132.544349],[34.4507026,132.5444398],[34.4507729,132.5445133],[34.4508499,132.5445802],[34.4509428,132.544644]]],
+    [0,"A1",24984232,[[34.4502042,132.5469781],[34.4501049,132.5476301],[34.4500529,132.5480118],[34.4500154,132.5483583],[34.4499933,132.5486924],[34.4499897,132.5491062],[34.4500004,132.5495617],[34.4500202,132.5500164],[34.4500402,132.550481]]],
+    [0,"A1",27944981,[[34.4503884,132.5463834],[34.4503281,132.5465405],[34.4502729,132.5467098],[34.4502042,132.5469781]]],
+    [0,"A2",27480388,[[34.4509428,132.544644],[34.4510161,132.5446839],[34.4510974,132.5447119],[34.451173,132.5447199],[34.4512679,132.5447128],[34.4513552,132.5446877],[34.4514395,132.5446474],[34.4515172,132.5445869],[34.4515795,132.5445175],[34.4516257,132.5444259],[34.4516547,132.5443319],[34.4516653,132.5442379],[34.4516592,132.5441406],[34.4516284,132.5440457],[34.451582,132.5439659],[34.4515177,132.5438973],[34.4514382,132.543851],[34.4513473,132.5438276],[34.4512636,132.543829],[34.4511946,132.5438514],[34.4511095,132.5439042],[34.4510457,132.5439672],[34.4509969,132.5440412],[34.4509584,132.5441412],[34.4509324,132.5442494],[34.4509203,132.5443588]]],
+    [0,"A2",27944981,[[34.4505089,132.5461155],[34.4503884,132.5463834]]],
+    [0,"B1",27130661,[[34.4534653,132.5397276],[34.4529496,132.5404232],[34.4525531,132.5410202]]],
+    [0,"B1",149100478,[[34.4519532,132.5420935],[34.4518999,132.5422429]]],
+    [0,"B2",149100478,[[34.4518999,132.5422429],[34.4518523,132.5424064],[34.4518149,132.5425616],[34.4517827,132.5427233],[34.4517589,132.5428818],[34.4517427,132.543036],[34.451733,132.543185],[34.4517309,132.5433336],[34.4517309,132.5434754],[34.4517363,132.5436241],[34.4517456,132.5437423],[34.451763,132.5438875],[34.4517689,132.5439947],[34.4517735,132.5440962],[34.4517679,132.5442003],[34.4517532,132.544306],[34.451724,132.5444027],[34.4516876,132.5444948],[34.4516364,132.5445749],[34.4515755,132.5446484],[34.4515038,132.54471],[34.451431,132.5447571],[34.4513502,132.5447905],[34.4512685,132.5448084],[34.451179,132.5448124],[34.451094,132.5447993],[34.4510138,132.5447727],[34.450923,132.5447279],[34.4508175,132.5446602],[34.4507154,132.5445697],[34.450606,132.5444475],[34.4505066,132.5443248],[34.4504223,132.5442061],[34.4503496,132.5440851],[34.4502813,132.543954],[34.4502191,132.5438164],[34.4501711,132.5436843],[34.4501285,132.543544],[34.4500977,132.5434101],[34.4500741,132.5432694],[34.450066,132.5431361],[34.4500653,132.5430021],[34.4500727,132.5428652],[34.4500939,132.5427223],[34.4501207,132.5426032],[34.4501676,132.5424465],[34.4502338,132.5422839]]],
+    [0,"C1",149100456,[[34.452286,132.5406648],[34.452617,132.5402402],[34.453089,132.5396713],[34.4534974,132.5391926],[34.4538368,132.5388633]]],
+    [0,"C2",114673772,[[34.4503,132.5424475],[34.4502715,132.5425444],[34.4502584,132.5426465],[34.4502531,132.5427466],[34.45026,132.5428419],[34.4502885,132.5429287],[34.4503358,132.5430069],[34.4503944,132.5430712],[34.4504658,132.5431166],[34.450536,132.5431391],[34.4506178,132.543139],[34.4507057,132.5431217],[34.4507793,132.543085],[34.4508378,132.5430361],[34.4508886,132.5429693],[34.4509285,132.5428937],[34.4509607,132.5427736],[34.451019,132.5425375],[34.451061,132.5423852],[34.4511125,132.5422429],[34.4511719,132.5421123],[34.4512449,132.5419794],[34.4513207,132.5418743],[34.4516026,132.5415556]]],
+    [0,"link",37093187,[[34.4500318,132.5458982],[34.4500744,132.5456602],[34.4500951,132.5454813],[34.4501079,132.5453062],[34.4501135,132.5450923],[34.4501175,132.5448703],[34.4501131,132.5446487],[34.4501053,132.5444589],[34.450087,132.5442399],[34.4500661,132.5440403],[34.4500361,132.543831],[34.4500006,132.5436406],[34.4499783,132.5435014],[34.4499634,132.5433504],[34.4499628,132.5431865],[34.4499726,132.5430343],[34.4499948,132.5428772],[34.4500309,132.5427064],[34.4500715,132.5425786],[34.4501392,132.5424333],[34.4502338,132.5422839]]],
+    [0,"link",204802295,[[34.4502338,132.5422839],[34.4503804,132.5420954],[34.4505944,132.5418679],[34.4517093,132.5405687],[34.4518169,132.5405073]]],
+    [0,"link",454645944,[[34.4498384,132.5485368],[34.4498346,132.5477845],[34.4498485,132.5473727],[34.4498663,132.5470359],[34.4499001,132.5466949],[34.4499318,132.5464465],[34.4499819,132.5461611],[34.4500318,132.5458982]]],
+    [0,"link",1472223412,[[34.4518169,132.5405073],[34.4517628,132.5406611],[34.4506636,132.5419551],[34.4504577,132.542204],[34.4503644,132.5423363],[34.4503,132.5424475]]],
+    [1,"2号",105261979,[[34.4513204,132.543621],[34.4512466,132.5436907],[34.4511659,132.5437456],[34.4510747,132.5437837],[34.4509788,132.5438018],[34.4508816,132.5438037],[34.4507978,132.5437932],[34.4507182,132.5437713],[34.4506413,132.5437288],[34.4505586,132.5436621],[34.4504887,132.5435843],[34.4504205,132.5434826],[34.4503665,132.5433785],[34.4502446,132.5431288],[34.4501583,132.5429627],[34.4500573,132.5427892],[34.4499547,132.5426218],[34.4498648,132.5424902],[34.4497618,132.542355],[34.4496409,132.5422095],[34.4495631,132.5421204]]],
+    [1,"2号",1472223411,[[34.4520719,132.5418081],[34.4519325,132.5420633]]],
+    [1,"3号",114673516,[[34.4496814,132.5419584],[34.4502033,132.542529],[34.4503075,132.5426318],[34.4504003,132.5427042],[34.4504954,132.5427611],[34.4505878,132.5427897],[34.4506856,132.5427991],[34.4507801,132.5427903],[34.4508722,132.5427649],[34.4509486,132.5427255],[34.4510233,132.5426634],[34.4510833,132.5426004],[34.4511375,132.5425273]]],
+    [1,"3号",149100455,[[34.4516468,132.5416055],[34.4520422,132.5409842]]],
+    [1,"4号",28664559,[[34.4502883,132.5444878],[34.4502736,132.5443395],[34.4502475,132.5441864],[34.4502066,132.5440282],[34.4501473,132.5438269],[34.4500779,132.5436096],[34.4499645,132.5432769],[34.4498488,132.5429654],[34.4497202,132.5426623],[34.449613,132.5424523],[34.44948,132.5422317]]],
+    [1,"A2",27944980,[[34.4509203,132.5443588],[34.4509149,132.5445217],[34.4509052,132.5447004],[34.4508881,132.5448852],[34.4508603,132.5450781],[34.4508222,132.5452551],[34.4507772,132.5454304],[34.4507215,132.5455993],[34.4506662,132.5457484],[34.4505939,132.5459316],[34.4505089,132.5461155]]],
+    [1,"B1",27944971,[[34.4520719,132.5418081],[34.4519532,132.5420935]]],
+    [1,"B1",105261978,[[34.4525531,132.5410202],[34.4523033,132.5414098],[34.4520719,132.5418081]]],
+    [1,"C1",114673575,[[34.4516026,132.5415556],[34.4520422,132.5409842]]],
+    [1,"C1",1472223413,[[34.4520422,132.5409842],[34.452286,132.5406648]]],
+    [2,"1号",24238057,[[34.4496263,132.542036],[34.450771,132.5432842],[34.4509442,132.543477],[34.4510407,132.5435999],[34.451106,132.5437026],[34.4511515,132.5438056],[34.451186,132.5439037],[34.451211,132.5440136],[34.4512214,132.5441395],[34.4512198,132.5442669],[34.4512086,132.5443765],[34.451184,132.5444821],[34.4511515,132.5445748],[34.4511058,132.5446648],[34.451054,132.5447548],[34.4509898,132.5448469],[34.4508984,132.5449678],[34.4507995,132.5450852],[34.4507218,132.545188],[34.4506529,132.5452941],[34.4505847,132.545415]]]
+  ];
+  const roadBounds=L.latLngBounds(geometry.flatMap(g=>g[3]));
+  const streets=L.layerGroup();
+  for(const layer of new Set(geometry.map(g=>g[0]))){
+    for(const edge of [true,false]){
+      for(const [z,series,way,path] of geometry){
+        if(z!==layer)continue;
+        L.polyline(path,{interactive:false,smoothFactor:0,weight:edge?9:6,
+          color:edge?'#fff':colors[series],opacity:edge?0.94:0.92,
+          rampWay:way,rampSeries:series,rampEdge:edge,
+          className:'kp-ramp-road',attribution:!edge&&way===454645944?'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>':null
+        }).addTo(streets);
+      }
+    }
+  }
   const markers=new Map(boards.map(board=>{
     const icon=element('div',null,'kp-ramp-kp-icon');
     const label=element('span',board.label,'detail-label kp-ramp-kp-label');
     if(board.prefixEstimated)label.dataset.prefixEstimated='';
     if(board.labelStatus)label.dataset.kpStatus=board.labelStatus;
+    icon.style.setProperty('--ramp-color',colors[seriesOf(board)]);
     icon.append(element('i',null,'kp-ramp-kp-leader'),label);
     const marker=L.marker(board.point,{
       pane:'facilityPane',keyboard:true,bubblingMouseEvents:false,zIndexOffset:250,
       title:facility+' ランプKP '+readLabel(board),
       icon:L.divIcon({className:'kp-ramp-kp-marker'+(board.labelStatus?' kp-ramp-kp-'+board.labelStatus:''),iconSize:[20,20],iconAnchor:[10,10],popupAnchor:[0,-22],html:icon})
     }).bindPopup(()=>content(board),{autoPan:false,className:'kp-ramp-kp-popup'});
+    marker.on('add',()=>marker.getElement()?.style.setProperty('--ramp-color',colors[seriesOf(board)]));
     marker.on('popupopen popupclose',event=>marker.getElement()?.classList.toggle('is-selected',event.type==='popupopen'));
     return [board.label,{board,marker}];
   }));
@@ -243,53 +298,34 @@
   const collides=(a,b)=>a.left<b.right+4&&a.right>b.left-4&&a.top<b.bottom+4&&a.bottom>b.top-4;
   const rect=(x,y,w,h)=>({left:x-w,right:x+w,top:y-h,bottom:y+h});
   const offsets=[[0,-32],[0,32],[-49,0],[49,0],[-48,-32],[48,-32],[-48,32],[48,32],[0,-68],[0,68],[-83,-32],[83,-32],[-83,32],[83,32]];
-  // Dense ramps need more rows than an isolated pair of boards. Keep the
-  // nearby placements first; use farther ones only if those are occupied.
-  const overflowOffsets=[0,-42,42,-84,84,-126,126,-168,168].flatMap(dx=>
-    [-68,68,-104,104,-140,140,-176,176].map(dy=>[dx,dy])
-  ).sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
-  const candidates=[...offsets,...overflowOffsets];
+  // Keep a single short-series landmark where no whole hundred exists.
+  const landmarks=new Set();
+  for(const members of ramps.values()){
+    const hundreds=members.filter(b=>boardNumber(b)%100===0);
+    for(const board of hundreds.length?hundreds:[members[0]])landmarks.add(board.label);
+  }
   function placeLabels(visible){
     const size=map.getSize();
-    const occupied=visible.map(({p})=>rect(p.x,p.y,10,10));
-    for(const {marker,p} of visible){
+    const occupied=visible.map(({p})=>rect(p.x,p.y,9,9));
+    const zoom=map.getZoom();
+    const limit=zoom<17?5:zoom<18?10:16;
+    let shown=0;
+    for(const {marker,p,board} of visible){
       const icon=marker.getElement();
       if(!icon)continue;
-      let score=Infinity,chosen;
-      for(const [dx,dy] of candidates){
-        const x=Math.max(halfWidth+3,Math.min(size.x-halfWidth-3,p.x+dx));
-        const y=Math.max(halfHeight+3,Math.min(size.y-halfHeight-3,p.y+dy));
-        const area=rect(x,y,halfWidth,halfHeight);
-        const hits=occupied.reduce((n,r)=>n+Number(collides(area,r)),0);
-        const rank=hits*1000+Math.hypot(x-p.x-dx,y-p.y-dy);
-        if(rank<score){score=rank;chosen={x,y,area};}
-        if(rank===0)break;
-      }
-      // In particularly dense views, try the edges of occupied boxes as
-      // well. This finds free space without needing to move a board's pin.
-      if(score>=1000&&visible.length<=65){
-        const xs=[halfWidth+3,size.x-halfWidth-3,p.x],ys=[halfHeight+3,size.y-halfHeight-3,p.y];
-        for(const r of occupied){
-          xs.push(r.left-halfWidth-4,r.right+halfWidth+4);
-          ys.push(r.top-halfHeight-4,r.bottom+halfHeight+4);
-        }
-        let distance=Infinity;
-        for(const x of new Set(xs)){
-          if(x<halfWidth+3||x>size.x-halfWidth-3)continue;
-          for(const y of new Set(ys)){
-            if(y<halfHeight+3||y>size.y-halfHeight-3)continue;
-            const k=(x-p.x)**2+(y-p.y)**2;
-            if(k>=distance)continue;
-            const area=rect(x,y,halfWidth,halfHeight);
-            if(occupied.some(r=>collides(area,r)))continue;
-            chosen={x,y,area};distance=k;
-          }
+      let chosen;
+      if((!active||active===seriesOf(board))&&shown<limit&&landmarks.has(board.label)){
+        for(const [dx,dy] of offsets.slice(0,8)){
+          const x=p.x+dx,y=p.y+dy,area=rect(x,y,halfWidth,halfHeight);
+          if(area.left<3||area.right>size.x-3||area.top<3||area.bottom>size.y-3)continue;
+          if(occupied.some(r=>collides(area,r)))continue;
+          chosen={x,y,area};break;
         }
       }
+      icon.classList.toggle('kp-ramp-kp-pin-only',!chosen);
+      if(!chosen)continue;
+      shown++;
       const {x,y,area}=chosen;
-      const hasRoom=!occupied.some(r=>collides(area,r));
-      icon.classList.toggle('kp-ramp-kp-pin-only',!hasRoom);
-      if(!hasRoom)continue;
       occupied.push(area);
       const dx=Math.max(area.left,Math.min(area.right,p.x))-p.x;
       const dy=Math.max(area.top,Math.min(area.bottom,p.y))-p.y;
@@ -300,61 +336,79 @@
   }
   function sync(){
     const size=map.getSize(),closeEnough=map.getZoom()>=minZoom,visible=[];
+    const draw=closeEnough&&map.getBounds().intersects(roadBounds);
+    if(!draw&&active){clearSeries();return;}
+    if(draw&&!map.hasLayer(streets))streets.addTo(map);
+    if(!draw&&map.hasLayer(streets))streets.remove();
     for(const entry of markers.values()){
       const {board,marker}=entry;
       const p=closeEnough&&map.latLngToContainerPoint(board.point);
       if(p&&p.x>=0&&p.x<=size.x&&p.y>=0&&p.y<=size.y){
         if(!map.hasLayer(marker))marker.addTo(map);
+        const selected=seriesOf(board)===active;
+        marker.getElement()?.classList.toggle('kp-ramp-active',selected);
+        marker.setOpacity(active&&!selected?0.53:1);
         visible.push({...entry,p});
       }else if(map.hasLayer(marker))marker.remove();
     }
-    placeLabels(visible);
+    // Prefer one landmark per series before placing a second.
+    const seen=new Set(),first=[],more=[];
+    for(const v of visible){
+      const series=seriesOf(v.board);
+      if(landmarks.has(v.board.label)&&!seen.has(series)){seen.add(series);first.push(v);}
+      else more.push(v);
+    }
+    placeLabels(first.concat(more));
   }
+  let active='';
+  function highlight(series){
+    active=series;
+    streets.eachLayer(line=>{
+      const {rampEdge:edge,rampSeries:key}=line.options;
+      const picked=series===key,muted=series&&!picked;
+      line.setStyle({weight:(edge?9:6)+(picked?3:0),opacity:muted?0.28:edge?0.94:0.92});
+    });
+    sync();
+  }
+  function clearSeries(){if(active)highlight('');}
   function reveal(event){
     const action=event.target.closest?.('[data-kp-ramp-action]');
-    const entry=markers.get(action?.dataset.kpRampAction);
-    if(!entry)return;
-    const {board,marker}=entry;
+    if(!action)return;
+    const series=action.dataset.kpRampAction;
+    if(series&&!ramps.has(series))return;
     event.preventDefault();
     const dialog=action.closest('dialog');
     if(dialog?.open)dialog.close();
     map.closePopup();
     window.dispatchEvent(new CustomEvent('kpmap-browse-map'));
-    map.stop().setView(board.point,Math.max(17,map.getZoom()),{animate:false});
-    sync();
-    marker.openPopup();
-    marker.getElement()?.focus({preventScroll:true});
+    const extent=L.latLngBounds(geometry.filter(g=>!series||g[1]===series).flatMap(g=>g[3]));
+    for(const b of boards)if(!series||seriesOf(b)===series)extent.extend(b.point);
+    const size=map.getSize();
+    const pad=L.point(24,Math.min(65,size.y*0.12));
+    const zoom=Math.min(19,Math.max(minZoom,map.getBoundsZoom(extent,false,pad.multiplyBy(2))));
+    map.stop().setView(extent.getCenter(),zoom,{animate:false});
+    highlight(series);
   }
-  // Both the compact facility popup and the official IC dialog (which clones
-  // the summary) use the same action. The existing diagram stays untouched.
   function appendFacility(root,key,item){
     if(key!==road||root.dataset.facilityName!==facility||!['IC','motorway_junction'].includes(item.type))return;
     const list=element('div',null,'kp-ramp-kp-actions');
-    list.setAttribute('role','group');list.setAttribute('aria-label','ランプKPを地図で見る');
-    for(const series of orderedSeries){
-      const members=ramps.get(series).slice().sort((a,b)=>boardNumber(a)-boardNumber(b));
-      const title=seriesTitles[series]||series+'｜'+members[0].destination;
-      const group=element('section',null,'kp-ramp-kp-group');
-      group.setAttribute('aria-label',title);
-      group.dataset.rampSeries=series;
-      group.append(element('div',title,'kp-ramp-kp-group-title'));
-      const buttons=element('div',null,'kp-ramp-kp-buttons');
-      for(const board of members){
-        const button=element('button',board.label,'kp-ramp-kp-action');
-        button.type='button';button.dataset.kpRampAction=board.label;
-        if(board.prefixEstimated)button.dataset.prefixEstimated='';
-        if(board.labelStatus)button.dataset.kpStatus=board.labelStatus;
-        if(board.labelStatus==='interpolated')button.title='補間の根拠：'+basis(board);
-        button.setAttribute('aria-label','ランプKP '+readLabel(board)+' を地図で見る');
-        buttons.append(button);
-      }
-      group.append(buttons);list.append(group);
+    list.setAttribute('role','group');list.setAttribute('aria-label','ランプを選択');
+    for(const series of [...orderedSeries,'']){
+      const destination=series&&ramps.get(series)[0].destination;
+      const title=series?(seriesTitles[series]||[series,destination].filter(Boolean).join('｜')):'全ランプを表示';
+      const button=element('button',series||'全体','kp-ramp-road-choice');
+      button.type='button';button.dataset.kpRampAction=series;
+      button.title=title;button.setAttribute('aria-label',title);
+      button.style.setProperty('--road-color',colors[series]||colors.link);
+      list.append(button);
     }
     root.append(list);
   }
+  map.on('click',clearSeries);
   document.addEventListener('click',reveal);
   map.on('moveend zoomend rotate resize',sync);
   map.on('unload',()=>{
+    map.off('click',clearSeries);
     document.removeEventListener('click',reveal);
     map.off('moveend zoomend rotate resize',sync);
     for(const {marker} of markers.values())marker.remove();

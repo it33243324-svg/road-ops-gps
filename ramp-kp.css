@@ -3,13 +3,12 @@
 #m .kp-ramp-kp-leader{position:absolute;left:50%;top:50%;width:var(--ramp-length,0px);border-top:1px solid #16725f;transform:rotate(var(--ramp-angle,0rad));transform-origin:left center;pointer-events:none}
 #m .kp-ramp-kp-marker:is(.is-selected,:focus-visible) .kp-ramp-kp-label{color:#fff;background:#176451;border-color:#103f34}
 .kp-ramp-kp-detail details{margin-top:5px;color:#425860}
-.kp-ramp-kp-actions{display:grid;gap:6px;margin-top:6px;min-width:0}
-.kp-jct-summary>.kp-ramp-kp-actions{flex-basis:100%}
-.kp-facility-search-popup .kp-ramp-kp-actions,.kp-jct-summary>.kp-ramp-kp-actions{max-height:min(32vh,235px);overflow:auto;overscroll-behavior:contain;padding:2px}
-.kp-ramp-kp-group-title{font-weight:750;font-size:11px}
-.kp-ramp-kp-buttons{display:flex;flex-wrap:wrap;gap:4px}
-.kp-ramp-kp-buttons .kp-ramp-kp-action{margin:0;padding:3px 7px;min-height:30px;white-space:pre}
-@media(pointer:coarse){.kp-ramp-kp-buttons .kp-ramp-kp-action{min-height:36px}}
+.kp-ramp-kp-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px;min-width:160px}
+.kp-jct-summary>.kp-ramp-kp-actions{flex-basis:100%;grid-template-columns:repeat(auto-fit,minmax(50px,1fr))}
+.kp-ramp-kp-actions button.kp-ramp-road-choice{display:flex;align-items:center;justify-content:center;gap:5px;min-height:36px;margin:0;padding:4px 2px;border:1px solid #cedae4;border-radius:8px;background:white;color:#183144;font:700 13px system-ui;cursor:pointer}
+.kp-ramp-road-choice::before{content:"";width:10px;height:5px;border-radius:5px;background:var(--road-color)}
+.kp-ramp-kp-actions button.kp-ramp-road-choice:is(:hover,:focus-visible){border-color:var(--road-color);background:#f1f7fb;outline:1px solid var(--road-color)}
+#m .kp-ramp-active::after{outline:2px solid var(--ramp-color);outline-offset:1px}
 #m .kp-ramp-kp-label[data-prefix-estimated]{grid-template-rows:1fr 11px}
 .kp-ramp-kp-label[data-prefix-estimated]::after,.kp-ramp-kp-action[data-prefix-estimated]::after{content:"接頭辞推定";font-size:9px;line-height:1}
 .kp-ramp-kp-action[data-prefix-estimated]::after{display:block}
@@ -27,3 +26,9 @@
 #m .kp-ramp-kp-number_inferred::after{background:#a16a14;box-shadow:0 0 0 1px #784b0c}
 #m .kp-ramp-kp-label[data-kp-status="number_inferred"],.kp-ramp-kp-action[data-kp-status="number_inferred"]{border-color:#a16a14;color:#744b0c;background:#fffbeb}
 #m .kp-ramp-kp-number_inferred.is-selected .kp-ramp-kp-label,#m .kp-ramp-kp-number_inferred:focus-visible .kp-ramp-kp-label{background:#754b0a;color:#fff}
+
+#m .kp-ramp-kp-marker:not(.kp-ramp-kp-interpolated):not(.kp-ramp-kp-number_inferred):not(.is-selected)::after{background:var(--ramp-color);box-shadow:0 0 0 1px var(--ramp-color)}
+#m .kp-ramp-kp-marker:not(.is-selected):not(:focus-visible) .kp-ramp-kp-label:not([data-kp-status]){border-color:var(--ramp-color);background:#fff;color:#1a303c}
+#m .kp-ramp-kp-leader{border-color:var(--ramp-color)}
+#m .kp-ramp-kp-label{border-radius:8px;box-shadow:0 1px 4px #14283729}
+#m .kp-ramp-kp-marker:focus-visible::after{outline:3px solid #142837;outline-offset:2px}
