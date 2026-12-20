@@ -17,18 +17,18 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(d.querySelector('.kp-jct-map'),null,'JCT images are not mounted during startup');
    for(const [name,s]of Object.entries(sources)){
     const root=w.KPMAPFacilityDetails.content('sanyo',{name,type:'JCT',point:[34.5,132.5]});
-    assert.equal(root.querySelector('.kp-jct-preview img').getAttribute('src'),s.thumb,name);
-    assert.equal(root.querySelector('.kp-jct-source').href,s.source,name);
+    assert.equal(root.querySelector('.kp-jct-preview').textContent,'詳細図を見る',name);
+    assert(!root.querySelector('img'));
    }
    for(const item of [{name:'広島IC',type:'IC'},{name:'大竹JCT',type:'JCT'},{name:'勝央JCT',type:'JCT'}]){
     const fallback=w.KPMAPFacilityDetails.content('sanyo',{...item,point:[34.5,132.5]});
     assert(!fallback.querySelector('.kp-jct-map img'),'Do not substitute an unrelated diagram');
     assert.equal(fallback.querySelector('.kp-jct-preview').textContent,'周辺地図を見る');
-    assert.equal(fallback.querySelector('.kp-jct-source').href,'https://www.openstreetmap.org/#map=17/34.5/132.5');
+    assert(!fallback.querySelector('img'));
    }
    const f=w.eval('D.sanyo.facilities.find(f=>f.name==="広島JCT")');map.setView([f.lat,f.lng],16,{animate:false});await wait(120);
    const label=[...d.querySelectorAll('.fname')].find(x=>x.textContent===f.name);assert(label);label.click();await wait(20);
-   const thumb=d.querySelector('.leaflet-popup .kp-jct-preview'),before=map.getCenter();assert(thumb);assert(d.querySelector('.kp-jct-dialog')?.open,'Selecting the JCT immediately opens its large diagram');
+   const thumb=d.querySelector('.leaflet-popup .kp-jct-preview'),before=map.getCenter();assert(thumb);assert(!d.querySelector('.kp-jct-dialog'));assert.notEqual(thumb.closest('.leaflet-popup').style.display,'none');thumb.click();
    assert.equal(thumb.closest('.leaflet-popup').style.display,'none','No second visible popup behind the diagram');
    let dialog=d.querySelector('.kp-jct-dialog');assert(dialog.open);assert.match(dialog.querySelector('.kp-jct-summary').textContent,/山陽道/);assert.match(dialog.querySelector('.kp-jct-summary').textContent,/KP/);assert.equal(dialog.querySelector('img').getAttribute('src'),sources['広島JCT'].image);assert.equal(dialog.querySelector('.kp-jct-source').href,sources['広島JCT'].source);
    const zoom=dialog.querySelector('[aria-pressed]'),level=map.getZoom(),query=d.querySelector('#facilitySearch');
@@ -37,18 +37,19 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    zoom.click();assert.equal(zoom.getAttribute('aria-pressed'),'true');assert(dialog.querySelector('.kp-jct-scroll').classList.contains('is-enlarged'));
    dialog.querySelector('img').dispatchEvent(new w.Event('error'));assert(dialog.querySelector('.kp-jct-error'));assert.equal(dialog.querySelector('.kp-jct-source').href,sources['広島JCT'].source);
    dialog.querySelector('.kp-jct-toolbar button:last-child').click();assert.equal(d.querySelector('.kp-jct-dialog'),null);assert.equal(map.getCenter().lat,before.lat);assert.equal(map.getCenter().lng,before.lng);
-   assert.equal(d.querySelector('.leaflet-popup'),null,'Closing the one large window removes its hidden popup bookkeeping');assert.equal(query.value,'','Closing clears the facility search selection');label.click();dialog=d.querySelector('.kp-jct-dialog');assert(dialog.open);assert.equal(dialog.querySelector('.kp-jct-error'),null);assert(!dialog.querySelector('img').hidden);assert.equal(dialog.querySelector('[aria-pressed]').getAttribute('aria-pressed'),'false');dialog.close();
+   assert.equal(d.querySelector('.leaflet-popup'),null,'Closing the one large window removes its hidden popup bookkeeping');assert.equal(query.value,'','Closing clears the facility search selection');label.click();d.querySelector('.leaflet-popup .kp-jct-preview').click();dialog=d.querySelector('.kp-jct-dialog');assert(dialog.open);assert.equal(dialog.querySelector('.kp-jct-error'),null);assert(!dialog.querySelector('img').hidden);assert.equal(dialog.querySelector('[aria-pressed]').getAttribute('aria-pressed'),'false');dialog.close();
    for(const name of Object.keys(icSources)){
     const facility=w.eval('Object.values(D).flatMap(road=>road.facilities)').find(x=>x.name===name),s=icSources[name];assert(facility);map.setView([facility.lat,facility.lng],16,{animate:false});await wait(120);
     const marker=[...d.querySelectorAll('.fname')].find(x=>x.textContent===name);assert(marker);marker.click();await wait(20);
-    const preview=d.querySelector('.leaflet-popup .kp-jct-preview');assert.equal(preview.querySelector('img').getAttribute('src'),s.thumb);assert(d.querySelector('.leaflet-popup .kp-jct-source').textContent.includes(s.credit));
-    assert.equal(preview.closest('.leaflet-popup').style.display,'none');const modal=d.querySelector('.kp-jct-dialog');assert(modal.open,'Selecting the IC immediately opens its large diagram');assert.equal(modal.querySelector('img').getAttribute('src'),s.image);assert.equal(modal.querySelector('.kp-jct-source').href,s.source.endsWith('.pdf')?s.source:s.page);assert(modal.querySelector('.kp-jct-source').textContent.includes(s.credit));modal.close();map.closePopup();
+    const preview=d.querySelector('.leaflet-popup .kp-jct-preview');assert(!preview.querySelector('img'));assert(!d.querySelector('.kp-jct-dialog'));preview.click();
+    assert.equal(preview.closest('.leaflet-popup').style.display,'none');const modal=d.querySelector('.kp-jct-dialog');assert(modal.open,'The details button opens the large diagram');assert.equal(modal.querySelector('img').getAttribute('src'),s.image);assert.equal(modal.querySelector('.kp-jct-source').href,s.source.endsWith('.pdf')?s.source:s.page);assert(modal.querySelector('.kp-jct-source').textContent.includes(s.credit));modal.close();map.closePopup();
    }
    const target=w.eval('D.sanyo.facilities.find(f=>f.name==="広島IC")');
    map.setView([target.lat,target.lng],16,{animate:false});await wait(100);
    const center=map.getCenter(),beforeLayers=Object.keys(map._layers).length;
    const localRoot=w.KPMAPFacilityDetails.content('sanyo',target);
    const localPopup=w.L.popup({autoPan:false}).setLatLng([target.lat,target.lng]).setContent(localRoot).openOn(map);
+   assert(!d.querySelector('.kp-jct-dialog'));localRoot.querySelector('.kp-jct-preview').click();
    const fallbackDialog=d.querySelector('.kp-jct-dialog');assert(fallbackDialog.open);
    assert.match(fallbackDialog.querySelector('#kpJctTitle').textContent,/広島IC 周辺地図/);
    assert.equal(fallbackDialog.querySelector('.kp-jct-local-map').hidden,false);

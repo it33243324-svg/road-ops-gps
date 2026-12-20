@@ -82,6 +82,7 @@ assert.equal(new Set(records.map(r=>r[0])).size,126);
     input.value='広島東IC';input.dispatchEvent(new w.Event('input',{bubbles:true}));
     const result=[...list.children].find(e=>e.querySelector('strong').textContent==='広島東IC');assert(result);result.click();
     assert(!d.querySelector('.kp-jct-dialog'));
+    assert(d.querySelector('.kp-facility-search-popup .kp-jct-preview'));
     return d.querySelector('.kp-facility-search-popup');
    };
    const action=(root,series)=>{
@@ -182,6 +183,11 @@ assert.equal(new Set(records.map(r=>r[0])).size,126);
    for(const series of [...order,'']){
     map.setView([f.lat,f.lng],16,{animate:false});await wait(100);
     const ic=[...d.querySelectorAll('.fname')].find(x=>x.textContent==='広島東IC');assert(ic);ic.click();
+    assert(!d.querySelector('.kp-jct-dialog'));
+    const preview=d.querySelector('.leaflet-popup .kp-jct-preview');
+    assert.equal(preview.textContent,'詳細図を見る');
+    assert(preview.closest('section').nextElementSibling.classList.contains('kp-ramp-kp-actions'));
+    preview.click();
     const dialog=d.querySelector('.kp-jct-dialog');assert(dialog?.open);
     assert.match(dialog.querySelector('img').src,/hiroshima_higashi\.webp/);
     action(dialog,series);assert(!dialog.open);

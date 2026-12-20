@@ -21,7 +21,7 @@
     }
     return icNames.get(item?.type+':'+normalizeIC(name))||null;
   }
-  const diagrams=new WeakMap();
+  const popups=new WeakMap();
   let dialog,large,title,source,zoom,scroller,opener,summary,activePopup,localHost,localMap;
   function removeLocal(){if(localMap){localMap.remove();localMap=null;}if(localHost){localHost.hidden=true;localHost.replaceChildren();}}
   function imageError(img,parent){
@@ -70,16 +70,17 @@
       info={local:true,point,source:'https://www.openstreetmap.org/#map=17/'+point.join('/')};
     }
     const section=document.createElement('section');section.className='kp-jct-map';section.setAttribute('aria-label',item.name+' 案内図');
-    const button=document.createElement('button');button.type='button';button.className='kp-jct-preview';button.setAttribute('aria-label',item.name+'の案内図を拡大');
-    if(!info.local){const img=document.createElement('img');img.src=info.thumb;img.alt=item.name+' 公式案内図';img.loading='lazy';img.decoding='async';img.width=240;img.height=170;img.onerror=()=>imageError(img,button);button.appendChild(img);}
-    const caption=document.createElement('span');caption.textContent=info.local?'周辺地図を見る':'案内図を拡大';button.appendChild(caption);button.onclick=()=>show(item,info,button);section.appendChild(button);
-    const link=document.createElement('a');link.href=info.source;link.target='_blank';link.rel='noopener noreferrer';link.className='kp-jct-source';link.textContent=info.local?'地図：OpenStreetMap':'出典：'+info.credit+'（'+info.sourceLabel+'）';section.appendChild(link);root.appendChild(section);
-    diagrams.set(root,{item,info,button});
+    const button=document.createElement('button');button.type='button';button.className='kp-jct-preview';button.setAttribute('aria-haspopup','dialog');
+    button.textContent=info.local?'周辺地図を見る':'詳細図を見る';
+    button.setAttribute('aria-label',item.name+'の'+button.textContent);
+    button.onclick=()=>show(item,info,button,popups.get(root),root);
+    section.appendChild(button);
+    root.insertBefore(section,root.querySelector('.kp-ramp-kp-actions'));
   }
-  // Selecting a supported IC/JCT opens the large drawing immediately.
+  // Keep the summary visible until the user requests the diagram.
   map.on('popupopen',event=>{
-    const root=event.popup.getElement()?.querySelector('.kp-facility-detail'),entry=root&&diagrams.get(root);
-    if(entry)show(entry.item,entry.info,entry.button,event.popup,root);
+    const root=event.popup.getElement()?.querySelector('.kp-facility-detail');
+    if(root)popups.set(root,event.popup);
   });
   map.on('popupclose',event=>{if(event.popup===activePopup){event.popup.getElement().style.display='';activePopup=null;if(dialog?.open)dialog.close();}});
   window.KPMAPJunctionMaps={append};

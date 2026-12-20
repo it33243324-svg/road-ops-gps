@@ -101,7 +101,7 @@
       // Keep the exact facility/structure coordinate. Searching never creates a
       // guessed KP or overwrites an existing KP/PIN selection.
       const icon=root.L.divIcon({className:'kp-facility-search-pin',html:'<span></span>',iconSize:[20,20],iconAnchor:[10,10]});
-      marker=root.L.marker(item.point,{icon,keyboard:true,zIndexOffset:2000,title:item.name}).addTo(mapInstance).bindPopup(()=>root.KPMAPFacilityDetails?.content(item.roadKey,item.record,{includeDiagram:false})||label,{className:'kp-facility-search-popup',autoPan:false,preserveZoom:true});
+      marker=root.L.marker(item.point,{icon,keyboard:true,zIndexOffset:2000,title:item.name}).addTo(mapInstance).bindPopup(()=>root.KPMAPFacilityDetails?.content(item.roadKey,item.record)||label,{className:'kp-facility-search-popup',autoPan:false,preserveZoom:true});
       marker.openPopup();
     }
     function render(){
