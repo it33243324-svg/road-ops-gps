@@ -167,9 +167,90 @@
   ];
   const existingDirections=new Map(addedBoards.filter(board=>/^[1-4]号$/.test(seriesOf(board)))
     .map(board=>[seriesOf(board),board.destination]));
+  const completionBoards=[
+    {"label":"D1 540","way":454645944,"point":[34.4498593798,132.5468180801],"views":2,"intersectionAngle":45.49,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D1 520","way":454645944,"point":[34.4498857567,132.5466018923],"views":2,"intersectionAngle":51.3,"labelStatus":"number_inferred","destination":"広島東方面"},
+    {"label":"D1 500","way":454645944,"point":[34.4499166415,132.5463882798],"views":2,"intersectionAngle":50.9,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D1 480","way":454645944,"point":[34.4499505066,132.5461757149],"views":2,"intersectionAngle":43.37,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D1 460","way":454645944,"point":[34.4499882913,132.5459600237],"views":2,"intersectionAngle":62.97,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D1 440","way":37093187,"point":[34.450021365,132.5457484827],"views":2,"intersectionAngle":54.36,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D1 420","way":37093187,"point":[34.4500475926,132.5455312441],"views":2,"intersectionAngle":71.65,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D1 400","way":37093187,"point":[34.450065786,132.5453127477],"views":2,"intersectionAngle":83.4,"hasReadStatus":true,"destination":"広島東方面","evidenceNote":"D2 320との境界は未確定。"},
+    {"label":"D2 320","way":37093187,"point":[34.4500805523,132.5450138185],"views":2,"intersectionAngle":44.53,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D2 300","way":37093187,"point":[34.4500803178,132.5447665022],"views":2,"intersectionAngle":23.38,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D2 280","way":37093187,"point":[34.4500746055,132.5445326266],"views":2,"intersectionAngle":70.96,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D2 260","way":37093187,"point":[34.450061789,132.5443372058],"views":3,"intersectionAngle":89.71,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D2 240","way":37093187,"point":[34.4500438842,132.5441555687],"views":2,"intersectionAngle":28.86,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D2 220","way":37093187,"point":[34.4500156823,132.5439399658],"views":2,"intersectionAngle":86.3,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D2 200","way":37093187,"point":[34.4499825551,132.5437296348],"views":3,"intersectionAngle":67.9,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D2 180","way":37093187,"point":[34.4499479251,132.5435168673],"views":3,"intersectionAngle":88.05,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D2 160","way":37093187,"point":[34.4499223001,132.543302561],"views":3,"intersectionAngle":56.61,"labelStatus":"number_inferred","destination":"広島東方面"},
+    {"label":"D2 140","way":37093187,"point":[34.449922727,132.5431469797],"views":4,"intersectionAngle":85.18,"hasReadStatus":true,"destination":"広島東方面","evidenceNote":"隣の160まで約14m。均等間隔に補正していません。"},
+    {"label":"D2 120","way":37093187,"point":[34.449943989,132.5429340151],"views":4,"intersectionAngle":81.28,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"D 100","way":37093187,"point":[34.4499881693,132.5426975341],"views":2,"intersectionAngle":24.14,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"B 80","way":37093187,"point":[34.4500320489,132.5424873561],"views":2,"intersectionAngle":63.87,"hasReadStatus":true,"destination":"広島東方面","evidenceNote":"合流部の板。道路線への所属は未確定。"},
+    {"label":"B 340","way":149100478,"point":[34.4512251793,132.5448599516],"views":4,"intersectionAngle":79.48,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"B 320","way":149100478,"point":[34.451038009,132.5448322542],"views":2,"intersectionAngle":83.96,"prefixEstimated":true,"destination":"広島東方面"},
+    {"label":"B 300","way":149100478,"point":[34.4508570233,132.5447382151],"views":3,"intersectionAngle":41.67,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"B 220","way":149100478,"point":[34.4503162512,132.5441034802],"views":3,"intersectionAngle":68.05,"prefixEstimated":true,"destination":"広島東方面"},
+    {"label":"B 180","way":149100478,"point":[34.4501425183,132.5437019781],"views":4,"intersectionAngle":88.57,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"B 160","way":149100478,"point":[34.4500822906,132.5434979019],"views":3,"intersectionAngle":64.45,"hasReadStatus":true,"destination":"広島東方面"},
+    {"label":"B 60","way":114673516,"point":[34.4500779842,132.5423214778],"views":3,"intersectionAngle":69.39,"hasReadStatus":true,"destination":"広島東方面","evidenceNote":"合流部の板。比較道路は近接する別車路で所属は未確定。"},
+    {"label":"C2 200","way":114673772,"point":[34.4509094432,132.5428297465],"views":3,"intersectionAngle":89.01,"hasReadStatus":true,"destination":"E2 岩国・北九州方面","evidenceNote":"同一支柱の別写真で先頭と末尾を照合。"},
+    {"label":"C2 220","way":114673772,"point":[34.4509666522,132.5426213535],"views":2,"intersectionAngle":27.08,"hasReadStatus":true,"destination":"E2 岩国・北九州方面"},
+    {"label":"C2 240","way":114673772,"point":[34.4510135288,132.5424357616],"views":2,"intersectionAngle":64.38,"hasReadStatus":true,"destination":"E2 岩国・北九州方面"},
+    {"label":"C2 260","way":114673772,"point":[34.4510864072,132.5422373617],"views":3,"intersectionAngle":83.35,"hasReadStatus":true,"destination":"E2 岩国・北九州方面"},
+    {"label":"C2 280","way":114673772,"point":[34.4511779733,132.5420522245],"views":3,"intersectionAngle":83.42,"hasReadStatus":true,"destination":"E2 岩国・北九州方面"},
+    {"label":"C2 300","way":114673772,"point":[34.4513008281,132.5418644093],"views":3,"intersectionAngle":85.76,"hasReadStatus":true,"destination":"E2 岩国・北九州方面"},
+    {"label":"C2 320","way":114673772,"point":[34.4514296722,132.5417120876],"views":3,"intersectionAngle":85.88,"hasReadStatus":true,"destination":"E2 岩国・北九州方面"},
+    {"label":"3号 300","way":149100454,"point":[34.4511329738,132.5424680258],"views":2,"intersectionAngle":86.67,"hasReadStatus":true},
+    {"label":"3号 320","way":149100454,"point":[34.4512327198,132.5422843144],"views":4,"intersectionAngle":76.42,"hasReadStatus":true},
+    {"label":"3号 340","way":149100454,"point":[34.4513268225,132.5420992828],"views":4,"intersectionAngle":71.46,"hasReadStatus":true},
+    {"label":"3号 360","way":149100454,"point":[34.4514055864,132.5419553334],"views":5,"intersectionAngle":82.44,"hasReadStatus":true,"evidenceNote":"340から約16m、380まで約24m。"},
+    {"label":"3号 380","way":149100454,"point":[34.4515285437,132.5417415885],"views":3,"intersectionAngle":82.84,"hasReadStatus":true},
+    {"label":"A 240","way":27480388,"point":[34.4505285546,132.5441628073],"views":4,"intersectionAngle":63.32,"hasReadStatus":true,"destination":"福山・岡山・広島空港方面"},
+    {"label":"A 260","way":27480388,"point":[34.4506352595,132.5443081376],"views":3,"intersectionAngle":24.18,"hasReadStatus":true,"destination":"福山・岡山・広島空港方面"},
+    {"label":"1号 00","way":149100485,"point":[34.4489565915,132.5413966385],"views":2,"intersectionAngle":32.72,"hasReadStatus":true,"evidenceNote":"同じ画像の二重像を1件として照合。採用像により約0.9mの差。"},
+    {"label":"2号 00","way":105261961,"point":[34.4488543485,132.541571724],"views":4,"intersectionAngle":86.69,"hasReadStatus":true},
+    {"label":"4号 20","way":28664557,"point":[34.4489669398,132.5417617981],"views":3,"intersectionAngle":76.42,"hasReadStatus":true},
+    {"label":"4号 40","way":28664557,"point":[34.4491153032,132.5418808841],"views":2,"intersectionAngle":70.1,"hasReadStatus":true},
+    {"label":"4号 60","way":28664557,"point":[34.4492553256,132.5420186191],"views":2,"intersectionAngle":83.86,"hasReadStatus":true},
+    {"label":"4号 80","way":28664557,"point":[34.4493851831,132.5421689406],"views":2,"intersectionAngle":72.34,"hasReadStatus":true},
+    {"label":"1号 20","way":149100485,"point":[34.4490988115,132.541496531],"views":3,"intersectionAngle":74.31,"hasReadStatus":true},
+    {"label":"1号 40","way":149100485,"point":[34.4492509241,132.5416149621],"views":3,"intersectionAngle":75.34,"hasReadStatus":true},
+    {"label":"1号 60","way":149100485,"point":[34.4493929007,132.5417372463],"views":3,"intersectionAngle":66.92,"hasReadStatus":true},
+    {"label":"2号 80","way":105261961,"point":[34.4494464877,132.5420526381],"views":3,"intersectionAngle":69.94,"hasReadStatus":true},
+    {"label":"2号 60","way":105261961,"point":[34.449303576,132.5419249953],"views":3,"intersectionAngle":68.02,"hasReadStatus":true},
+    {"label":"2号 40","way":105261961,"point":[34.4491591284,132.5417987184],"views":3,"intersectionAngle":72.25,"hasReadStatus":true},
+    {"label":"2号 20","way":105261961,"point":[34.4490100729,132.5416824588],"views":3,"intersectionAngle":78.3,"hasReadStatus":true},
+    {"label":"2号 480","way":149100482,"point":[34.4517454847,132.5425234987],"views":3,"intersectionAngle":86.21,"hasReadStatus":true},
+    {"label":"4号 320","way":1472223410,"point":[34.4502561447,132.5444965569],"views":2,"intersectionAngle":68.28,"labelStatus":"number_inferred","evidenceNote":"草で隠れた数字を前後の番号から推定。"},
+    {"label":"4号 360","way":1472223410,"point":[34.4502237134,132.5449223956],"views":3,"intersectionAngle":77.79,"hasReadStatus":true},
+    {"label":"C 120","way":114673772,"point":[34.4503888683,132.5430035506],"views":3,"intersectionAngle":34.06,"hasReadStatus":true,"destination":"E2 岩国・北九州方面"},
+    {"label":"C 100","way":114673772,"point":[34.4503066234,132.542850135],"views":3,"intersectionAngle":29.01,"labelStatus":"number_inferred","destination":"E2 岩国・北九州方面","evidenceNote":"白飛びにより番号の一部を推定。"},
+    {"label":"3号 00","way":114673845,"point":[34.4489965866,132.5413226265],"views":4,"intersectionAngle":59.43,"hasReadStatus":true,"evidenceNote":"近くの別表記の板とは別支柱。"},
+    {"label":"4号 00","way":28664557,"point":[34.4488003104,132.5416812399],"views":3,"intersectionAngle":89.97,"hasReadStatus":true,"evidenceNote":"壁側の板。道路中心線から約7.8m。"},
+    {"label":"4号 380","way":1472223410,"point":[34.4501814328,132.545131337],"views":3,"intersectionAngle":88.56,"hasReadStatus":true},
+    {"label":"A 100","way":27480388,"point":[34.4501946469,132.5428189245],"views":2,"intersectionAngle":75.39,"hasReadStatus":true,"destination":"福山・岡山・広島空港方面","evidenceNote":"分岐先の板面と草に隠れた支柱を照合。位置は要再確認。"},
+    {"label":"A 120","way":27480388,"point":[34.4501702706,132.5430317438],"views":3,"intersectionAngle":75.52,"hasReadStatus":true,"destination":"福山・岡山・広島空港方面"},
+    {"label":"A 140","way":27480388,"point":[34.4501751028,132.543206729],"views":3,"intersectionAngle":86.69,"hasReadStatus":true,"destination":"福山・岡山・広島空港方面"},
+    {"label":"A 160","way":27480388,"point":[34.4502188497,132.543459898],"views":3,"intersectionAngle":74.65,"hasReadStatus":true,"destination":"福山・岡山・広島空港方面"},
+    {"label":"A 180","way":27480388,"point":[34.4502666712,132.543625831],"views":3,"intersectionAngle":83.61,"hasReadStatus":true,"destination":"福山・岡山・広島空港方面"},
+    {"label":"A 200","way":27480388,"point":[34.450342141,132.5438221816],"views":4,"intersectionAngle":75.25,"hasReadStatus":true,"destination":"福山・岡山・広島空港方面"},
+    {"label":"A 220","way":27480388,"point":[34.450434354,132.544007455],"views":3,"intersectionAngle":85.46,"hasReadStatus":true,"destination":"福山・岡山・広島空港方面"},
+    {"label":"C1 540","way":149100456,"point":[34.4524413717,132.5403884652],"views":3,"intersectionAngle":79.03,"hasReadStatus":true,"destination":"E2 岩国・北九州方面"},
+    {"label":"C1 560","way":149100456,"point":[34.4525625518,132.5402295767],"views":3,"intersectionAngle":88.64,"hasReadStatus":true,"destination":"E2 岩国・北九州方面","evidenceNote":"近景で二重に写るため別の板面と背面金具で照合。"},
+    {"label":"A 280","way":27480388,"point":[34.450742057,132.544481053],"views":0,"labelStatus":"interpolated","fromLabel":"A 260","toLabel":"A 300","destination":"福山・岡山・広島空港方面"},
+    {"label":"B 200","way":149100478,"point":[34.450251577,132.5438882461],"views":0,"labelStatus":"interpolated","fromLabel":"B 180","toLabel":"B 300","destination":"広島東方面"},
+    {"label":"B 240","way":149100478,"point":[34.4504591135,132.5442579359],"views":0,"labelStatus":"interpolated","fromLabel":"B 180","toLabel":"B 300","destination":"広島東方面"},
+    {"label":"B 260","way":149100478,"point":[34.4505851917,132.5444218141],"views":0,"labelStatus":"interpolated","fromLabel":"B 180","toLabel":"B 300","destination":"広島東方面"},
+    {"label":"B 280","way":149100478,"point":[34.4507206834,132.5445743831],"views":0,"labelStatus":"interpolated","fromLabel":"B 180","toLabel":"B 300","destination":"広島東方面","boardSeen":true,"evidenceNote":"B 280の板面は判読。交会角が約7度のため道路上の参考点を表示。"},
+    {"label":"4号 340","way":1472223410,"point":[34.4502840464,132.5447140563],"views":0,"labelStatus":"interpolated","fromLabel":"4号 320","toLabel":"4号 360"},
+    {"label":"C1 520","way":149100456,"point":[34.4523489775,132.5405840138],"views":0,"labelStatus":"interpolated","fromLabel":"C1 500","toLabel":"C1 540","destination":"E2 岩国・北九州方面"}
+  ];
   const boards=[...existingBoards,...addedBoards,...nextBoards.map(board=>({
     ...board,hasReadStatus:!board.labelStatus,destination:seriesOf(board)==='A2'?'福山・岡山・広島空港方面':existingDirections.get(seriesOf(board))
-  }))];
+  })),...completionBoards.map(board=>({...board,destination:board.destination||existingDirections.get(seriesOf(board))}))];
   const seriesTitles={A:'A｜E2上り入口',A2:'A2｜福山・岡山・広島空港方面',B1:'B1｜広島東方面',B2:'B2｜広島東方面'};
   const ramps=boards.reduce((groups,board)=>{
       const series=seriesOf(board);
@@ -177,7 +258,7 @@
       groups.get(series).push(board);
       return groups;
     },new Map());
-  const seriesOrder=['A','A1','A2','B1','B2','C1','C2','1号','2号','3号','4号'];
+  const seriesOrder=['A','A1','A2','B','B1','B2','C','C1','C2','D','D1','D2','1号','2号','3号','4号'];
   const orderedSeries=[...new Set([...seriesOrder,...ramps.keys()])].filter(series=>ramps.has(series));
   const statusText={number_inferred:'番号推定',interpolated:'道路上補間'};
   const readLabel=board=>{
@@ -201,7 +282,7 @@
     const numberInferred=board.labelStatus==='number_inferred';
     if(interpolated){
       root.append(element('div','道路上補間（参考点）'),
-        element('div','標識の実在と板位置は写真未確認。'),
+        element('div',board.boardSeen?'板面は判読済み。設置位置は未確定。':'標識の実在と板位置は写真未確認。'),
         element('div','補間の根拠：'+basis(board)));
       if(board.distanceWarning)root.append(element('div','A2 400前後は道なりの距離と番号差に約14mのずれがあり、補間位置は参考値です。'));
     }else{
@@ -218,13 +299,13 @@
         '・'+(board.views>2?'最大':'')+'交会角 '+board.intersectionAngle.toFixed(2)+'°':'')));
     }
     details.append(element('div',board.point.map(n=>n.toFixed(7)).join(', ')),
-      element('div','OpenStreetMap way '+board.way));
+      element('div','比較道路：OpenStreetMap way '+board.way));
     if(board.evidenceNote)details.append(element('div',board.evidenceNote));
     root.append(details);
     return root;
   }
   // © OpenStreetMap contributors, ODbL. Shared-way colour breaks are visual only.
-  const colors={A:'#08736b',A1:'#007f8b',A2:'#009661',B1:'#bb4c1d',B2:'#cc3766',
+  const colors={B:'#a04330',C:'#6542a4',D:'#236486',D1:'#155899',D2:'#148799',A:'#08736b',A1:'#007f8b',A2:'#009661',B1:'#bb4c1d',B2:'#cc3766',
     C1:'#7240b5',C2:'#a02e91','1号':'#bc7400','2号':'#5442ae','3号':'#147553','4号':'#af3640',link:'#74818d'};
   // layer, display series, way id, [latitude, longitude][]
   const geometry=[
@@ -243,12 +324,16 @@
     [0,"A2",27944981,[[34.4505089,132.5461155],[34.4503884,132.5463834]]],
     [0,"B1",27130661,[[34.4534653,132.5397276],[34.4529496,132.5404232],[34.4525531,132.5410202]]],
     [0,"B1",149100478,[[34.4519532,132.5420935],[34.4518999,132.5422429]]],
-    [0,"B2",149100478,[[34.4518999,132.5422429],[34.4518523,132.5424064],[34.4518149,132.5425616],[34.4517827,132.5427233],[34.4517589,132.5428818],[34.4517427,132.543036],[34.451733,132.543185],[34.4517309,132.5433336],[34.4517309,132.5434754],[34.4517363,132.5436241],[34.4517456,132.5437423],[34.451763,132.5438875],[34.4517689,132.5439947],[34.4517735,132.5440962],[34.4517679,132.5442003],[34.4517532,132.544306],[34.451724,132.5444027],[34.4516876,132.5444948],[34.4516364,132.5445749],[34.4515755,132.5446484],[34.4515038,132.54471],[34.451431,132.5447571],[34.4513502,132.5447905],[34.4512685,132.5448084],[34.451179,132.5448124],[34.451094,132.5447993],[34.4510138,132.5447727],[34.450923,132.5447279],[34.4508175,132.5446602],[34.4507154,132.5445697],[34.450606,132.5444475],[34.4505066,132.5443248],[34.4504223,132.5442061],[34.4503496,132.5440851],[34.4502813,132.543954],[34.4502191,132.5438164],[34.4501711,132.5436843],[34.4501285,132.543544],[34.4500977,132.5434101],[34.4500741,132.5432694],[34.450066,132.5431361],[34.4500653,132.5430021],[34.4500727,132.5428652],[34.4500939,132.5427223],[34.4501207,132.5426032],[34.4501676,132.5424465],[34.4502338,132.5422839]]],
+    [0,"B2",149100478,[[34.4518999,132.5422429],[34.4518523,132.5424064],[34.4518149,132.5425616],[34.4517827,132.5427233],[34.4517589,132.5428818],[34.4517427,132.543036],[34.451733,132.543185],[34.4517309,132.5433336],[34.4517309,132.5434754],[34.4517363,132.5436241],[34.4517456,132.5437423],[34.451763,132.5438875],[34.4517689,132.5439947],[34.4517735,132.5440962],[34.4517679,132.5442003],[34.4517532,132.544306],[34.451724,132.5444027],[34.4516876,132.5444948],[34.4516364,132.5445749],[34.4515755,132.5446484],[34.4515038,132.54471],[34.451431,132.5447571],[34.451395604,132.5447717315]]],
+    [0,"B",149100478,[[34.451395604,132.5447717315],[34.4513502,132.5447905],[34.4512685,132.5448084],[34.451179,132.5448124],[34.451094,132.5447993],[34.4510138,132.5447727],[34.450923,132.5447279],[34.4508175,132.5446602],[34.4507154,132.5445697],[34.450606,132.5444475],[34.4505066,132.5443248],[34.4504223,132.5442061],[34.4503496,132.5440851],[34.4502813,132.543954],[34.4502191,132.5438164],[34.4501711,132.5436843],[34.4501285,132.543544],[34.4500977,132.5434101],[34.4500741,132.5432694],[34.450066,132.5431361],[34.4500653,132.5430021],[34.4500727,132.5428652],[34.4500939,132.5427223],[34.4501207,132.5426032],[34.4501676,132.5424465],[34.4502338,132.5422839]]],
     [0,"C1",149100456,[[34.452286,132.5406648],[34.452617,132.5402402],[34.453089,132.5396713],[34.4534974,132.5391926],[34.4538368,132.5388633]]],
-    [0,"C2",114673772,[[34.4503,132.5424475],[34.4502715,132.5425444],[34.4502584,132.5426465],[34.4502531,132.5427466],[34.45026,132.5428419],[34.4502885,132.5429287],[34.4503358,132.5430069],[34.4503944,132.5430712],[34.4504658,132.5431166],[34.450536,132.5431391],[34.4506178,132.543139],[34.4507057,132.5431217],[34.4507793,132.543085],[34.4508378,132.5430361],[34.4508886,132.5429693],[34.4509285,132.5428937],[34.4509607,132.5427736],[34.451019,132.5425375],[34.451061,132.5423852],[34.4511125,132.5422429],[34.4511719,132.5421123],[34.4512449,132.5419794],[34.4513207,132.5418743],[34.4516026,132.5415556]]],
-    [0,"link",37093187,[[34.4500318,132.5458982],[34.4500744,132.5456602],[34.4500951,132.5454813],[34.4501079,132.5453062],[34.4501135,132.5450923],[34.4501175,132.5448703],[34.4501131,132.5446487],[34.4501053,132.5444589],[34.450087,132.5442399],[34.4500661,132.5440403],[34.4500361,132.543831],[34.4500006,132.5436406],[34.4499783,132.5435014],[34.4499634,132.5433504],[34.4499628,132.5431865],[34.4499726,132.5430343],[34.4499948,132.5428772],[34.4500309,132.5427064],[34.4500715,132.5425786],[34.4501392,132.5424333],[34.4502338,132.5422839]]],
+    [0,"C",114673772,[[34.4503,132.5424475],[34.4502715,132.5425444],[34.4502584,132.5426465],[34.4502531,132.5427466],[34.45026,132.5428419],[34.4502885,132.5429287],[34.4503358,132.5430069],[34.4503944,132.5430712],[34.4504658,132.5431166],[34.4505166247,132.54313289]]],
+    [0,"C2",114673772,[[34.4505166247,132.54313289],[34.450536,132.5431391],[34.4506178,132.543139],[34.4507057,132.5431217],[34.4507793,132.543085],[34.4508378,132.5430361],[34.4508886,132.5429693],[34.4509285,132.5428937],[34.4509607,132.5427736],[34.451019,132.5425375],[34.451061,132.5423852],[34.4511125,132.5422429],[34.4511719,132.5421123],[34.4512449,132.5419794],[34.4513207,132.5418743],[34.4516026,132.5415556]]],
+    [0,"D1",37093187,[[34.4500318,132.5458982],[34.4500744,132.5456602],[34.4500951,132.5454813],[34.4501079,132.5453062],[34.4501115652,132.5451662015]]],
+    [0,"D2",37093187,[[34.4501115652,132.5451662015],[34.4501135,132.5450923],[34.4501175,132.5448703],[34.4501131,132.5446487],[34.4501053,132.5444589],[34.450087,132.5442399],[34.4500661,132.5440403],[34.4500361,132.543831],[34.4500006,132.5436406],[34.4499783,132.5435014],[34.4499634,132.5433504],[34.4499628,132.5431865],[34.4499726,132.5430343],[34.4499948,132.5428772],[34.4500060767,132.5428238463]]],
+    [0,"D",37093187,[[34.4500060767,132.5428238463],[34.4500309,132.5427064],[34.4500715,132.5425786],[34.4501392,132.5424333],[34.4502338,132.5422839]]],
     [0,"link",204802295,[[34.4502338,132.5422839],[34.4503804,132.5420954],[34.4505944,132.5418679],[34.4517093,132.5405687],[34.4518169,132.5405073]]],
-    [0,"link",454645944,[[34.4498384,132.5485368],[34.4498346,132.5477845],[34.4498485,132.5473727],[34.4498663,132.5470359],[34.4499001,132.5466949],[34.4499318,132.5464465],[34.4499819,132.5461611],[34.4500318,132.5458982]]],
+    [0,"D1",454645944,[[34.4498384,132.5485368],[34.4498346,132.5477845],[34.4498485,132.5473727],[34.4498663,132.5470359],[34.4499001,132.5466949],[34.4499318,132.5464465],[34.4499819,132.5461611],[34.4500318,132.5458982]]],
     [0,"link",1472223412,[[34.4518169,132.5405073],[34.4517628,132.5406611],[34.4506636,132.5419551],[34.4504577,132.542204],[34.4503644,132.5423363],[34.4503,132.5424475]]],
     [1,"2号",105261979,[[34.4513204,132.543621],[34.4512466,132.5436907],[34.4511659,132.5437456],[34.4510747,132.5437837],[34.4509788,132.5438018],[34.4508816,132.5438037],[34.4507978,132.5437932],[34.4507182,132.5437713],[34.4506413,132.5437288],[34.4505586,132.5436621],[34.4504887,132.5435843],[34.4504205,132.5434826],[34.4503665,132.5433785],[34.4502446,132.5431288],[34.4501583,132.5429627],[34.4500573,132.5427892],[34.4499547,132.5426218],[34.4498648,132.5424902],[34.4497618,132.542355],[34.4496409,132.5422095],[34.4495631,132.5421204]]],
     [1,"2号",1472223411,[[34.4520719,132.5418081],[34.4519325,132.5420633]]],
@@ -323,15 +408,11 @@
     for(const board of hundreds.length?hundreds:[members[0]])landmarks.add(board.label);
   }
   // Known end boards on connected ramps. These labels do not define a new KP boundary.
-  const transitions=[
-    ['B1 520','B2 600'],
-    ['A 300','A2 320'],
-    ['A1 620','A2 740','1号 600'],
-    ['C2 180','C1 400']
-  ];
+  const transitions=[["B1 520","B2 600"],["A 300","A2 320"],["A1 620","A2 740","1号 600"],["C2 320","C1 400"],["B2 380","B 340"],["C 120","C2 160"],["D1 400","D2 320"],["D2 120","D 100"]];
   const edgeOffsets=[[0,34],[0,-34],[-56,0],[56,0],[-48,34],[48,34],[-48,-34],[48,-34],
     ...[70,-70,106,-106].flatMap(y=>[0,-48,48,-88,88].map(x=>[x,y])),
-    ...[-90,90].flatMap(x=>[0,36,-36].map(y=>[x,y]))];
+    ...[-90,90].flatMap(x=>[0,36,-36].map(y=>[x,y])),
+    ...[48,84,120,156].flatMap(y=>[0,-28,28,-60,60,-95,95,-120,120].flatMap(x=>[[x,y],[x,-y]]))];
   function placeLabels(visible){
     const size=map.getSize();
     const occupied=visible.map(({p})=>rect(p.x,p.y,9,9));
@@ -404,6 +485,9 @@
       if(p&&p.x>=0&&p.x<=size.x&&p.y>=0&&p.y<=size.y){
         if(!map.hasLayer(marker))marker.addTo(map);
         const selected=seriesOf(board)===active;
+        // Keep the selected road accessible at stacked crossings such as A 120 / 2号 200.
+        const offset=selected?500:250;
+        if(marker.options.zIndexOffset!==offset)marker.setZIndexOffset(offset);
         marker.getElement()?.classList.toggle('kp-ramp-active',selected);
         visible.push({...entry,p});
       }else if(map.hasLayer(marker))marker.remove();
