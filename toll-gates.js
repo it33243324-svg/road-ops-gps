@@ -105,20 +105,31 @@
   const drawn=new Map();
   const center=group=>[1,2].map(i=>group.reduce((sum,r)=>sum+r[i],0)/group.length);
   const title=([,,,name])=>!name?'料金所':name.includes('料金所')?name:name+' 料金所';
-  function details(group){
+  // Cluster raw survey nodes by physical distance before clipping the viewport.
+  // Every pair must fit, so chains of nearby lanes cannot join distant plazas.
+  const plazas=[];
+  for(const row of gates){
+    const name=row[3];
+    const match=name&&plazas.find(rows=>rows[0][3]===name&&rows.every(other=>
+      map.distance([other[1],other[2]],[row[1],row[2]])<=25));
+    if(match)match.push(row);
+    else plazas.push([row]);
+  }
+  const sites=plazas.map(rows=>({rows,point:center(rows)}));
+  function details(group,count){
     const host=document.createElement('div');
     host.className='kp-facility-detail kp-toll-detail';
     const heading=document.createElement('strong');
     heading.textContent=[...new Set(group.map(title))].join(' / ');
     host.append(heading);
-    if(group.length>1){
+    if(count>1){
       const button=document.createElement('button');
-      button.type='button';button.textContent=group.length+'地点を拡大';
+      button.type='button';button.textContent=count+'か所を拡大';
       button.onclick=()=>{map.closePopup();map.setView(center(group),19,{animate:false});};
       host.append(button);
     }
     const note=document.createElement('div');
-    note.textContent='地図に登録された料金所の位置';
+    note.textContent=count===1&&group.length>1?'同じ料金所の登録地点をまとめて表示':'地図に登録された料金所の位置';
     host.append(note);
     for(const [id,lat,lng] of group){
       const link=document.createElement('a');
@@ -132,7 +143,7 @@
     host.append(credit);
     return host;
   }
-  function make(group,point,showText){
+  function make(group,point,showText,count){
     const node=document.createElement('span');
     node.className='kp-toll-icon';
     node.textContent='¥';
@@ -141,32 +152,32 @@
       caption.textContent='料金所';
       node.append(caption);
     }
-    if(group.length>1){
-      const count=document.createElement('b');count.textContent=group.length;node.append(count);
+    if(count>1){
+      const badge=document.createElement('b');badge.textContent=count;node.append(badge);
     }
     const marker=L.marker(point,{pane:'facilityPane',keyboard:true,bubblingMouseEvents:false,
       title:[...new Set(group.map(title))].join(' / '),zIndexOffset:4200,
       icon:L.divIcon({className:'kp-toll',iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-14],html:node})});
-    return marker.bindPopup(()=>details(group),{autoPan:false,className:'kp-toll-popup'});
+    return marker.bindPopup(()=>details(group,count),{autoPan:false,className:'kp-toll-popup'});
   }
   function sync(){
     const zoom=map.getZoom(),bounds=map.getBounds().pad(0.1),groups=[],wanted=new Set();
     if(zoom>=14){
-      for(const row of gates){
-        const ll=[row[1],row[2]];
-        if(!bounds.contains(ll))continue;
-        const p=map.latLngToContainerPoint(ll);
-        const nearby=zoom<19&&groups.find(g=>g.p.distanceTo(p)<34);
-        if(nearby)nearby.rows.push(row);
-        else groups.push({p,rows:[row]});
+      for(const site of sites){
+        if(!bounds.contains(site.point))continue;
+        const p=map.latLngToContainerPoint(site.point);
+        // Only collapse distinct plazas when the 24px icons would overlap.
+        const nearby=zoom<19&&groups.find(g=>g.p.distanceTo(p)<24);
+        if(nearby){nearby.rows.push(...site.rows);nearby.points.push(site.point);}
+        else groups.push({p,rows:site.rows.slice(),points:[site.point]});
       }
     }
-    for(const {rows} of groups){
-      const point=center(rows),p=map.latLngToContainerPoint(point);
+    for(const {rows,points} of groups){
+      const point=points.length===1?points[0]:center(rows),p=map.latLngToContainerPoint(point);
       const text=zoom>=16&&!groups.some(g=>g.rows!==rows&&Math.abs(g.p.x-p.x)<60&&Math.abs(g.p.y-p.y)<40);
       const key=rows.map(r=>r[0]).join('-')+':'+text;
       wanted.add(key);
-      if(!drawn.has(key))drawn.set(key,make(rows,point,text).addTo(map));
+      if(!drawn.has(key))drawn.set(key,make(rows,point,text,points.length).addTo(map));
     }
     for(const [key,m] of drawn)if(!wanted.has(key)){m.remove();drawn.delete(key);}
   }
