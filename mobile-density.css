@@ -55,8 +55,35 @@
   .kpmap-kp-ruler .kr-controls{font-size:10px;gap:5px}
   .kpmap-kp-ruler .kr-span-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .kpmap-kp-ruler .kr-span{min-height:38px;padding:2px 6px}
-  #m.kpmap-slider-inside>.kpmap-kp-ruler{padding-bottom:32px}
-  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-readout{height:37px}
+  /* The phone dock overlays the map, so do not reserve the desktop-sized
+     control band. Keep only the space needed for the compact span control. */
+  #m.kpmap-slider-inside>.kpmap-kp-ruler{padding-bottom:36px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-plot{height:166px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-selection{top:105px;height:72px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-readout{top:30px;height:35px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-neck{height:7px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-controls{
+    left:4px;right:4px;top:calc(100% + 8px);width:auto;max-width:none;
+    min-height:34px;justify-content:space-between;gap:4px;align-items:center
+  }
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-span-label{margin-left:auto}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-span{min-height:32px;padding:2px 5px;font-size:10px}
+  /* The nearest-KP card shares the compact control row on phones. */
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-controls .location-panel{
+    position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;
+    width:148px!important;max-width:calc(100% - 90px)!important;height:34px!important;
+    margin:0!important;padding:3px 6px!important;display:flex;align-items:center;
+    border:1px solid #c7d7e2;border-radius:7px;box-shadow:0 2px 5px #17354b18;
+    background:#fffffff2;z-index:6
+  }
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-controls .location-panel .location-summary{
+    font-size:10px!important;gap:4px!important;line-height:1.1
+  }
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-controls .location-panel .location-road-stack small{font-size:7px!important}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-controls .location-panel #locationKp{font-size:13px!important}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-controls .location-panel #locationDirection{font-size:8px!important}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-controls .location-panel .location-note,
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-controls .location-panel #locationStatus{display:none!important}
   .kpmap-kp-ruler+section.traffic{padding-top:54px}
   .kp-pin-map-label{width:63px;min-height:26px;font-size:9px!important}
   .kp-pin-map-label small{font-size:8px}
