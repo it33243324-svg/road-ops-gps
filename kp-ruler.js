@@ -496,7 +496,29 @@
   if(observer)observer.observe(plot);else root.addEventListener('resize',schedule);
   let viewportFrame=0,blurTimer=0,lastMapHeight='',dockLeft=0;
   const nearestPanel=mapElement.querySelector('.location-panel');
+  const isCompactViewport=()=>mapElement.clientWidth<=700||!!root.matchMedia?.('(pointer:coarse) and (max-width:950px) and (max-height:500px)').matches;
+  function syncSpanOptions(){
+    const compact=isCompactViewport();
+    let seven=spanSelect.querySelector('option[value="7"]');
+    if(compact){
+      if(seven)seven.remove();
+      if(!['3','5'].includes(spanSelect.value))spanSelect.value='5';
+    }else if(!seven){
+      seven=doc.createElement('option');seven.value='7';seven.textContent='前後7km';spanSelect.prepend(seven);
+    }
+  }
+  function syncCompactNearest(){
+    if(!nearestPanel)return;
+    const compact=embedded&&isCompactViewport();
+    if(compact){
+      if(nearestPanel.parentElement!==controls)controls.prepend(nearestPanel);
+    }else if(nearestPanel.parentElement!==mapElement){
+      mapElement.appendChild(nearestPanel);
+    }
+  }
   function measureDock(){
+    syncSpanOptions();
+    syncCompactNearest();
     const next=embedded?Math.ceil(panel.getBoundingClientRect().height):0;
     if(next!==dockHeight){dockHeight=next;mapElement.style.setProperty('--kpmap-slider-dock-height',next+'px');}
     const nearest=embedded&&nearestPanel?.getBoundingClientRect();
@@ -507,7 +529,8 @@
     return next;
   }
   function setEmbedded(value){
-    value=!!value;if(value===embedded&&panel.parentElement===(value?mapElement:traffic.parentElement))return;
+    value=!!value;
+    if(value===embedded&&panel.parentElement===(value?mapElement:traffic.parentElement)){measureDock();return;}
     embedded=value;mapElement.classList.toggle('kpmap-slider-inside',embedded);
     if(embedded)mapElement.appendChild(panel);else traffic.before(panel);
     lastMapHeight='';measureDock();schedule();fitViewportSoon();
@@ -528,7 +551,12 @@
     const messageHeight=doc.getElementById('msg')?.getBoundingClientRect().height||0;
     // Preserve a usable map on unusually short windows; ordinary phone and PC
     // layouts fit the frame above the fold, including any visible PIN rows.
-    const minimum=embedded?Math.max(320,rulerBox.height+160):160;
+    // On phones the ruler is an overlay dock. Its compact layout should not
+    // force a desktop-sized reserve and squeeze the map out of view.
+    const compactViewport=isCompactViewport();
+    const minimum=embedded
+      ? Math.max(compactViewport?240:320, rulerBox.height+(compactViewport?84:160))
+      : 160;
     const height=Math.max(minimum,Math.floor(viewportHeight-mapTop-(embedded?0:rulerBox.height)-messageHeight-gap-16))+'px';
     if(height===lastMapHeight)return;lastMapHeight=height;
     mapElement.style.setProperty('--kpmap-overview-map-height',height);
