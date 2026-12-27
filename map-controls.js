@@ -81,7 +81,10 @@
     resizeMap();
     if (!on && savedFocus) { savedFocus.focus?.(); savedFocus = null; }
   }
-  async function toggleFullscreen() {
+  async function toggleFullscreen(event) {
+    // syncFullscreen replaces the tapped icon/caption. Leaflet can no longer
+    // find its parent control after that, and would treat it as a map click.
+    event?.stopPropagation();
     if (isFullscreen()) {
       if (document.fullscreenElement === container) await document.exitFullscreen();
       else { fullscreenFallback = false; syncFullscreen(); }
