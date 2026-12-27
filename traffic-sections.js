@@ -7,8 +7,12 @@
   const eventKey=e=>JSON.stringify([e.road,e.category,e.title,e.direction]);
   function speedLimit(e){
     if(Number.isFinite(e.speedLimitKph)&&e.speedLimitKph>0&&e.speedLimitKph<=160)return e.speedLimitKph;
-    const text=[e.categoryLabel,e.detail,e.title].filter(Boolean).join(' ').normalize('NFKC');
-    const match=text.match(/(\d{1,3})\s*(?:キロ(?:規制|制限)|km\s*\/\s*h)/i)||text.match(/(?:区間|速度(?:規制|制限)?)\s*[:：]?\s*(\d{1,3})/);
+    const text=[e.categoryLabel,e.detail,e.title].filter(Boolean).join('\n').normalize('NFKC');
+    // Allow a bare 区間50 field, but never read a work length (区間50m),
+    // KP reference or the first digits of a longer number as a speed.
+    const match=text.match(/(?:^|[^\d.])(\d{1,3})\s*(?:キロ(?:規制|制限)|km\s*\/\s*h)/i)||
+      text.match(/速度(?:規制|制限)?\s*:?\s*(\d{1,3})\s*(?:キロ|km)/i)||
+      text.match(/(?:区間|速度(?:規制|制限)?)\s*:?\s*(\d{1,3})(?=\s*(?:規制|制限|$))/m);
     const value=match?Number(match[1]):e.category==='speed'&&/^\d{1,3}$/.test(String(e.detail||'').normalize('NFKC').trim())?Number(e.detail):null;
     return value>0&&value<=160?value:null;
   }

@@ -326,7 +326,7 @@
     // invalidated, before writing any SVG or control changes for this frame.
     if(measurePlot){
       width=plot.clientWidth||map.getSize().x;
-      narrow=mapElement.clientWidth<=700;
+      narrow=root.matchMedia?.('(max-width:700px)').matches??(mapElement.clientWidth<=700);
       measurePlot=false;
     }
     span=chosenSpan??5;
@@ -350,8 +350,15 @@
     if(fullExtent.hidden!==!view.fitted)fullExtent.hidden=!view.fitted;
     panel.classList.toggle('is-fitted',view.fitted);
     const selection=selectionPosition(view.cursorX,width);
-    const reserve=narrow?(view.fitted?120:76):(view.fitted?188:154);
-    panel.classList.toggle('kr-controls-left',selection.x+Math.min(94,(width-16)/2)>width-reserve&&selection.x>width/2);
+    // In a side-by-side dock the plot can be much narrower than the map.
+    // Include the caption, the fitted-road label and the edge inset before
+    // choosing the free side. Compact the controls only if neither side fits.
+    const half=Math.min(94,(width-16)/2),reserve=narrow?(view.fitted?120:76):(view.fitted?232:192);
+    const left=selection.x+half>width-reserve&&selection.x>width/2;
+    const room=(left?selection.x:width-selection.x)-half;
+    panel.classList.toggle('kr-controls-left',left);
+    panel.classList.toggle('kr-short-controls',room<reserve);
+    panel.classList.toggle('kr-split-controls',view.fitted&&room<130);
     pinStyle(panel,'--kr-selection-x',selection.x.toFixed(2)+'px');
     pinStyle(panel,'--kr-tip-offset',selection.offset.toFixed(2)+'px');
     drawScale();
@@ -462,8 +469,9 @@
     motion=root.requestAnimationFrame(step);
   }
   function adoptBasis(smooth=true){
-    const ref=basis();cancelDrag();
-    if(!ref){cancelMotion();draw();return;}
+    // A pending selection can otherwise finish against the next road's marks.
+    const ref=basis();cancelMotion();cancelDrag();
+    if(!ref){draw();return;}
     const data=record(ref.key);if(!data){draw();return;}
     const same=active?.key===ref.key;active=data;
     if(!same){center=ref.kp;renderKey='';draw();}
@@ -481,6 +489,7 @@
   plot.addEventListener('pointerdown',event=>{
     if(event.target!==range&&!event.target.closest?.('.kr-readout'))return;
     if(range.disabled||event.button!==0)return;
+    if(drag){event.preventDefault();return;}
     cancelMotion();clearLiveTimer();cancelSlide();clearTimeout(wheelTimer);stopEffects();clearDirection();
     range.focus({preventScroll:true});range.setPointerCapture?.(event.pointerId);
     const box=readout.getBoundingClientRect(),fromReadout=event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom;
@@ -511,8 +520,9 @@
     const target=done.distance<4?(done.fromReadout?done.start:pointerKp(event.clientX-done.left,done.high,done.pixels,done.screenWidth)):center;
     moveTo(target,{select:true,feedback:done.distance<4});event.preventDefault();
   });
-  plot.addEventListener('pointercancel',()=>cancelDrag(true));
-  plot.addEventListener('lostpointercapture',()=>cancelDrag(true));
+  function cancelPointer(event){if(drag&&event.pointerId===drag.id)cancelDrag(true);}
+  plot.addEventListener('pointercancel',cancelPointer);
+  plot.addEventListener('lostpointercapture',cancelPointer);
   range.addEventListener('keydown',event=>{
     if(!active)return;
     const step=event.shiftKey ? .5 : .1,delta={ArrowRight:-step*axis(),ArrowUp:step,ArrowLeft:step*axis(),ArrowDown:-step,PageUp:1,PageDown:-1};
@@ -531,7 +541,7 @@
   },{passive:false});
   spanSelect.addEventListener('change',()=>{
     const value=Number(spanSelect.value);if(![3,5,7].includes(value))return;
-    cancelDrag();cancelMotion();stopEffects();clearDirection();clearTimeout(wheelTimer);chosenSpan=value;
+    cancelDrag();cancelMotion();clearLiveTimer();stopEffects();clearDirection();clearTimeout(wheelTimer);chosenSpan=value;
     const ref=basis();if(ref)center=ref.kp;
     renderKey='';draw();status.textContent='スライダー倍率を前後'+value+'kmに変更しました';
   });
@@ -573,7 +583,8 @@
   }
   function measureDock(){
     const mapWidth=mapElement.clientWidth;
-    const compact=mapWidth<=700||!!root.matchMedia?.('(pointer:coarse) and (max-width:950px) and (max-height:500px)').matches;
+    // Match mobile-density.css. The map's content width excludes its borders.
+    const compact=root.matchMedia?.('(max-width:700px), (pointer:coarse) and (max-width:1024px) and (max-height:500px)').matches??(mapWidth<=700);
     compactDock=embedded&&compact;
     updateAxisSpace(active?.key);
     syncSpanOptions(compact);

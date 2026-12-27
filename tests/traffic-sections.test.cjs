@@ -3,6 +3,12 @@ assert.equal(core.speedLimit({category:'speed',detail:'５０キロ規制'}),50)
 assert.equal(core.speedLimit({detail:'区間50'}),50);assert.equal(core.kind({category:'speed',detail:'80km/h'}),'speed');
 assert.equal(core.kind({category:'rainCaution',reason:'雨',detail:'雨天注意'}),null,'Rain alone must not invent a speed limit');
 assert.equal(core.speedLimit({title:'50KP付近',detail:'工事区間500m'}),null);
+for(const detail of ['工事区間50m','区間１００ｍ','工事区間5km','規制区間100KP付近','区間1200m','区間1.5km']){
+  assert.equal(core.kind({category:'underRegulation',detail}),null,detail+' must not create a yellow speed restriction');
+}
+assert.equal(core.speedLimit({detail:'区間５０',title:'五日市IC→広島IC'}),50);
+assert.equal(core.speedLimit({detail:'速度規制：８０',title:'広島IC→西条IC'}),80);
+assert.equal(core.speedLimit({categoryLabel:'速度規制',detail:'50km'}),50);
 assert.equal(core.kind({category:'snowTires'}),'snow');
 const mark=kp=>[34+kp*.009,132],marks=Array.from({length:301},(_,i)=>[i/10,...mark(i/10)]),route={marks,segs:[marks.map(x=>x.slice(1))]};
 const event=(a,b,title,extra={})=>({road:'R',category:'jam',direction:'下り',title,mapPoint:mark((a+b)/2),mapPath:[mark(a),mark(b)],...extra});

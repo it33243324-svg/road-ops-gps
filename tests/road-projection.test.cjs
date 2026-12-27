@@ -69,5 +69,18 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   cross._update();assert(!cross._kpmapDeferred&&cross._parts.length,'Panning in must materialize the road without a zoom');
  }finally{renderer._bounds=oldBounds;m.removeLayer(cross);}
  console.log('PASS: '+skipped+' offscreen strokes deferred and '+drawn+' visible strokes matched Leaflet');
+ // Moving before a scheduled frame makes Leaflet paint synchronously.
+ // The queued paint must not run again, including after renderer teardown.
+ const circle=w.L.circle(m.getCenter(),{radius:15}).addTo(m);
+ const roadCanvas=circle._renderer;
+ let clears=0;
+ const clear=roadCanvas._clear;
+ roadCanvas._clear=function(){clears++;return clear.call(this);};
+ circle.setRadius(20);assert(roadCanvas._redrawRequest);
+ m.fire('moveend');assert(clears>0);
+ const painted=clears;
+ await wait(40);assert.equal(clears,painted,'A synchronous redraw supersedes the queued one');
+ circle.setRadius(25);await wait(40);assert(clears>painted,'Normal asynchronous updates still paint');
+ circle.setRadius(30);m.setBearing(88);m.fire('moveend');m.remove();await wait(250);
  assert.deepEqual(a.errors,[]);a.close();console.log('PASS: '+comparisons+' exact road projection comparisons across zooms/bearings, shared reuse, clipping independence and geometry edits');
 })().catch(e=>{console.error(e);process.exit(1)});

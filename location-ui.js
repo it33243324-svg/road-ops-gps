@@ -1,5 +1,6 @@
 (() => {
-  let watchId = null;
+  let activeWatch = null;
+  let disposed = false;
   let latest = null;
   let previousSample = null;
   let lastMotionHeading = null;
@@ -7,15 +8,15 @@
   let headingTimestamp = null;
   let vehicleSince = null;
   let directionStatus = 'unavailable';
-  let firstFix = true;
+  let pendingCenter = 'initial';
   let locationMarker = null;
   let accuracyCircle = null;
-  let requestedRecenter = false;
-  let watchHadError = false, watchStartedAt = 0;
 
   const MIN_VEHICLE_SPEED = 40 / 3.6;
   const MIN_TRACK_SPEED = MIN_VEHICLE_SPEED;
   const VEHICLE_CONFIRM_MS = 30000;
+  const MAX_FIX_AGE_MS = 30000;
+  const MAX_HEADING_AGE_MS = 60000;
 
   const finite = value => Number.isFinite(value);
   const rad = value => value * Math.PI / 180;
@@ -29,10 +30,33 @@
     Math.cos(rad(a[0])) * Math.sin(rad(b[0])) - Math.sin(rad(a[0])) * Math.cos(rad(b[0])) * Math.cos(rad(b[1] - a[1]))
   ) * 180 / Math.PI + 360) % 360;
 
+  function clearHeading() {
+    lastMotionHeading = lastHeadingSource = headingTimestamp = null;
+  }
+
+  function centerOnFix() {
+    // Leaflet reapplies its target center at the end of an animated zoom.
+    // Wait for it to finish so a fast first fix or recenter isn't undone.
+    if (!pendingCenter || !latest || map._animatingZoom || Date.now() - latest.timestamp > MAX_FIX_AGE_MS) return;
+    const mode = pendingCenter;
+    pendingCenter = null;
+    // The ruler may still resize the map during startup, which would shift
+    // the endpoint of Leaflet's animated pan. Animate only explicit requests.
+    if (mode === 'initial') setDefaultView(latest.point, { animate: false });
+    else map.stop().panTo(latest.point, { animate: true, duration: .9, easeLinearity: .25 });
+  }
+
   function showPosition(incoming) {
+    // An outage resets motion tracking, but an older queued fix from the same
+    // watch still must not replace the last position accepted before it.
+    if (activeWatch.hadError && incoming?.timestamp < activeWatch.updatedAt) return;
     const position = KPMAPLocationQuality.chooseFix(incoming, previousSample);
     if (!position) return;
-    watchHadError = false;
+    activeWatch.hadError = false;
+    activeWatch.updatedAt = position.timestamp;
+    // Match heading-up's freshness limit. A short stop retains the last
+    // confirmed vehicle heading, but walking cannot renew it indefinitely.
+    if (headingTimestamp !== null && Date.now() - headingTimestamp > MAX_HEADING_AGE_MS) clearHeading();
     const { latitude, longitude, accuracy, heading, speed } = position.coords;
     const point = [latitude, longitude];
     let vehicleCandidate = false;
@@ -108,10 +132,7 @@
       if (accuracyCircle.getRadius() !== accuracy) accuracyCircle.setRadius(accuracy);
     }
 
-    if (requestedRecenter) map.stop().panTo(point, { animate: true, duration: .9, easeLinearity: .25 });
-    else if (firstFix) setDefaultView(point);
-    requestedRecenter = false;
-    firstFix = false;
+    centerOnFix();
     const headingSource = finite(lastMotionHeading) ? lastHeadingSource : null;
     window.dispatchEvent(new CustomEvent('kpmap-location', { detail: {
       lat: latitude, lng: longitude, heading: lastMotionHeading, headingSource,
@@ -125,59 +146,87 @@
     scheduleVisibleLabels();
   }
 
+  function clearPosition(message) {
+    latest = previousSample = vehicleSince = null;
+    clearHeading();
+    directionStatus = 'unavailable';
+    if (locationMarker) here.removeLayer(locationMarker);
+    if (accuracyCircle) here.removeLayer(accuracyCircle);
+    locationMarker = accuracyCircle = null;
+    window.dispatchEvent(new CustomEvent('kpmap-location-error', { detail: { message } }));
+  }
+
+  function stopWatch() {
+    const watch = activeWatch;
+    activeWatch = null;
+    if (watch?.id != null) navigator.geolocation?.clearWatch(watch.id);
+  }
+
   function onError(error) {
-    vehicleSince = null; directionStatus = 'unavailable';
-    previousSample = null;
-    watchHadError = true;
     // TIMEOUT/POSITION_UNAVAILABLE do not cancel a browser watch. Keep it so
     // the next successful fix can recover without requiring another tap.
     if (error.code === 1) {
-      if (watchId !== null) navigator.geolocation?.clearWatch(watchId);
-      watchId = null;
+      stopWatch();
+      pendingCenter = null;
+    } else if (activeWatch) {
+      // Browsers can report the same outage several times in a row.
+      if (activeWatch.hadError) return;
+      activeWatch.hadError = true;
     }
-    requestedRecenter = false;
     loc.disabled = false;
     loc.textContent = '現在地';
     const message = error.code === 1 ? '位置情報の使用が許可されていません' : '現在地を取得できません';
     msg.textContent = message;
-    window.dispatchEvent(new CustomEvent('kpmap-location-error', { detail: { message } }));
+    clearPosition(message);
   }
 
   function requestLocation(recenter = false) {
+    if (disposed) return;
     if (!navigator.geolocation) {
       onError({ code: 2 });
       return;
     }
-    requestedRecenter = recenter;
-    if (latest && recenter && Date.now() - latest.timestamp <= 30000) {
-      map.stop().panTo(latest.point, { animate: true, duration: .9, easeLinearity: .25 });
-      requestedRecenter = false;
+    const now = Date.now();
+    const stale = activeWatch && now - activeWatch.updatedAt > MAX_FIX_AGE_MS;
+    if (stale && latest) clearPosition('現在地を取得中です…');
+    if (recenter) {
+      pendingCenter = 'recenter';
+      if (latest) return centerOnFix();
     }
-    // A watch can remain registered even after GPS stops delivering fixes.
-    // Explicit recenter must restart a stale watch instead of silently waiting.
-    if (recenter && (watchHadError || !latest || Date.now() - latest.timestamp > 30000) && watchId !== null) {
-      navigator.geolocation.clearWatch(watchId);
-      watchId = null;
-    }
-    if (watchId !== null) return;
+    // Repeated taps or brief tab switches must not restart a fresh request.
+    if (activeWatch && !stale && !(recenter && activeWatch.hadError)) return;
+    stopWatch();
     if (recenter) msg.textContent = '現在地を取得中です…';
     loc.disabled = true;
     loc.textContent = '取得中…';
-    watchHadError = false;
-    watchStartedAt = Date.now();
-    watchId = navigator.geolocation.watchPosition(
-      position => showPosition(position), onError,
+    // A cleared watch can still have queued callbacks. Only the current
+    // registration may update the map or report a permission failure.
+    const watch = { updatedAt: now, hadError: false };
+    activeWatch = watch;
+    watch.id = navigator.geolocation.watchPosition(
+      position => { if (activeWatch === watch) showPosition(position); },
+      error => { if (activeWatch === watch) onError(error); },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
     );
   }
 
-  window.KPMAPLocation = { request: requestLocation, getLatest: () => latest };
-  document.addEventListener('visibilitychange', () => {
+  function cancelPendingCenter() {
+    pendingCenter = null;
+  }
+  window.KPMAPLocation = { request: requestLocation, getLatest: () => latest, cancelPendingCenter };
+  function resumeWatch() {
     // Resuming a suspended page may leave an old watch registered but silent.
     // Permission-denied watches are null and are never retried automatically.
-    if (document.hidden || watchId === null || Date.now() - (latest?.timestamp || watchStartedAt) <= 30000) return;
-    navigator.geolocation.clearWatch(watchId); watchId = null;
-    requestLocation(false);
+    if (!document.hidden && activeWatch) requestLocation(false);
+  }
+  document.addEventListener('visibilitychange', resumeWatch);
+  map.on('zoomend', centerOnFix);
+  map.on('unload', () => {
+    disposed = true;
+    stopWatch();
+    latest = previousSample = null;
+    map.off('zoomend', centerOnFix);
+    document.removeEventListener('visibilitychange', resumeWatch);
   });
   loc.onclick = () => requestLocation(true);
   const recenterControl = L.control({ position: 'topleft' });

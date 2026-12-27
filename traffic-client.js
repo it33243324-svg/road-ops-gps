@@ -4,30 +4,31 @@
   const meta = document.getElementById('trafficMeta');
   const refresh = document.getElementById('trafficRefresh');
   const radiusSelect = document.getElementById('trafficRadius');
-  let busy = false;
+  const lifecycle = new AbortController();
+  const listeners = { signal: lifecycle.signal };
+  let pendingRequest = null;
   let trafficData = [];
   let userLocation = null;
   let trafficLayer = null;
   let intervalRenderer = null;
   let intervalLayer = null;
   let intervalRecords = [];
-  let sections = [], sectionByEvent = new Map(), intervalHitLayer = null, intervalHitRenderer = null;
+  let sectionByEvent = new Map(), intervalHitLayer = null, intervalHitRenderer = null;
   let intervalMarkerFrame = 0, intervalMarkerLayer = null, intervalPopup = null;
   const intervalMarkers = new Map(), sectionCore = KPMAPTrafficSections;
   let dataSignature = null;
-  let badgeSignature = null;
   let mapFrame = 0;
   let zoomHooked = false;
   let renderedGroups = null, renderedScale = null, renderedBadges = null;
+  let selectedEvent = null;
   let lastSuccessfulFetch = 0;
   let savedNew=null;try{savedNew=JSON.parse(sessionStorage.getItem('kpmap-traffic-new')||'null');}catch{}
   const newTracker=KPMAPTrafficNew.create(savedNew);
   const newHtml=event=>newTracker.isNew(event)?'<span class="traffic-new">NEW</span>':'';
   const updated = document.getElementById('trafficUpdated');
-  const { distanceKm: km, isRegulation, isClosure, mapRank, nearbyGroups, eventAge } = KPMAPTrafficPresentation;
+  const { routeByName, readFeed, distanceKm: km, isClosure, mapRank, nearbyGroups, eventAge } = KPMAPTrafficPresentation;
 
-  const routeByName = { '山陽道': 'sanyo', '中国道': 'chugoku', '広島道': 'hiroshima', '広島岩国道路': 'hiroshima_iwakuni' };
-  // Keep a white edge; jams fade road/red, closures fade black/red.
+  // Keep a white edge; jams fade road/red, closures fade road/black.
   const intervalStyle = document.createElement('style');
   intervalStyle.id = 'kpmap-traffic-interval-style';
   intervalStyle.textContent = `
@@ -106,7 +107,7 @@
     scheduleIntervalMarkers();
   }
   map.on('zoomend', updateIntervalWidths);
-  r.addEventListener('change', updateIntervalWidths);
+  r.addEventListener('change', updateIntervalWidths, listeners);
   const samePoint=(a,b)=>a===b||(validPoint(a)&&validPoint(b)&&a[0]===b[0]&&a[1]===b[1]);
   function sameInterval(a,b){
     if(a.id!==b.id||a.kind!==b.kind||a.category!==b.category||a.direction!==b.direction||
@@ -115,7 +116,7 @@
     return x===y||(Array.isArray(x)&&Array.isArray(y)&&x.length===y.length&&x.every((p,i)=>samePoint(p,y[i])));
   }
   function renderIntervals() {
-    sections=sectionCore.build(trafficData,D,routeByName,KPMAPTrafficLocation,km);
+    const sections=sectionCore.build(trafficData,D,routeByName,KPMAPTrafficLocation,km);
     sectionByEvent=new Map(sections.flatMap(section=>section.events.map(event=>[event,section])));
     // Keep the complete draw order (closures above jams). An unrelated report
     // or a text change should not rebuild four layers per unchanged interval.
@@ -123,13 +124,13 @@
     if(intervals.length && intervals.length===intervalRecords.length &&
         intervals.every((event,i)=>sameInterval(intervalRecords[i].event,event))){
       intervals.forEach((event,i)=>{intervalRecords[i].event=event;});
-      refreshIntervalPopup();scheduleIntervalMarkers();return;
+      scheduleIntervalMarkers();return;
     }
     intervalRecords = [];
     if (intervalLayer) intervalLayer.clearLayers();
     else intervalLayer = L.layerGroup().addTo(map);
     if(intervalHitLayer)intervalHitLayer.clearLayers();else intervalHitLayer=L.layerGroup().addTo(map);
-    if (!intervals.length) {refreshIntervalPopup();scheduleIntervalMarkers();return;}
+    if (!intervals.length) {scheduleIntervalMarkers();return;}
     if (!map.getPane('trafficIntervalPane')) {
       map.createPane('trafficIntervalPane');
       // Match the normal road overlay pane; labels and icons stay above these strokes.
@@ -162,7 +163,7 @@
       record.path=path;record.lines=[edge,base,alert,hit];
       hit.on('click',click=>showIntervalDetails(record,click));intervalRecords.push(record);
     }
-    refreshIntervalPopup();scheduleIntervalMarkers();
+    scheduleIntervalMarkers();
   }
   const escapeHtml = value => String(value || '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -210,21 +211,31 @@
     }
     return false;
   }
+  function intervalsAt(road,latlng){
+    const point=map.latLngToContainerPoint(latlng),limit=Math.max(16,intervalWidth(road)/2+6);
+    return intervalRecords.filter(record=>record.event.road===road&&nearPath(point,record.path,limit));
+  }
   function showIntervalDetails(record,click){
     if(click.originalEvent)L.DomEvent.stopPropagation(click.originalEvent);
-    const latlng=click.latlng||record.event.mapPoint,point=map.latLngToContainerPoint(latlng);
-    const limit=Math.max(16,intervalWidth(record.event.road)/2+6);
-    const nearby=intervalRecords.filter(other=>other.event.road===record.event.road&&nearPath(point,other.path,limit)).map(other=>other.event);
-    if(!nearby.includes(record.event))nearby.push(record.event);
-    const popup=L.popup({pane:'trafficPopupPane',maxWidth:340,maxHeight:Math.min(420,map.getSize().y*.65)}).setLatLng(latlng).setContent(sectionsHtml(nearby));
-    intervalPopup={popup,keys:new Set(nearby.flatMap(section=>section.events.map(sectionCore.eventKey)))};
+    const latlng=click.latlng||record.event.mapPoint,road=record.event.road;
+    const nearby=intervalsAt(road,latlng);
+    if(!nearby.includes(record))nearby.push(record);
+    const popup=L.popup({pane:'trafficPopupPane',maxWidth:340,maxHeight:Math.min(420,map.getSize().y*.65)}).setLatLng(latlng).setContent(sectionsHtml(nearby.map(item=>item.event)));
+    intervalPopup={popup,road,nearby,records:intervalRecords};
     popup.on('remove',()=>{if(intervalPopup?.popup===popup)intervalPopup=null;});popup.openOn(map);
   }
   function refreshIntervalPopup(){
     if(!intervalPopup)return;
-    const matches=sections.filter(section=>section.events.some(event=>intervalPopup.keys.has(sectionCore.eventKey(event))));
-    if(!matches.length){intervalPopup.popup.remove();intervalPopup=null;return;}
-    intervalPopup.popup.setContent(sectionsHtml(matches));
+    // Keep the clicked position, not the original set of report IDs. A jam
+    // can shrink past it, or another restriction can start at the same point.
+    // Text-only updates reuse the records, so no extra path search is needed.
+    if(intervalPopup.records!==intervalRecords){
+      intervalPopup.records=intervalRecords;
+      intervalPopup.nearby=intervalsAt(intervalPopup.road,intervalPopup.popup.getLatLng());
+    }
+    if(!intervalPopup.nearby.length){intervalPopup.popup.remove();return;}
+    const content=sectionsHtml(intervalPopup.nearby.map(item=>item.event));
+    if(intervalPopup.popup.getContent()!==content)intervalPopup.popup.setContent(content);
   }
   function scheduleIntervalMarkers(){
     if(!intervalRecords.length&&!intervalMarkers.size)return;
@@ -256,17 +267,23 @@
       const sections=[...new Set(group.map(item=>item.section))],events=[...new Set(sections.flatMap(section=>section.events))].sort((a,b)=>mapRank(a)-mapRank(b));
       const event=events[0],pane='trafficPriority'+mapRank(event);
       if(!map.getPane(pane)){map.createPane(pane);map.getPane(pane).style.zIndex=String(660-mapRank(event));map.getPane('markerPane').parentElement.appendChild(map.getPane(pane));}
-      const signature=JSON.stringify([scale,...events.map(e=>[e.category,e.title,e.reason,e.detail,e.road])]);
+      const title=event.road+' '+event.categoryLabel+'（区間）';
+      const signature=JSON.stringify([scale,title,...events.map(e=>[e.category,e.title,e.reason,e.detail,e.road])]);
       let entry=intervalMarkers.get(key);
       if(entry&&entry.marker.options.pane!==pane){intervalMarkerLayer.removeLayer(entry.marker);intervalMarkers.delete(key);entry=null;}
       if(!entry){
         const marker=L.marker(group[0].mapPoint,{pane,icon:makeIcon(events,scale,'traffic-interval-marker',false),zIndexOffset:5000,bubblingMouseEvents:false,
-          title:event.road+' '+event.categoryLabel+'（区間）',keyboard:true}).addTo(intervalMarkerLayer);
+          title,keyboard:true}).addTo(intervalMarkerLayer);
         marker.bindPopup(sectionsHtml(sections),{pane:'trafficPopupPane'});entry={marker,signature,sectionId:sections[0].id};intervalMarkers.set(key,entry);
         marker.on('click',click=>{const record=intervalRecords.find(item=>item.event.id===entry.sectionId);if(record)showIntervalDetails(record,click);});
       }else{
         if(!entry.marker.getLatLng().equals(group[0].mapPoint))entry.marker.setLatLng(group[0].mapPoint);
-        if(entry.signature!==signature){entry.marker.setIcon(makeIcon(events,scale,'traffic-interval-marker',false));entry.signature=signature;}
+        if(entry.signature!==signature){
+          entry.marker.options.title=title;
+          entry.marker.setIcon(makeIcon(events,scale,'traffic-interval-marker',false));
+          entry.marker.getElement().title=title;
+          entry.signature=signature;
+        }
         const content=sectionsHtml(sections);if(entry.marker.getPopup().getContent()!==content)entry.marker.setPopupContent(content);
         entry.sectionId=sections[0].id;
       }
@@ -274,7 +291,6 @@
     for(const [key,entry]of intervalMarkers)if(!wanted.has(key)){intervalMarkerLayer.removeLayer(entry.marker);intervalMarkers.delete(key);}
   }
   map.on('moveend rotate resize',scheduleIntervalMarkers);
-  map.on('unload',()=>{if(intervalMarkerFrame)cancelAnimationFrame(intervalMarkerFrame);intervalMarkerFrame=0;intervalMarkers.clear();map.off('moveend rotate resize',scheduleIntervalMarkers);});
   const isRestriction = event => ['oneLane', 'laneRestriction', 'underRegulation'].includes(event.category) ||
     (event.category !== 'closed' && /工事|作業/.test(event.reason || ''));
 
@@ -293,12 +309,20 @@
     if (mapFrame) return;
     mapFrame = requestAnimationFrame(() => { mapFrame = 0; renderMap(); });
   }
+  const badgeState = () => trafficData.map(event => newTracker.isNew(event)).join();
   function refreshBadges() {
-    const signature = trafficData.map(event => newTracker.isNew(event)).join();
-    if (signature === badgeSignature) return false;
-    badgeSignature = signature;
-    return true;
+    const badges = badgeState();
+    if (badges !== renderedBadges) renderMap(badges);
   }
+  // A list selection may be the second or later item in a cluster. Keep
+  // that report selected while the map zooms in and separates the markers.
+  function openEventPopup(event) {
+    if (!event?.mapMarker) return;
+    event.mapMarker.openPopup();
+    selectedEvent = event;
+  }
+  function clearSelection() { selectedEvent = null; }
+  map.on('popupclose', clearSelection);
   function makeIcon(events,scale,className='traffic-event-marker',showNew=true){
     const event=events[0];
       const sign = signFor(event);
@@ -311,20 +335,22 @@
           escapeHtml(event.categoryLabel + (events.length > 1 ? '・交通情報' + events.length + '件' : '')) + '">' + (sign.closure?'<span class="closure-symbol">'+sign.html+'</span>':sign.html) + '<span class="traffic-icon-gloss" aria-hidden="true"><span class="traffic-icon-sheen"></span></span></span>' + (events.length > 1 ? '<span class="traffic-cluster-count">' + events.length + '</span>' : '') + (showNew&&events.some(e=>newTracker.isNew(e))?'<span class="traffic-map-new">NEW</span>':'')
       });
   }
-  function renderMap() {
+  function renderMap(badges = badgeState()) {
     const scale = (map.getZoom() < 13 ? .75 : map.getZoom() < 15 ? .875 : 1) * (map.getSize().x <= 700 ? .8 : 1);
     const size = Math.round(32 * scale);
     const groups = KPMAPTrafficPresentation.screenGroups(trafficData,
       point => map.latLngToContainerPoint(point), size + 12);
-    const badges = trafficData.map(event => newTracker.isNew(event)).join();
     // Leaflet already moves existing geographic markers on pan/zoom/rotation.
     // Recreate icons only when grouping, scale, event objects or NEW badges
     // actually change; keep live popup/focus state during heading animation.
     if (renderedScale === scale && renderedBadges === badges && renderedGroups &&
         groups.length === renderedGroups.length && groups.every((group, i) =>
           group.length === renderedGroups[i].length && group.every((event,j) => event === renderedGroups[i][j]))) return;
+    // A refreshed feed has new event objects; only the previous groups still
+    // point to the open marker. Match by report identity, excluding its text.
+    const openGroup = renderedGroups?.find(group => group[0].mapMarker?.isPopupOpen());
+    const popupEvent = openGroup?.includes(selectedEvent) ? selectedEvent : openGroup?.[0];
     renderedGroups = groups; renderedScale = scale; renderedBadges = badges;
-    const popupEvent = trafficData.find(event => event.mapMarker?.isPopupOpen?.());
     const uprightPane = map.getPane('markerPane').parentElement;
     const kpPane = map.getPane('kpPane');
     if (kpPane && kpPane.parentElement !== uprightPane) uprightPane.appendChild(kpPane);
@@ -340,7 +366,7 @@
       map.getPane('trafficPane').style.zIndex = '650';
     }
     if (!zoomHooked) {
-      map.on('zoomend rotate', scheduleMap);
+      map.on('zoomend rotate resize', scheduleMap);
       zoomHooked = true;
     }
     // Group nearby screen anchors; zooming in naturally separates distinct locations.
@@ -360,10 +386,13 @@
       marker.addTo(trafficLayer);
       events.forEach(e=>{e.mapMarker = marker;});
     }
-    if (popupEvent?.mapMarker) popupEvent.mapMarker.openPopup();
-    refreshBadges();scheduleIntervalMarkers();
+    if (popupEvent) {
+      const key = sectionCore.eventKey(popupEvent);
+      openEventPopup(trafficData.find(event => sectionCore.eventKey(event) === key));
+    }
+    refreshIntervalPopup();
+    scheduleIntervalMarkers();
     map.fire("trafficrendered");
-    updateMapMeta();
   }
   function updateMapMeta() {
     const placed = trafficData.filter(e => e.mapPoint).length;
@@ -394,9 +423,16 @@
     if (!item?.mapPoint) return;
     window.dispatchEvent(new CustomEvent('kpmap-browse-map'));
     map.setView(item.mapPoint, Math.max(map.getZoom(), 14));
-    if (item.mapMarker) item.mapMarker.openPopup();
-  });
+    openEventPopup(item);
+  }, listeners);
   function renderList() {
+    if (dataSignature === null) {
+      if (updated.classList.contains('is-stale')) {
+        count.textContent = '未取得';
+        updateListHtml('<div class="traffic-empty">交通情報を取得できませんでした。通信状況を確認して更新してください。</div>');
+      }
+      return;
+    }
     if (!userLocation) {
       count.textContent = '現在地待ち';
       listEvents = [];
@@ -458,7 +494,6 @@
   }
   function showUpdateTime(timestamp) {
     const time = Date.parse(timestamp);
-    if (!Number.isFinite(time)) { updated.textContent = '更新時刻を確認できません'; return; }
     const clock = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(time));
     updated.textContent = clock + ' 更新（取得時刻）';
     updated.dateTime = new Date(time).toISOString();
@@ -466,18 +501,18 @@
   }
 
   async function load() {
-    if (busy) return false;
-    busy = true;
+    if (pendingRequest || lifecycle.signal.aborted) return false;
     refresh.disabled = true;
     refresh.textContent = '取得中…';
     const controller = new AbortController();
+    pendingRequest = controller;
     const timeout = setTimeout(() => controller.abort(), 20000);
     try {
       const response = await fetch('/api/traffic?ts=' + Date.now(), { cache: 'no-store', signal: controller.signal });
       const data = await response.json();
+      if (lifecycle.signal.aborted) return false;
       if (!response.ok) throw new Error(data?.error || '取得エラー');
-      if (!Array.isArray(data?.events)) throw new Error('交通情報の形式が正しくありません');
-      const events = data.events.filter(event => event && typeof event === 'object' && ['山陽道','中国道','広島道','広島岩国道路'].includes(String(event.road || '').trim()));
+      const events = readFeed(data, window.KPMAPTrafficLog?.lastFetch || updated.dateTime);
       const signature = JSON.stringify(events);
       const changed = signature !== dataSignature;
       if (changed) trafficData = events;
@@ -491,19 +526,24 @@
         renderIntervals();
         renderMap();
         dataSignature = signature;
-      } else if (refreshBadges()) renderMap();
+      } else refreshBadges();
       updateMapMeta();
       renderList();
       return true;
     } catch (error) {
+      if (lifecycle.signal.aborted) return false;
       window.KPMAPTrafficLog?.failure();
       console.error('KPMAP traffic', error);
-      meta.textContent = '更新に失敗しました。前回取得した情報を表示しています。';
-      if (updated) updated.classList.add('is-stale');
+      updated.classList.add('is-stale');
+      if (dataSignature === null) {
+        updated.textContent = '更新時刻なし';
+        meta.textContent = '交通情報の有無は確認できません。';
+        renderList();
+      } else meta.textContent = '更新に失敗しました。前回取得した情報を表示しています。';
       return false;
     } finally {
       clearTimeout(timeout);
-      busy = false;
+      pendingRequest = null;
       refresh.disabled = false;
       refresh.textContent = '更新';
     }
@@ -512,17 +552,23 @@
   window.addEventListener('kpmap-location', event => {
     userLocation = [event.detail.lat, event.detail.lng];
     renderList();
-  });
-  radiusSelect.addEventListener('change', renderList);
-  refresh.addEventListener('click', load);
+  }, listeners);
+  window.addEventListener('kpmap-location-error', () => {
+    userLocation = null;
+    renderList();
+  }, listeners);
+  radiusSelect.addEventListener('change', renderList, listeners);
+  refresh.addEventListener('click', load, listeners);
   load();
-  setInterval(async () => {
-    if (document.hidden) {if(!busy)await window.KPMAPTrafficLog?.collect();return;}
+  const timer = setInterval(async () => {
+    if (lifecycle.signal.aborted) return;
+    if (document.hidden) {if(!pendingRequest)await window.KPMAPTrafficLog?.collect(lifecycle.signal);return;}
     const loaded = await load();
+    if (lifecycle.signal.aborted) return;
     // Successful loads already update badges and the list. A failed or busy
     // load still needs local badge expiry, distance and occurrence-age upkeep.
     if (!loaded && trafficData.length) {
-      if (refreshBadges()) renderMap();
+      refreshBadges();
       renderList();
     }
     document.querySelectorAll('.traffic-age[data-occurred-at]').forEach(el => {
@@ -534,7 +580,19 @@
     document.documentElement.classList.toggle('kpmap-traffic-motion-paused', document.hidden);
     if (!document.hidden) scheduleIntervalMarkers();
     if (!document.hidden && Date.now() - lastSuccessfulFetch >= 30000) load();
-  });
+  }, listeners);
   document.documentElement.classList.toggle('kpmap-traffic-motion-paused', document.hidden);
-  window.addEventListener('online', load);
+  window.addEventListener('online', load, listeners);
+  map.on('unload', () => {
+    lifecycle.abort();
+    pendingRequest?.abort();
+    clearInterval(timer);
+    if (mapFrame) cancelAnimationFrame(mapFrame);
+    if (intervalMarkerFrame) cancelAnimationFrame(intervalMarkerFrame);
+    intervalMarkers.clear();
+    map.off('zoomend rotate resize', scheduleMap);
+    map.off('moveend rotate resize', scheduleIntervalMarkers);
+    map.off('zoomend', updateIntervalWidths);
+    map.off('popupclose', clearSelection);
+  });
 })();

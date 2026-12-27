@@ -49,12 +49,21 @@
     function failure(){if(state.failure())save();update();}
     toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));update();};filter.onchange=update;
     panel.querySelector('button').onclick=()=>{state.clear();lastRender='';save();update();};
-    async function collect(){
-      if(collecting)return;collecting=true;const abort=new root.AbortController(),timeout=root.setTimeout(()=>abort.abort(),20000);
-      try{const response=await root.fetch('/api/traffic?ts='+Date.now(),{cache:'no-store',signal:abort.signal}),data=await response.json();if(!response.ok||!Array.isArray(data.events))throw Error('Invalid traffic feed');record(data.events.filter(e=>['山陽道','中国道','広島道','広島岩国道路'].includes(e?.road)),data.fetchedAt);}
-      catch(_){failure();}finally{root.clearTimeout(timeout);collecting=false;}
+    async function collect(signal){
+      if(collecting||signal?.aborted)return;
+      collecting=true;
+      const abort=new root.AbortController(),cancel=()=>abort.abort(),timeout=root.setTimeout(cancel,20000);
+      signal?.addEventListener('abort',cancel,{once:true});
+      try{
+        const response=await root.fetch('/api/traffic?ts='+Date.now(),{cache:'no-store',signal:abort.signal}),data=await response.json();
+        if(signal?.aborted)return;
+        if(!response.ok)throw Error('Invalid traffic feed');
+        record(root.KPMAPTrafficPresentation.readFeed(data,lastFetch),data.fetchedAt);
+      }
+      catch(_){if(!signal?.aborted)failure();}
+      finally{signal?.removeEventListener('abort',cancel);root.clearTimeout(timeout);collecting=false;}
     }
-    update();return {record,failure,collect,getEntries:state.entries,storageKey};
+    update();return {record,failure,collect,getEntries:state.entries,storageKey,get lastFetch(){return lastFetch;}};
   }
   return {create,mount,storageKey,limit};
 });

@@ -1,6 +1,16 @@
 // Share exact projected geometry between the road's casing/color/selection
 // strokes. Keep Leaflet's clipping, simplification and per-stroke bounds intact.
 (() => {
+  // Leaflet 1.9.4 repaints synchronously on moveend. Its _redraw clears
+  // the frame ID without cancelling a previously scheduled paint, which
+  // can then run twice or outlive the canvas on map.remove().
+  const Canvas = L.Canvas.extend({
+    _updatePaths() {
+      if (!this._postponeUpdatePaths) L.Util.cancelAnimFrame(this._redrawRequest);
+      return L.Canvas.prototype._updatePaths.call(this);
+    }
+  });
+  window.KPMAPCanvas = options => L.Browser.canvas ? new Canvas(options) : null;
   const states = new WeakMap();
   const base = L.Polyline.prototype;
   const Road = L.Polyline.extend({

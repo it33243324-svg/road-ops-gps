@@ -22,7 +22,66 @@ async function adaptedFixture(){
  let status,body;try{global.fetch=async()=>({ok:true,json:async()=>fixture});await handler({method:'GET'},{setHeader(){},status(value){status=value;return this;},json(value){body=value;return this;}});}finally{global.fetch=original;}
  assert.equal(status,200);assert.equal(body.events[0].jamLengthKm,8,'The real upstream distance survives the API adapter');return body;
 }
+async function checkIntervalRefresh(){
+ const app=await create('dist',{width:390,height:844}),{map,window:w}=app,doc=w.document;
+ const waitFrame=()=>new Promise(resolve=>w.requestAnimationFrame(()=>w.requestAnimationFrame(resolve)));
+ const marker=(kind='event')=>Object.values(map._layers).find(m=>m.options?.icon?.options?.className==='traffic-'+kind+'-marker');
+ const size=kind=>marker(kind).options.icon.options.iconSize[0];
+ const hit=()=>Object.values(map._layers).find(line=>line.options?.intervalHit);
+ const stale=()=>doc.querySelector('#trafficUpdated').classList.contains('is-stale');
+ const meta=()=>doc.querySelector('#trafficMeta').textContent;
+ try{
+   const snow={road:'山陽道',category:'snowTires',categoryLabel:'冬用タイヤ規制',title:'五日市IC→西条IC',direction:'上り：神戸方面',reason:'雪'};
+   const fetchedAt=new Date(app.now).toISOString(),feed={events:[snow],fetchedAt,count:1};
+   app.feed=feed;await app.minute();map.setView(marker().getLatLng(),13,{animate:false});await waitFrame();
+   const phoneSize=size();assert.equal(phoneSize,size('interval'));
+   app.width=844;app.height=390;map.invalidateSize({animate:false});await waitFrame();
+   assert(size()>phoneSize);assert.equal(size(),size('interval'),'Primary and interval pins must rescale together on resize without a zoom');
+   const pin=marker('interval');
+   snow.categoryLabel='冬用タイヤ規制中';await app.minute();await waitFrame();
+   assert.equal(marker('interval'),pin);
+   assert(pin.getElement().title.includes(snow.categoryLabel));
+   assert.equal(pin.getElement().querySelector('.traffic-pin').getAttribute('aria-label'),snow.categoryLabel);
+   const line=hit(),original=marker();
+   line.fire('click',{latlng:original.getLatLng()});
+   assert(map._popup.getContent().includes('NEW'));
+   app.expectedNetworkError=true;
+   for(const bad of [
+     {...feed,events:[null]}, {...feed,events:[{...snow,title:' '}]},
+     {...feed,events:[]}, {...feed,count:0,events:[],fetchedAt:'invalid'},
+     {...feed,count:0,events:[],fetchedAt:new Date(app.now-1000).toISOString()}
+   ]){
+     app.feed=bad;await app.minute();assert(stale());
+     assert.equal(doc.getElementById('trafficUpdated').dateTime,fetchedAt);
+     assert.equal(marker(),original);assert.equal(hit(),line,'Invalid or old snapshots never clear a live restriction');
+     assert(map._popup.isOpen());
+   }
+   app.expectedNetworkError=false;app.feed=feed;app.offline=true;app.now+=600000;await app.minute();await waitFrame();
+   assert(!map._popup.getContent().includes('NEW'),'An open interval popup expires badges even while offline');
+   assert(stale()&&meta().includes('失敗'),'Badge expiry must not overwrite the stale warning');
+   map.setZoom(16,{animate:false});await waitFrame();
+   assert(stale()&&meta().includes('失敗'),'Zooming must not overwrite the stale warning');
+   app.offline=false;await app.minute();assert(!stale()&&!meta().includes('失敗'));
+   const speed={...snow,category:'speed',categoryLabel:'速度規制',detail:'５０キロ規制'};
+   app.feed={events:[snow,speed],count:2,fetchedAt};await app.minute();
+   assert(map._popup.isOpen()&&map._popup.getContent().includes('50キロ規制'),'New restrictions at the clicked location must appear without a second tap');
+   const jam={...snow,category:'jam',categoryLabel:'渋滞',title:'294KP付近',jamLengthKm:8,detail:'8km'};
+   app.feed={events:[jam],count:1,fetchedAt};await app.minute();
+   const tail=hit().getLatLngs().at(-1);
+   map.setView(tail,15,{animate:false});await waitFrame();
+   hit().fire('click',{latlng:tail});assert(map._popup.getContent().includes('8km'));
+   jam.jamLengthKm=2;jam.detail='2km';await app.minute();
+   assert(hit().getLatLngs().at(-1).distanceTo(tail)>5000);
+   assert(!map._popup?.isOpen(),'A shortened jam must not leave a popup several kilometres past its new end');
+   hit().fire('click',{latlng:hit().getLatLngs()[0]});assert(map._popup.getContent().includes('2km'));
+   app.feed={events:[],count:0,fetchedAt:new Date(app.now).toISOString()};await app.minute();await waitFrame();
+   assert(!hit()&&!marker()&&!marker('interval')&&!map._popup?.isOpen(),'A valid empty feed still clears the map');
+   assert.deepEqual(app.errors,[]);
+ }finally{app.close();}
+}
 (async()=>{
+ await checkIntervalRefresh();
+ console.log('PASS: consistent traffic pin sizes and labels, malformed feed protection, stale warning and interval popup badge expiry');
  const feed=await adaptedFixture();
  for(const width of [390,1280]){
   const app=await create('dist',{width,height:950});
@@ -43,7 +102,7 @@ async function adaptedFixture(){
    const markerOnly=[{...feed.events[0],jamLengthKm:undefined},{...feed.events[0],direction:''},{...feed.events[0],title:'未登録のIC付近'},{...feed.events[0],category:'closed',jamLengthKm:8}];
    locate.resolveEvents(markerOnly,D,w.KPMAP_TRAFFIC_LANDMARKS,byName);for(const event of markerOnly)assert.equal(event.mapPath,undefined,'Unknown length/location/direction and point-only closures never fabricate a range');
    const closure={road:'山陽道',category:'closed',categoryLabel:'通行止',title:'本郷IC→河内IC',direction:'下り：山口方面',reason:'test-only closure',detail:''};
-   app.feed={...feed,events:[closure,...feed.events]};await app.minute();
+   app.feed={...feed,count:feed.events.length+1,events:[closure,...feed.events]};await app.minute();
    const alerts=[...doc.querySelectorAll('.kpmap-traffic-interval-alert')];assert.equal(alerts.length,2,'Both a reported-length jam and a named closure interval are painted');
    const pane=map.getPane('trafficIntervalPane');assert.equal(pane.style.pointerEvents,'none');assert.equal(pane.style.zIndex,w.getComputedStyle(map.getPane('overlayPane')).zIndex||'400','Keep normal-road priority');
    const colored=()=>Object.values(map._layers).filter(x=>x.options?.className==='kpmap-traffic-interval-alert');
@@ -78,7 +137,7 @@ async function adaptedFixture(){
    map.setZoom(14,{animate:false});
    assert(length(geometry(colored()[0]))>beforeZoom*3.9,'Point highlights still expand to their minimum span after zooming out');
    const intervals=['本郷IC→河内IC','新見IC→徳地IC','広島北IC→広島JCT','廿日市IC→廿日市JCT'];
-   app.feed={...feed,events:Object.keys(byName).map((road,i)=>({...closure,road,title:intervals[i]}))};
+   app.feed={...feed,count:intervals.length,events:Object.keys(byName).map((road,i)=>({...closure,road,title:intervals[i]}))};
    await app.minute();
    for(const [road,key] of Object.entries(byName)){
      const layers=Object.values(map._layers).filter(x=>x.options?.trafficRoad===road);
@@ -86,7 +145,7 @@ async function adaptedFixture(){
      assert.equal(line('road')?.options.color,D[key].color,road+' uses its own colour');
      assert.equal(line('alert')?.options.color,'#17191e',road+' closure flashes black');
    }
-   app.feed={...feed,events:[]};await app.minute();assert.equal(doc.querySelectorAll('.kpmap-traffic-interval-alert').length,0,'Cleared traffic removes its colored road interval');assert.deepEqual(app.errors,[]);
+   app.feed={...feed,count:0,events:[]};await app.minute();assert.equal(doc.querySelectorAll('.kpmap-traffic-interval-alert').length,0,'Cleared traffic removes its colored road interval');assert.deepEqual(app.errors,[]);
   }finally{app.close();}
  }
  console.log('PASS: real Hongo 8km API-to-map regression, physical upstream inference, 15% display padding and minimum screen span across zooms 8–19, point reference highlights, gaps/limits, retained effects/icons, updates and clearing on phone/PC');

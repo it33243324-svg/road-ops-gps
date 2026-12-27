@@ -29,6 +29,8 @@
   showDirection(null, 'ーー');
   const routeKeys = ['sanyo', 'chugoku', 'hiroshima', 'hiroshima_iwakuni'];
   const directionRules = { sanyo: 'down', chugoku: 'down', hiroshima: 'down', hiroshima_iwakuni: 'down' };
+  const roadSelect = document.getElementById('r');
+  let lastSelected;
 
   function distanceKm(a, b) {
     const rad = n => n * Math.PI / 180;
@@ -81,7 +83,8 @@
       showLocation('道路データがありません','—','未対応','この地域の高速道路データが見つかりませんでした。');
       showDirection('取得できません'); return;
     }
-    const selected = document.getElementById('r')?.value;
+    const selected = roadSelect?.value;
+    lastSelected = selected;
     const closestDistance = routes[0].closest.distance;
     const preferred = routes.find(item => item.key === selected && item.closest.distance <= closestDistance + 0.2);
     const match = preferred || routes[0];
@@ -102,6 +105,16 @@
   }
 
   window.addEventListener('kpmap-location', event => locate(event.detail || {}));
+  // At a junction the selected road breaks a near tie. A stationary GPS
+  // watch may not send another fix after the user changes that preference.
+  function roadChanged() {
+    if (roadSelect?.value === lastSelected) return;
+    const fix = window.KPMAPLocation?.getLatest();
+    if (fix && Date.now() - fix.timestamp <= 30000) locate({ ...fix, lat: fix.point[0], lng: fix.point[1] });
+  }
+  roadSelect?.addEventListener('change', roadChanged);
+  document.querySelectorAll('.chip').forEach(chip => chip.addEventListener('click', roadChanged));
+  window.addEventListener('kpmap-kp-selected', roadChanged);
   window.addEventListener('kpmap-location-error', event => {
     showDirection(null, 'ーー');
     showLocation('ーー','—','未取得',event.detail?.message || '現在地を取得できませんでした。');

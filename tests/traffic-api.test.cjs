@@ -15,6 +15,22 @@ async function main(){
     const before=calls,post=await request('POST');assert.equal(post.status,405);assert.equal(post.headers.Allow,'GET');assert.equal(calls,before);
     status=503;assert.equal((await request()).status,502);
     status=200;payload={area07:null};assert.equal((await request()).status,502);
+    // A partial response must never be published as an all-clear, even at HTTP 200.
+    for(const area07 of [
+      [],{}, {trafficInfo:{}}, {trafficInfo:null,otherTrafficInfo:{}},
+      {trafficInfo:{},otherTrafficInfo:[]},
+      {trafficInfo:{jam:{}},otherTrafficInfo:{}},
+      {trafficInfo:{jam:[null]},otherTrafficInfo:{}},
+      {trafficInfo:{jam:[{roadName:'山陽道',info:{}}]},otherTrafficInfo:{}},
+      {trafficInfo:{jam:[{roadName:'山陽道',info:[event,null]}]},otherTrafficInfo:{}},
+      {trafficInfo:{},otherTrafficInfo:{closed:[{roadName:'中国道',info:[{title:' '}]}]}}
+    ]){
+      payload={area07};const response=await request();
+      assert.equal(response.status,502,JSON.stringify(area07));assert(!('events' in response.body));
+    }
+    // The upstream ramp category can be IC-only. It has no mainline info list.
+    payload={area07:{trafficInfo:{ramp:[{roadName:'中国道',ic:[]}]},otherTrafficInfo:{jam:[{roadName:'山陽道',info:[event]},{roadName:'対象外',info:[]}]}}};
+    const mixed=await request();assert.equal(mixed.status,200);assert.equal(mixed.body.count,1);
     payload={area07:{trafficInfo:{},otherTrafficInfo:{}}};const empty=await request();assert.equal(empty.status,200);assert.deepEqual(empty.body.events,[]);
     console.log('PASS: malformed coordinate tolerance, live no-store policy, HTTP method guards, upstream failure and legitimate empty feed');
   }finally{global.fetch=original;}

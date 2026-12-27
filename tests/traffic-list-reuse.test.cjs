@@ -18,8 +18,8 @@ async function main(){
  assert(patches>50);const card=previousCards[0];card.focus();app.now+=1000;app.gps([point[0]+.00079,point[1]+.00316],90,25,8);assert.equal(doc.activeElement,card,'Focus survives GPS distance updates');
  // An empty nearby list must still rebuild unresolved information on new feeds.
  w.dispatchEvent(new w.CustomEvent('kpmap-location',{detail:{lat:0,lng:0}}));
- app.feed.events.push({road:'山陽道',title:'test-unknown-a',category:'accident',reason:'test'});await app.minute();assert(doc.querySelector('#trafficList').textContent.includes('test-unknown-a'));
- app.feed.events=app.feed.events.filter(e=>e.title!=='test-unknown-a');await app.minute();assert(!doc.querySelector('#trafficList').textContent.includes('test-unknown-a'));
+ app.feed.events.push({road:'山陽道',title:'test-unknown-a',category:'accident',reason:'test'});app.feed.count=app.feed.events.length;await app.minute();assert(doc.querySelector('#trafficList').textContent.includes('test-unknown-a'));
+ app.feed.events=app.feed.events.filter(e=>e.title!=='test-unknown-a');app.feed.count=app.feed.events.length;await app.minute();assert(!doc.querySelector('#trafficList').textContent.includes('test-unknown-a'));
  // Occurrence text may become valid as a future timestamp enters its one-minute allowance.
  const target=app.feed.events.find(e=>e.road===feed.find(e=>e.mapPoint).road&&e.title===feed.find(e=>e.mapPoint).title);
  target.occurredAt=new Date(app.now+120000).toISOString();target.detail=(target.detail||'')+' age-reuse-test';await app.minute();

@@ -10,14 +10,26 @@ const CATEGORY_LABELS = {
   snowPlow: '除雪作業', rainCaution: '雨天注意', antifreeze: '凍結防止作業', speed: '速度規制'
 };
 
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function collectGroups(bucket, output) {
-  for (const [category, roads] of Object.entries(bucket || {})) {
-    if (!Array.isArray(roads)) continue;
+  // Publishing a partial list would make the client log false clearances.
+  // An explicit empty object, on the other hand, is a valid empty group.
+  if (!isRecord(bucket)) throw new Error('Invalid traffic group');
+  for (const [category, roads] of Object.entries(bucket)) {
+    if (!Array.isArray(roads)) throw new Error('Invalid traffic category');
     for (const road of roads) {
-      for (const event of Array.isArray(road?.info) ? road.info : []) {
-        if (!event || typeof event !== 'object') continue;
-        const title = String(event.title || '').trim();
-        if (!title || !DISPLAY_ROADS.has(String(road.roadName || '').trim())) continue;
+      if (typeof road?.roadName !== 'string' || !road.roadName.trim()) throw new Error('Invalid traffic road');
+      const roadName = road.roadName.trim();
+      if (!DISPLAY_ROADS.has(roadName)) continue;
+      // IC-only ramp notices use a different upstream shape.
+      if (category === 'ramp' && road.info === undefined && road.ic != null) continue;
+      if (!Array.isArray(road.info)) throw new Error('Invalid traffic details');
+      for (const event of road.info) {
+        if (typeof event?.title !== 'string' || !event.title.trim()) throw new Error('Invalid traffic event');
+        const title = event.title.trim();
         const coordinates = Array.isArray(event.coordinate) ? event.coordinate : event.coordinate ? [event.coordinate] : [];
         const points = coordinates.filter(c => c && typeof c === 'object').map(c => ({
           x: ((Number(c.startX) || 0) + (Number(c.endX) || Number(c.startX) || 0)) / 2,
@@ -31,7 +43,7 @@ function collectGroups(bucket, output) {
         const length = lengthMatch ? Number(lengthMatch[1]) : NaN;
         const jamLengthKm = Number.isFinite(length) && length > 0 && length <= 500 ? length : null;
         output.push({
-          road: String(road.roadName || '').trim(),
+          road: roadName,
           category,
           categoryLabel: CATEGORY_LABELS[category] || category,
           title,
@@ -59,7 +71,7 @@ module.exports = async function handler(req, res) {
     if (!upstream.ok) throw new Error('upstream status ' + upstream.status);
     const raw = await upstream.json();
     const area = raw?.[AREA_KEY];
-    if (!area || typeof area !== 'object') throw new Error('area07 is missing');
+    if (!isRecord(area)) throw new Error('area07 is missing');
     const events = [];
     collectGroups(area.trafficInfo, events);
     collectGroups(area.otherTrafficInfo, events);

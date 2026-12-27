@@ -1,5 +1,24 @@
 (function(root) {
   'use strict';
+  const routeByName = { '山陽道': 'sanyo', '中国道': 'chugoku', '広島道': 'hiroshima', '広島岩国道路': 'hiroshima_iwakuni' };
+  // Validate the entire response before the map or background log can
+  // interpret an incomplete (or older) snapshot as cleared restrictions.
+  function readFeed(data, previousFetch) {
+    const fetched = Date.parse(data?.fetchedAt);
+    if (!Array.isArray(data?.events) || (data.count !== undefined && data.count !== data.events.length) ||
+        typeof data.fetchedAt !== 'string' || !Number.isFinite(fetched) || fetched < Date.parse(previousFetch)) {
+      throw new Error('交通情報の件数または取得時刻が正しくありません');
+    }
+    const events = [];
+    for (const event of data.events) {
+      if (!['road', 'category', 'title'].every(field => typeof event?.[field] === 'string' && event[field].trim())) {
+        throw new Error('交通情報の形式が正しくありません');
+      }
+      const road = event.road.trim();
+      if (Object.hasOwn(routeByName, road)) events.push(road === event.road ? event : { ...event, road });
+    }
+    return events;
+  }
   const distanceKm = (a, b) => {
     const rad = n => n * Math.PI / 180;
     const h = Math.sin(rad(b[0] - a[0]) / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(rad(b[1] - a[1]) / 2) ** 2;
@@ -81,7 +100,7 @@
     const direction = /^上り/.test(rawDirection) ? '上り' : /^下り/.test(rawDirection) ? '下り' : '';
     return [summary || '交通情報', [readable(event.road), direction].filter(Boolean).join(' '), readable(event.title)];
   }
-  const api = { distanceKm, isRegulation, isClosure, mapRank, nearbyGroups, screenGroups, eventAge, popupLines };
+  const api = { routeByName, readFeed, distanceKm, isRegulation, isClosure, mapRank, nearbyGroups, screenGroups, eventAge, popupLines };
   root.KPMAPTrafficPresentation = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

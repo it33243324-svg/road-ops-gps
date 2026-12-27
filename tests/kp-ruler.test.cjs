@@ -64,7 +64,7 @@ for(const width of [320,390,1280]){
   assert.deepEqual(edgeFacilities(reversedLayout,[],15,40,400,true).map(f=>f.name),['IC小','IC大']);
   const state=()=>w.KPMAPKpRuler.getState();
   async function select(key,kp){const p=D[key].marks.find(m=>m[0]===kp);w.eval(`pickKp(${p[1]},${p[2]},${p[0]},null,${JSON.stringify(key)})`);await wait(350);}
-  function pointer(type,x,y=10,target=range){const e=new w.MouseEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,button:0});Object.defineProperty(e,'pointerId',{value:1});target.dispatchEvent(e);}
+  function pointer(type,x,y=10,target=range,id=1){const e=new w.MouseEvent(type,{bubbles:true,cancelable:true,clientX:x,clientY:y,button:0});Object.defineProperty(e,'pointerId',{value:id});target.dispatchEvent(e);}
   async function swipe(distance){pointer('pointerdown',width*.8);pointer('pointermove',width*.8+distance);await wait(30);pointer('pointerup',width*.8+distance);await wait(380);}
   assert.equal(panel.parentElement,map.getContainer(),'The slider is docked inside the expanded map');assert.equal(map.getContainer().nextElementSibling,doc.querySelector('section.traffic'),'Traffic remains below the complete map frame');
   assert.equal(state().mode,'selected');assert.equal(state().span,5);
@@ -109,8 +109,17 @@ for(const width of [320,390,1280]){
   }
   changeSpan(5);
   let pans=0,lastPanOptions=null;const panTo=map.panTo;map.panTo=function(...args){pans++;lastPanOptions=args[1];return panTo.apply(this,args);};
+  range.dispatchEvent(new w.WheelEvent('wheel',{deltaX:35,bubbles:true,cancelable:true}));
+  changeSpan(3);await wait(180);
+  assert.equal(pans,0,'Changing the scale cancels the pending wheel preview before it pans the map');
+  assert.equal(state().kp,294.1);changeSpan(5);
   pointer('pointerdown',width*.2);pointer('pointermove',width*.7);await wait(160);
   assert(pans>=1,'Follow the current KP during dragging');assert(state().kp>294.1);assert.equal(panel.dataset.navigation,'right','The flow follows the finger, rather than the reversed KP value');
+  const firstFinger=state().kp;
+  pointer('pointerdown',width*.25,10,range,2);pointer('pointermove',width*.45,10,range,2);
+  assert.equal(state().kp,firstFinger,'A second touch cannot take over the active slide');
+  pointer('pointercancel',width*.45,10,range,2);pointer('lostpointercapture',width*.45,10,range,2);
+  assert(state().dragging,'Only the active pointer may cancel a slide');
   pointer('pointermove',width*.6);await wait(30);assert.equal(panel.dataset.navigation,'left','Reversing the gesture updates the direction immediately');
   pointer('pointermove',width*.7);await wait(30);assert.equal(panel.dataset.navigation,'right');
   pointer('pointerup',width*.7);await wait(1250);assert(pans>=1,'Live and release share continuous navigation to the latest KP');assert.equal(state().baseKp,state().kp);
@@ -132,6 +141,17 @@ for(const width of [320,390,1280]){
   w.dispatchEvent(new w.CustomEvent('kpmap-road-location',{detail:{routeKey:'sanyo',kp:296.1,roadDistance:0}}));await wait(80);
   assert.equal(state().kp,selectedBeforeGps,'GPS updates leave the selected-KP slider alone');
   app.gpsError({code:2});await wait(20);assert(state().available);assert(!range.disabled);
+  // A new road pick can arrive while either a visual transition or a tap
+  // awaiting commit is in flight. Neither can alter the new selection.
+  const q=doc.getElementById('q');
+  q.value='300';q.dispatchEvent(new w.Event('input',{bubbles:true}));
+  await select('chugoku',344.8);
+  assert.equal(state().kp,344.8,'The old visual transition cannot move the new road readout');
+  pointer('pointerdown',width*.75);pointer('pointerup',width*.75);
+  await select('sanyo',294);
+  assert.equal(state().kp,294);assert.equal(state().baseKp,294);
+  assert.equal(Number(q.value),294,'A pending tap cannot commit against another road');
+  assert.equal(w.eval('pickedKp[2]'),294);
   await select('hiroshima_iwakuni',.5);
   assert.equal(state().roadKey,'hiroshima_iwakuni');assert.equal(state().kp,.5);
   assert.equal(state().fitted,true);assert(state().span<1);
@@ -180,8 +200,15 @@ for(const width of [320,390,1280]){
    assert.deepEqual(Array.from(spanControl.options,o=>o.value),['7','5','3']);
    changeSpan(7);assert.equal(state().span,7);
    const matchMedia=w.matchMedia,nearest=doc.querySelector('.location-panel'),bounds=nearest.getBoundingClientRect;
-   w.matchMedia=query=>({matches:query.includes('pointer:coarse')});
-   app.width=844;w.dispatchEvent(new w.Event('resize'));await wait(60);
+   // 701px viewport with two 2px map borders is outside the mobile CSS rule.
+   w.matchMedia=()=>({matches:false});app.width=697;w.dispatchEvent(new w.Event('resize'));await wait(60);
+   assert.equal(nearest.parentElement,map.getContainer(),'The card follows viewport CSS, not the narrower map content box');
+   assert.equal(spanControl.value,'7','A map border cannot drop a valid desktop scale');
+   await select('hiroshima_iwakuni',1);
+   assert(panel.classList.contains('kr-controls-left'),'The fitted readout leaves room for the desktop caption at 701px');
+   await select('sanyo',294);
+   w.matchMedia=query=>({matches:query.split(',').some(rule=>rule.includes('pointer:coarse')&&Number(rule.match(/max-width:(\d+)px/)?.[1])>=app.width)});
+   app.width=956;w.dispatchEvent(new w.Event('resize'));await wait(60);
    assert(panel.querySelector('.kr-controls').contains(nearest));
    assert.deepEqual(Array.from(spanControl.options,o=>o.value),['5','3']);
    assert.equal(state().span,5,'Landscape phones fall back from the desktop-only 7km range');
@@ -228,7 +255,7 @@ for(const width of [320,390,1280]){
    pointer('pointerdown',x);pointer('pointerup',x);await wait(420);
    assert.equal(state().kp,1.1,'The reverse fitted axis also uses the scaled width');
   }
-  const q=doc.querySelector('#q');q.value='9999';q.dispatchEvent(new w.Event('input'));
+  q.value='9999';q.dispatchEvent(new w.Event('input'));
   assert.equal(state().available,false);assert.equal(panel.querySelectorAll('.kr-facility-text').length,0);
   map.panTo=panTo;assert.deepEqual(app.errors,[]);app.close();
  }

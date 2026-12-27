@@ -21,6 +21,22 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   q.blur();range.blur();rulerHeight=380;api.fitViewport();const height=parseFloat(m.style.getPropertyValue('--kpmap-overview-map-height'));assert.equal(m.style.getPropertyValue('--kpmap-slider-dock-height'),'380px');assert.equal(height,embeddedHeight,'Additional PIN rows are inside the map, not deducted a second time');
   scroll=400;api.fitViewport();assert.equal(parseFloat(m.style.getPropertyValue('--kpmap-overview-map-height')),height,'Scrolling does not change the map height');
   m.classList.add('map-fullscreen');rulerHeight=260;d.dispatchEvent(new w.Event('fullscreenchange'));await wait(60);assert.equal(panel.parentElement,m);assert.equal(m.style.getPropertyValue('--kpmap-slider-dock-height'),'260px','Fullscreen still measures the dock for the nearest-KP window and credit');m.classList.remove('map-fullscreen');
+  if(width===1280){
+   // A wide map can leave only a narrow plot beside the nearest-KP card.
+   const plot=panel.querySelector('.kr-plot'),caption=panel.querySelector('.kr-span-caption');
+   const resizePlot=async size=>{Object.defineProperty(plot,'clientWidth',{value:size,configurable:true});w.dispatchEvent(new w.Event('resize'));await wait(70);};
+   await resizePlot(370);
+   assert.equal(w.getComputedStyle(caption).display,'none','Leave the center of a narrow dock free for the KP readout');
+   assert.equal(panel.querySelector('.kr-span').getAttribute('aria-label'),'スライダー倍率');
+   const mark=w.eval('D.hiroshima_iwakuni.marks.find(m=>m[0]===.8)');
+   w.eval('pickKp('+[mark[1],mark[2],mark[0]].join(',')+',null,"hiroshima_iwakuni")');
+   const controls=panel.querySelector('.kr-controls');
+   assert.equal(w.getComputedStyle(controls).justifyContent,'space-between','The fitted-road label and scale occupy opposite ends');
+   assert.equal(w.getComputedStyle(controls).flexDirection,'row-reverse','Scale moves to the free side of the readout');
+   await resizePlot(740);
+   assert.notEqual(w.getComputedStyle(caption).display,'none','Restore the caption when the dock has room');
+   assert.notEqual(w.getComputedStyle(controls).justifyContent,'space-between');
+  }
   assert.deepEqual(app.errors,[]);console.log('PASS embedded slider',width,': viewport budget, reversible placement, KP state/node reuse, wheel/click isolation, PIN space, scrolling and fullscreen offsets');
  }finally{app.close();}
 }})().catch(error=>{console.error(error);process.exitCode=1;});

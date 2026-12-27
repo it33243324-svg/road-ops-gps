@@ -256,10 +256,10 @@ async function main(){
  doc.querySelector('.map-recenter').click();assert(watchStarts>beforeRestart,'Stale watch must restart on recenter');assert(watchClears>0);
  gps(34.4557,132.7252,0,0);assert(Math.abs(map.getCenter().lat-34.4557)>.01,'Recenter starts a slide instead of an instant jump');assert.equal(map.getZoom(),recenterZoom,'Recenter preserves scale');await until(()=>Math.abs(map.getCenter().lat-34.4557)<.0001,'Animated recenter reaches reacquired fix');
  gpsError({code:3});const beforeTimeoutRetry=watchStarts;doc.querySelector('.map-recenter').click();assert(watchStarts>beforeTimeoutRetry,'Timeout must permit retry');
- const extra={...fixture.events.find(e=>e.road==='山陽道'),reason:'test-only changed event'};fixture.events.push(extra);await auto.fn();await wait(30);
+ const extra={...fixture.events.find(e=>e.road==='山陽道'),reason:'test-only changed event'};fixture.events.push(extra);fixture.count=fixture.events.length;await auto.fn();await wait(30);
  assert(doc.querySelector('.traffic-map-new'),'New traffic is visibly flagged on the map');
  now+=10*60000;await auto.fn();await wait(30);assert.equal(doc.querySelector('.traffic-map-new'),null,'Badge expires at ten minutes without feed resets');
- fixture.events.push({...extra,category:'closed',categoryLabel:'通行止',reason:'test closure'});await auto.fn();await wait(30);
+ fixture.events.push({...extra,category:'closed',categoryLabel:'通行止',reason:'test closure'});fixture.count=fixture.events.length;await auto.fn();await wait(30);
  const closure=Object.values(map._layers).find(x=>x.getElement?.()?.querySelector('.closure'));assert(closure,'Closure icon uses a warning effect');assert.equal(closure.options.icon.options.iconSize[0],32,'Closure icon is enlarged by twenty percent at wide zoom');assert(closure.getElement().querySelector('.closure-symbol').textContent==='×');assert(closure.getElement().querySelector('.closure').classList.contains('effect-color'));assert(closure.getElement().querySelector('.closure').classList.contains('effect-wave')); closure.getElement().click();assert(closure.isPopupOpen(),'Effect must not block popup clicks');
  assert.deepEqual(errors,[]);
  console.log('PASS: complete real-data page, individual markers, existing KP/Google/facility controls, GPS walk/vehicle rules, heading projection, follow/pan, fullscreen fallback and refresh failure recovery');

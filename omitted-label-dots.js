@@ -17,7 +17,7 @@
   map.createPane('omittedLabelDotPane');
   const pane=map.getPane('omittedLabelDotPane');pane.style.zIndex='430';pane.style.pointerEvents='none';
   // Keep the visible dot at 5px while giving taps a slightly wider hit area.
-  const renderer=L.canvas({pane:'omittedLabelDotPane',padding:.3,tolerance:6}),layer=L.layerGroup().addTo(map),dots=new Map();
+  const renderer=KPMAPCanvas({pane:'omittedLabelDotPane',padding:.3,tolerance:6}),layer=L.layerGroup().addTo(map),dots=new Map();
   // A Canvas is one rectangular DOM target, including its transparent pixels.
   // Paint dots there, but use one compound SVG path for input only around dots.
   // Empty space then passes through to TN/traffic strokes underneath.
@@ -55,7 +55,7 @@
     plans.set(zoom,plan);if(plans.size>4)plans.delete(plans.keys().next().value);
     return plan;
   }
-  let frame=0,moving=false,zooming=false,state=null;
+  let frame=0,moving=false,zooming=false,disposed=false,state=null;
   function selectDot(event){
     // Expanded hit areas can overlap. Choose the nearest visible KP anchor,
     // rather than whichever neighbouring marker Leaflet painted last.
@@ -114,7 +114,7 @@
     hitTarget.setDots([...dots.values()].filter(marker=>marker.options.kpmapDotKind==='kp'));
     state={zoom,diameter:5,hidden:false,thinned:!!plan,kpCount,detailCount,candidates,minimumGap:plan?minimumGap(zoom):0};
   }
-  function schedule(){if(frame||moving||zooming)return;frame=requestAnimationFrame(()=>{frame=0;if(!moving&&!zooming)draw();});}
+  function schedule(){if(disposed||frame||moving||zooming)return;frame=requestAnimationFrame(()=>{frame=0;if(!disposed&&!moving&&!zooming)draw();});}
   function cancel(){if(frame){cancelAnimationFrame(frame);frame=0;}}
   map.on('movestart',()=>{moving=true;cancel();});
   map.on('zoomstart',()=>{zooming=true;cancel();});
@@ -125,7 +125,7 @@
   for(const name of ['kpPane','selectedKpPane']){
     const p=map.getPane(name);if(p)observer.observe(p,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   }
-  map.on('unload',()=>{observer.disconnect();cancel();plans.clear();dots.clear();hitTarget.remove();hitRenderer.remove();});
+  map.on('unload',()=>{disposed=true;observer.disconnect();cancel();plans.clear();dots.clear();hitTarget.remove();hitRenderer.remove();});
   window.KPMAPOmittedLabelDots={getState:()=>state&&({...state})};
   schedule();
 })();

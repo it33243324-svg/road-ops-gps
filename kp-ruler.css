@@ -78,6 +78,8 @@
 #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-selection{height:93px}
 #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-readout{top:37px;height:41px;background:#fff7f8ed}
 #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-neck{height:10px}
+/* The tablet selector is 44px tall. Phone layouts override this padding. */
+@media(pointer:coarse){#m.kpmap-slider-inside>.kpmap-kp-ruler{padding-bottom:50px}}
 #m.kpmap-slider-inside .location-panel{bottom:calc(var(--kpmap-slider-dock-height,86px) + 32px + env(safe-area-inset-bottom,0px))}
 #m.kpmap-slider-inside>.kpmap-inline-credit{bottom:calc(var(--kpmap-slider-dock-height,86px) + 10px + env(safe-area-inset-bottom,0px))}
 #m.kpmap-slider-inside .leaflet-bottom{bottom:calc(var(--kpmap-slider-dock-height,86px) + 10px + env(safe-area-inset-bottom,0px))}
@@ -97,3 +99,11 @@
 /* Keep the ruler beside the live KP card wherever both remain usable. */
 #m.kpmap-slider-inside.kpmap-slider-beside>.kpmap-kp-ruler{left:var(--kpmap-slider-dock-left);right:auto;width:min(740px,calc(100% - var(--kpmap-slider-dock-left) - 6px - env(safe-area-inset-right,0px)))}
 #m.kpmap-slider-inside.kpmap-slider-beside .location-panel{bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+/* Leave the KP readout clear in the narrow space beside the nearest-KP card.
+   The range retains its accessible name even without a visible caption. */
+#m.kpmap-slider-beside .kr-short-controls .kr-span-caption{display:none}
+#m.kpmap-slider-beside .kr-short-controls .kr-span{font-size:11px;padding-inline:3px}
+#m.kpmap-slider-beside .kr-split-controls .kr-controls{left:8px;right:8px;width:auto;justify-content:space-between;pointer-events:none}
+#m.kpmap-slider-beside .kr-split-controls .kr-span-label{pointer-events:auto}
+#m.kpmap-slider-beside .kr-split-controls .kr-full-extent{margin:0}
+#m.kpmap-slider-beside .kr-split-controls.kr-controls-left .kr-controls{flex-direction:row-reverse}

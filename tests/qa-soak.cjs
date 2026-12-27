@@ -55,6 +55,7 @@ async function main(){
           app.feed=JSON.parse(JSON.stringify(app.originalFeed));
           for(const category of ['jam','closed'])app.feed.events.push({...app.feed.events[0],road:routes[app.key].name,
             category,categoryLabel:category==='jam'?'渋滞':'通行止',title:(category==='jam'?a[0]:app.marks[(app.base+index+7)%app.marks.length][0])+'KP付近',reason:'test-only soak incident'});
+          app.feed.count=app.feed.events.length;
           await app.minute();assert(doc.querySelector('.traffic-pin.jam'));assert(doc.querySelector('.traffic-pin.closure'));
         }
         if(action===7){app.feed=JSON.parse(JSON.stringify(app.originalFeed));await app.minute();}

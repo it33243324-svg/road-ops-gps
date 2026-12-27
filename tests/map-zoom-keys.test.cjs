@@ -9,6 +9,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  for(const selector of ['#q','#facilitySearch','#r']){const target=d.querySelector(selector),z=map.getZoom();target.focus();key('ArrowUp',target);assert.equal(map.getZoom(),z,'Editable controls retain their own arrow behavior');}
  assert(!key('ArrowDown',d.body,{isComposing:true}).defaultPrevented);assert(!key('ArrowDown',d.body,{ctrlKey:true}).defaultPrevented);
  d.body.classList.add('kp-pin-modal-open');assert(!key('ArrowUp').defaultPrevented);d.body.classList.remove('kp-pin-modal-open');
+ const fullscreen=()=>d.body.classList.contains('kpmap-fullscreen-open');
+ const news=d.querySelector('.kp-news-dialog');
+ news.setAttribute('open','');
+ assert(!key('f',news.querySelector('button')).defaultPrevented);assert(!fullscreen());
+ news.removeAttribute('open');
+ for(const opts of [{isComposing:true},{keyCode:229},{ctrlKey:true},{repeat:true}])assert(!key('F',d.body,opts).defaultPrevented);
+ assert(!key('f',d.querySelector('#facilitySearch')).defaultPrevented);assert(!fullscreen());
+ assert(key('F').defaultPrevented);assert(fullscreen());
+ news.setAttribute('open','');key('Escape',news.querySelector('button'));assert(fullscreen());
+ news.removeAttribute('open');key('Escape');assert(!fullscreen());
  map.setZoom(map.getMaxZoom(),{animate:false});key('ArrowUp');assert.equal(map.getZoom(),map.getMaxZoom());
  const roads=w.eval('Object.values(roads._layers)');assert(roads.length>0);assert(!roads.some(l=>l.options.color==='#061219'),'No black normal-road casing');
  for(const road of ['hiroshima_iwakuni','chugoku','sanyo']){const m=w.eval('D.'+road+'.marks[5]');w.eval('pickKp('+m[1]+','+m[2]+','+m[0]+',null,"'+road+'")');assert(!w.eval('Object.values(sel._layers)').some(l=>l.options.color==='#061219'));}

@@ -55,6 +55,7 @@
     }
   }
   function pauseFollow() {
+    window.KPMAPLocation?.cancelPendingCenter?.();
     following = false;
     map.stopHeadingUp?.();
     syncState();
@@ -108,10 +109,10 @@
     shortcutHint.textContent = 'F';
     shortcutHint.setAttribute('aria-hidden', 'true');
     followButton = button('現在地を追いかける', followIcon, '追従', () => {
-      following = !following;
+      if (following) { pauseFollow(); return; }
+      following = true;
       syncState();
-      if (following) { KPMAPLocation.request(true); applyView(); }
-      else map.stopHeadingUp?.();
+      KPMAPLocation.request(true); applyView();
     });
     headingButton = button('車の進行方向を上にする', compassIcon, '北↑', () => {
       if (headingUp) resetNorth();
@@ -173,6 +174,7 @@
     applyView(); syncState();
   });
   window.addEventListener('kpmap-location-error', e => {
+    latest = null;
     if (following) { status.hidden = false; status.textContent = e.detail.message; }
   });
   // User exploration always wins over automatic recentering.
@@ -183,17 +185,30 @@
   r.addEventListener('change', pauseFollow);
   document.querySelectorAll('.chip').forEach(el => el.addEventListener('click', pauseFollow));
   document.addEventListener('fullscreenchange', syncFullscreen);
-  document.addEventListener('keydown', e => {
+  function fullscreenShortcut(e) {
+    if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+    if (e.key !== 'Escape' && e.key?.toLowerCase() !== 'f') return;
+    if (e.target?.closest?.('dialog[open]') || document.body.classList.contains('kp-pin-modal-open') ||
+        document.querySelector('.kp-jct-dialog[open],.kp-news-dialog[open]')) return;
     const editing = e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
     if (e.key?.toLowerCase() === 'f' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !editing) {
       e.preventDefault(); toggleFullscreen(); return;
     }
     if (e.key === 'Escape' && fullscreenFallback) { fullscreenFallback = false; syncFullscreen(); }
-  });
+  }
+  document.addEventListener('keydown', fullscreenShortcut);
   let rotateLabels = 0;
-  map.on('rotate', () => {
+  function labelsAfterRotation() {
     clearTimeout(rotateLabels);
     rotateLabels = setTimeout(scheduleVisibleLabels, 180);
+  }
+  map.on('rotate', labelsAfterRotation);
+  map.on('unload', () => {
+    map.off('rotate', labelsAfterRotation);
+    clearTimeout(rotateLabels);
+    document.removeEventListener('keydown', fullscreenShortcut);
+    document.removeEventListener('fullscreenchange', syncFullscreen);
+    document.body.classList.remove('kpmap-fullscreen-open');
   });
   const last = KPMAPLocation.getLatest();
   if (last) latest = last;

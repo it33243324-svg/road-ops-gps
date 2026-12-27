@@ -3,7 +3,7 @@ const {JSDOM,ResourceLoader,VirtualConsole}=require('jsdom');
 module.exports=async function createHarness(directory,options={}){
   const dist=path.resolve(directory),fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/traffic-2026-10-03.json')));
   const state={now:Date.now(),hidden:false,width:options.width||1280,height:options.height||900,
-    offline:false,fetches:0,errors:[],intervals:[],strokeCalls:0,images:0,callback:null,feed:fixture,
+    offline:options.offline||false,fetches:0,errors:[],intervals:[],strokeCalls:0,images:0,callback:null,feed:fixture,
     watchStarts:0,watchClears:0,watchActive:false,openedUrls:[],storageWrites:[]};
   class Resources extends ResourceLoader{
     fetch(url){
