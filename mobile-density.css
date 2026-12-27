@@ -45,7 +45,7 @@
   #m .kp-facility-detail strong{font-size:11px}
   /* Shrink all the plot layers in lockstep; the ruler keeps its full width. */
   .kpmap-kp-ruler .kr-plot{zoom:.72}
-  .kpmap-kp-ruler .kr-number{font-size:11px}
+  .kpmap-kp-ruler .kr-number{font-size:11px;transform:translateY(-8px)}
   .kpmap-kp-ruler .kr-number-five{font-size:14px}
   .kpmap-kp-ruler .kr-number-ten{font-size:16px}
   .kpmap-kp-ruler :is(.kr-facility-text,.kr-facility-edge-text){font-size:13px}
@@ -58,14 +58,21 @@
   /* The phone dock overlays the map, so do not reserve the desktop-sized
      control band. Keep only the space needed for the compact span control. */
   #m.kpmap-slider-inside>.kpmap-kp-ruler{padding-bottom:36px}
-  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-plot{height:166px}
-  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-selection{top:105px;height:72px}
-  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-readout{top:30px;height:35px}
+  /* A disabled scale has no content to reserve. The track, thumb and
+     animation use the same axis offset when the PIN band is needed. */
+  #m.kpmap-slider-inside>.kpmap-kp-ruler.is-unavailable .kr-plot{height:32px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler.is-unavailable :is(.kr-range,.kr-scale,.kr-pin-leaders,.kr-pin-labels){display:none}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-selection{height:72px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-readout{top:37px;height:35px}
   #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-neck{height:7px}
   #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-controls{
     left:4px;right:4px;top:calc(100% + 8px);width:auto;max-width:none;
-    min-height:34px;justify-content:space-between;gap:4px;align-items:center
+    min-height:34px;justify-content:space-between;gap:4px;align-items:center;pointer-events:none
   }
+  #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-controls>*{pointer-events:auto}
+  /* Fitted roads can put the readout at either end, over a side control. */
+  #m.kpmap-slider-inside>.kpmap-kp-ruler.is-fitted{padding-bottom:56px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler.is-fitted .kr-controls{top:calc(100% + 34px)}
   #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-span-label{margin-left:auto}
   #m.kpmap-slider-inside>.kpmap-kp-ruler .kr-span{min-height:32px;padding:2px 5px;font-size:10px}
   /* The nearest-KP card shares the compact control row on phones. */
@@ -99,6 +106,14 @@
   #m .leaflet-popup-content button,.kp-jct-toolbar button,.kp-news-dialog button{padding:4px 7px;font-size:11px;min-height:30px}
   .kp-jct-toolbar{font-size:11px}
   .kp-jct-summary{font-size:10px}
+}
+
+@media(max-width:374px){
+  #m.kpmap-slider-inside>.kpmap-kp-ruler:not(.is-fitted) .kr-selection{width:160px}
+}
+@media(max-width:355px){
+  #m.kpmap-slider-inside>.kpmap-kp-ruler:not(.is-unavailable){padding-bottom:56px}
+  #m.kpmap-slider-inside>.kpmap-kp-ruler:not(.is-unavailable) .kr-controls{top:calc(100% + 34px)}
 }
 
 /* Keep page scrolling, but leave touch zoom to the map's own handler. */

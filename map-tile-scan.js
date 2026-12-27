@@ -30,22 +30,30 @@
       item.el.remove();
     };
     const clearAll=()=>{for(const tile of active.keys())clear(tile);};
-    function hasFallback(coords){
+    function hasFallback(coords,batch){
       // Never paint grey over retained imagery, even if it only covers part of
       // this tile. Either an ancestor or a descendant can cover it.
-      return Object.values(layer._tiles).some(({coords:c,el})=>{
-        if(c.z===coords.z||!el.classList.contains('leaflet-tile-loaded')||!el.naturalWidth)return false;
+      const eligible=({coords:c,el})=>c.z!==coords.z&&el.classList.contains('leaflet-tile-loaded')&&el.naturalWidth;
+      // A sync pass only visits the current tile zoom. Never carry its list
+      // of loaded fallback tiles across asynchronous load or unload events.
+      const tiles=batch?(batch.fallbacks??=batch.tiles.filter(eligible)):Object.values(layer._tiles);
+      return tiles.some(tile=>{
+        if(!batch&&!eligible(tile))return false;
+        const c=tile.coords;
         const scale=2**(coords.z-c.z),x=c.x*scale,y=c.y*scale;
         return x<coords.x+1&&x+scale>coords.x&&y<coords.y+1&&y+scale>coords.y;
       });
     }
-    function inView(coords){
-      if(coords.z!==layer._tileZoom)return false;
-      return layer._pxBoundsToTileRange(layer._getTiledPixelBounds(map.getCenter())).contains(coords);
+    function visibleRange(){
+      return layer._pxBoundsToTileRange(layer._getTiledPixelBounds(map.getCenter()));
     }
-    function pending({tile,coords}){
+    function inView(coords,batch){
+      if(coords.z!==layer._tileZoom)return false;
+      return (batch?(batch.range??=visibleRange()):visibleRange()).contains(coords);
+    }
+    function pending({tile,coords},batch){
       if(doc.hidden||map._animatingZoom||active.has(tile)||!tile.parentNode||
-         tile.classList.contains('leaflet-tile-loaded')||!inView(coords)||hasFallback(coords))return;
+         tile.classList.contains('leaflet-tile-loaded')||!inView(coords,batch)||hasFallback(coords,batch))return;
       const position=L.DomUtil.getPosition(tile);if(!position)return;
       const size=layer.getTileSize(),el=doc.createElement('div');
       el.className='kpmap-tile-scan-overlay';el.setAttribute('aria-hidden','true');
@@ -71,8 +79,9 @@
     }
     function sync(){
       if(doc.hidden||map._animatingZoom)return;
-      for(const [tile,{coords}] of active)if(!inView(coords)||hasFallback(coords))clear(tile);
-      for(const {el,coords} of Object.values(layer._tiles))pending({tile:el,coords});
+      const batch={tiles:Object.values(layer._tiles)};
+      for(const [tile,{coords}] of active)if(!inView(coords,batch)||hasFallback(coords,batch))clear(tile);
+      for(const {el,coords} of batch.tiles)pending({tile:el,coords},batch);
     }
     function visibility(){if(doc.hidden)clearAll();else sync();}
     function preference(){for(const [tile,item] of active)if(item.timer)clear(tile);}

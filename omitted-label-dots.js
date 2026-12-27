@@ -31,7 +31,9 @@
   const hitTarget=new DotHits({renderer:hitRenderer,pane:'omittedLabelDotPane',stroke:false,fill:true,fillRule:'nonzero',fillColor:'#fff',fillOpacity:0,interactive:true,bubblingMouseEvents:false,className:'kp-omitted-dot-hit'}).addTo(map);
   hitTarget.getElement().style.pointerEvents='fill';hitTarget.getElement().style.cursor='default';hitTarget.on('click',selectDot);
   const routes=Object.entries(D),plans=new Map();
-  const features=routes.flatMap(([key])=>{
+  // Detail labels already replace dots from zoom 14. Don't build a second
+  // tunnel/bridge catalogue if all dot-enabled zooms are above that cutoff.
+  const features=MIN_DOT_ZOOM>=14?[]:routes.flatMap(([key])=>{
     const seen=new Map();
     return(window.KPMAP_TRAFFIC_LANDMARKS?.routes?.[key]||[])
       .filter(item=>['tunnel','bridge'].includes(item.type)).filter(item=>{
@@ -75,8 +77,7 @@
   function draw(){
     const zoom=map.getZoom();
     if(zoom<MIN_DOT_ZOOM-1e-8){
-      layer.clearLayers();dots.clear();
-      hitTarget.setDots([]);
+      if(dots.size){layer.clearLayers();dots.clear();hitTarget.setDots([]);}
       state={zoom,diameter:5,hidden:true,thinned:false,kpCount:0,detailCount:0,candidates:0,minimumGap:0};
       return;
     }
@@ -101,7 +102,10 @@
       if(plan&&!plan.details.has(feature))continue;
       add(feature.point,feature.key,'detail','detail:'+feature.key+':'+pointKey(...feature.point));detailCount++;
     }
-    for(const [key,route]of routes)for(const mark of route.marks){
+    // Use the same inclusive, KP-ordered index as mainline labels. Keep the
+    // narrower dot margin and original coordinate test for the scan fallback.
+    const box={south:bounds.getSouth(),north:bounds.getNorth(),west:bounds.getWest(),east:bounds.getEast()};
+    for(const [key,route]of routes)for(const mark of window.KPMAPSpatial?.marksInBounds?.(route,box)??route.marks){
       if(!bounds.contains([mark[1],mark[2]])||shown.has(pointKey(mark[1],mark[2])))continue;candidates++;
       if(plan&&!plan.kp.has(mark))continue;
       add([mark[1],mark[2]],key,'kp','kp:'+key+':'+mark[0],mark);kpCount++;

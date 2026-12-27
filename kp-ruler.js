@@ -33,7 +33,11 @@
     return {x,offset:cursorX-x};
   }
   function visibleFacilities(layout,high,pixels,width,reverse=false){
-    const visible=layout.map(f=>({...f,anchor:reverse?width-(high-f.kp)*pixels:(high-f.kp)*pixels})).filter(f=>f.anchor>=0&&f.anchor<=width);
+    const visible=[];
+    for(const f of layout){
+      const anchor=reverse?width-(high-f.kp)*pixels:(high-f.kp)*pixels;
+      if(anchor>=0&&anchor<=width)visible.push({...f,anchor});
+    }
     for(const lane of [0,1]){
       const rows=visible.filter(f=>f.lane===lane).sort((a,b)=>a.anchor-b.anchor);
       let edge=3;
@@ -43,17 +47,18 @@
     }
     return visible;
   }
-  const axisShift=44,facilityLaneY=(f,single)=>single||f.lane===1?4:34;
+  const facilityLaneY=(f,single)=>single||f.lane===1?4:34;
   function edgeFacilities(layout,visible,high,pixels,width,reverse=false){
-    const edges=[null,null],single=new Set(visible.map(f=>f.lane)).size<=1;
+    const edges=[null,null],distances=[Infinity,Infinity],single=visible.every(f=>f.lane===visible[0].lane);
     for(const f of layout){
       const x=reverse?width-(high-f.kp)*pixels:(high-f.kp)*pixels;
       const side=x<-.001?0:x>width+.001?1:-1;if(side<0)continue;
       const distance=side?x-width:-x;
-      if(!edges[side]||distance<edges[side].distance)edges[side]={...f,distance};
+      if(distance<distances[side]){edges[side]=f;distances[side]=distance;}
     }
-    for(const [side,entry] of edges.entries()){
-      if(!entry)continue;
+    for(const side of [0,1]){
+      if(!edges[side])continue;
+      const entry=edges[side]={...edges[side],distance:distances[side]};
       entry.width+=18;entry.x=side?width-entry.width-3:3;
       if(entry.x<3||entry.x+entry.width>width-3||visible.some(f=>facilityLaneY(f,single)===4&&
         entry.x<f.x+f.width+6&&entry.x+entry.width+6>f.x))edges[side]=null;
@@ -79,16 +84,18 @@
   traffic.before(panel);
   const plot=panel.querySelector('.kr-plot'),svg=panel.querySelector('.kr-scale'),range=panel.querySelector('.kr-range');
   const roadName=panel.querySelector('.kr-road'),output=panel.querySelector('output'),readout=panel.querySelector('.kr-readout');
-  const empty=panel.querySelector('.kr-empty'),status=panel.querySelector('.kr-status');
+  const help=panel.querySelector('#kpRulerHelp'),status=panel.querySelector('.kr-status');
   let selectedBase=null,active=null,center=0,width=0,span=5,view=null,chosenSpan=null;
   const controls=doc.createElement('div');controls.className='kr-controls';
   controls.innerHTML='<span class="kr-full-extent" hidden>全区間</span><label class="kr-span-label"><span class="kr-span-caption">スライダー倍率</span><select class="kr-span" aria-label="スライダー倍率"><option value="7">前後7km</option><option value="5">前後5km</option><option value="3">前後3km</option></select></label>';
   plot.prepend(controls);
-  const spanSelect=controls.querySelector('select'),fullExtent=controls.querySelector('.kr-full-extent');
+  const spanSelect=controls.querySelector('select'),fullExtent=controls.querySelector('.kr-full-extent'),seven=spanSelect.querySelector('option[value="7"]');
   const directionWash=doc.createElement('div');directionWash.className='kr-motion-field';directionWash.setAttribute('aria-hidden','true');
   directionWash.innerHTML='<div class="kr-motion-origin"><div class="kr-motion-stream"><i></i>'+[0,1,2].map(()=>'<svg viewBox="0 0 18 24" aria-hidden="true"><path d="m5 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>').join('')+'</div></div>';plot.appendChild(directionWash);
   let drag=null,frame=0,motion=0,animationTarget=null,ownSelection=false,inView=true,disposed=false;
   let renderKey='',movingGroup=null,axisLayer=null,numericLabels=[],facilityNodes=[],track=null,lastValue='';
+  let measurePlot=true,narrow=false,scaleAnchor=0,drawnHigh=null;
+  let compactDock=false,axisShift=44;
   let wheelTimer=0,pulseTimer=0,directionTimer=0,effects=[];
   const showPinSections=root.KPMAPUiLayout?.pinSections!==false;
   let pinPlan=null,pinTrack=null,pinGeometryKey='',pinDrawKey='',pinSheen=null;
@@ -190,12 +197,15 @@
     pulseTimer=root.setTimeout(()=>{panel.classList.remove('is-committing');effects=[];},600);
   }
   function announce(){if(active)status.textContent=active.route.name+' '+round(center).toFixed(1)+' KPを選択しました';}
+  // Keep a few extra kilometres on both sides so reversing near an integer
+  // or crossing it during a drag does not replace the SVG and all PIN nodes.
+  const scaleBuffer=3;
   function rebuild(anchor){
-    renderKey=[active.key,width,span,anchor].join(':');
+    scaleAnchor=anchor;
     const pixels=view.pixels,left=anchor-span,group=make('g'),paths=['','','',''];
     numericLabels=[];
-    const lo=Math.max(Math.ceil(active.min*10-1e-7),Math.floor((left-1)*10));
-    const hi=Math.min(Math.floor(active.max*10+1e-7),Math.ceil((anchor+span+1)*10));
+    const lo=Math.max(Math.ceil(active.min*10-1e-7),Math.floor((left-scaleBuffer)*10));
+    const hi=Math.min(Math.floor(active.max*10+1e-7),Math.ceil((anchor+span+scaleBuffer)*10));
     for(let i=lo;i<=hi;i++){
       if(!active.ticks.has(i))continue;
       const x=position(i/10,anchor+span),whole=i%10===0,half=i%5===0,kind=whole?3:half?2:i%2===0?1:0;
@@ -213,7 +223,7 @@
     }
     const facilityLayer=make('g');facilityNodes=[];
     for(const f of active.facilityLayout){
-      const x=position(f.kp,anchor+span);if(x<-pixels-160||x>width+pixels+160)continue;
+      const x=position(f.kp,anchor+span);if(x<-pixels*scaleBuffer-160||x>width+pixels*scaleBuffer+160)continue;
       const tone=facilityTone(f);
       const label=make('g',{'aria-hidden':'true',class:'kr-facility kr-facility-'+tone,'data-type':f.type});
       label.appendChild(make('title',{},f.name+' '+f.kp.toFixed(1)+' KP'));
@@ -228,10 +238,10 @@
   }
   function drawPinPlan(){
     if(!pinPlan?.points.length&&!pinPlan?.segments.length&&!pinButtons.size&&!pinSegments.size&&!pinDots.size)return;
-    const drawKey=[pinGeometryKey,pinPlan?.active,active?.key,width,view?.high,view?.pixels].join('|');
+    const drawKey=[pinGeometryKey,pinPlan?.active,active?.key,width,narrow,view?.high,view?.pixels].join('|');
     if(drawKey===pinDrawKey)return;pinDrawKey=drawKey;
     const visible=active&&view&&pinPlan?.roadKey===active.key;
-    const compact=mapElement.clientWidth<=700,labelWidth=Math.max(22,Math.min(compact?58:65,Math.floor((width-40)/5))),labelHeight=33,laneHeight=36,bandTop=65;
+    const labelWidth=Math.max(22,Math.min(narrow?58:65,Math.floor((width-40)/5))),labelHeight=33,laneHeight=36,bandTop=65;
     const points=visible?pinPlan.points.map(p=>({...p,width:labelWidth,x:position(p.kp)})):[];
     const core=root.KPMAPPinPlanCore;
     const labels=core?(view?.fitted?core.packLabels(points.filter(p=>p.x>=0&&p.x<=width),width,laneHeight,1).labels:core.movingLabels(points)):[];
@@ -241,7 +251,13 @@
     if(showPinSections&&visible&&pinTrack)for(const s of pinPlan.segments){
       const a=Math.max(0,Math.min(width,position(s.from))),b=Math.max(0,Math.min(width,position(s.to)));
       if(Math.abs(a-b)<.001)continue;
-      wantedSegments.add(s.type);let line=pinSegments.get(s.type);if(!line){line=make('line',{y1:96,y2:96,'stroke-width':8,'data-phase':s.type});pinTrack.appendChild(line);pinSegments.set(s.type,line);}
+      wantedSegments.add(s.type);let line=pinSegments.get(s.type);
+      if(!line){
+        line=make('line',{y1:96,y2:96,'stroke-width':8,'data-phase':s.type});
+        // A section returning from offscreen must stay under retained PIN dots.
+        pinTrack.insertBefore(line,pinTrack.querySelector('.kp-regulation-sheen,circle'));
+        pinSegments.set(s.type,line);
+      }
       pinAttr(line,'x1',a);pinAttr(line,'x2',b);pinAttr(line,'stroke',s.color);
     }
     prunePins(pinSegments,wantedSegments);
@@ -264,6 +280,13 @@
     }
     prunePins(pinButtons,wanted);prunePins(pinLinks,wanted);prunePins(pinDots,wanted);
   }
+  function updateAxisSpace(key){
+    // Leave the annotation band in place throughout a PIN drag, even if
+    // its points are momentarily outside the window.
+    const planOnRoad=key&&pinPlan?.roadKey===key&&(pinPlan.points.length||pinPlan.segments.length);
+    const next=compactDock&&!planOnRoad?0:44;
+    if(axisShift!==next){axisShift=next;syncAxis();}
+  }
   function syncAxis(){
     const shift=axisShift;
     pinStyle(panel,'--kr-axis-shift',shift+'px');
@@ -271,18 +294,53 @@
     pinAttr(pinLeaders,'viewBox','0 0 '+width+' '+(122+shift));
     if(axisLayer)pinAttr(axisLayer,'transform','translate(0 '+shift+')');
   }
+  function drawScale(){
+    const key=active.key+':'+width+':'+span;
+    if(key!==renderKey||Math.abs(view.viewCenter-scaleAnchor)>scaleBuffer){
+      rebuild(view.fitted?view.viewCenter:Math.round(center));
+      renderKey=key;
+      syncAxis();
+    }else if(drawnHigh===view.high)return; // A fitted road only moves the handle.
+    drawnHigh=view.high;
+    const pixels=view.pixels,shift=(view.viewCenter-scaleAnchor)*pixels*axis();
+    pinAttr(movingGroup,'transform','translate('+shift.toFixed(3)+' 0)');
+    for(const label of numericLabels){
+      const x=label.x+shift,visible=x>label.halfWidth+3&&x<width-label.halfWidth-3;
+      if(visible!==label.visible){label.node.style.visibility=visible?'visible':'hidden';label.visible=visible;}
+    }
+    const start=position(active.min),end=position(active.max);
+    pinAttr(track,'x1',Math.max(0,Math.min(start,end)));pinAttr(track,'x2',Math.min(width,Math.max(start,end)));
+    const facilities=visibleFacilities(active.facilityLayout,view.high,pixels,width,reversed());
+    const oneLane=facilities.every(f=>f.lane===facilities[0].lane);
+    const positions=new Map(facilities.map(f=>[f.name+':'+f.kp,f]));
+    for(const entry of facilityNodes){
+      const f=positions.get(entry.facility.name+':'+entry.facility.kp);
+      pinStyle(entry.node,'visibility',f?'visible':'hidden');
+      if(f)pinAttr(entry.node,'transform','translate('+f.x.toFixed(2)+' '+facilityLaneY(f,oneLane)+')');
+    }
+    drawEdges(facilities);
+  }
   function draw(){
     if(disposed)return;
-    width=plot.clientWidth||map.getSize().x;span=chosenSpan??5;
+    // Zoom scales the phone plot visually. Read its layout width only when
+    // invalidated, before writing any SVG or control changes for this frame.
+    if(measurePlot){
+      width=plot.clientWidth||map.getSize().x;
+      narrow=mapElement.clientWidth<=700;
+      measurePlot=false;
+    }
+    span=chosenSpan??5;
     if(spanSelect.value!==String(span))spanSelect.value=String(span);
-    const ref=basis(),data=ref&&record(ref.key),waiting=!data;
+    // The empty state only needs the name and colour. Build the tick index
+    // lazily when a selection or a PIN actually requires this route.
+    const ref=basis(),data=ref&&record(ref.key),waiting=!data,route=data?.route||D[r.value];
+    updateAxisSpace(data?.key);
     panel.classList.toggle('is-unavailable',waiting);
-    range.disabled=waiting;
-    panel.style.setProperty('--kr-road',(data||record(r.value))?.route.color||'#2385ff');
-    roadName.textContent=(data||record(r.value))?.route.name||'';
+    if(range.disabled!==waiting)range.disabled=waiting;
+    pinStyle(panel,'--kr-road',route?.color||'#2385ff');
+    pinText(roadName,route?.name||'');
     if(waiting){
-      active=null;view=null;output.textContent='—';lastValue='';svg.replaceChildren();renderKey='';
-      empty.textContent='KPを選ぶと周辺の目盛りを表示します';
+      active=null;view=null;pinText(output,'—');lastValue='';if(svg.firstChild)svg.replaceChildren();renderKey='';
       if(!fullExtent.hidden)fullExtent.hidden=true;
       panel.classList.remove('is-fitted','kr-controls-left');axisLayer=null;syncAxis();drawPinPlan();
       return;
@@ -292,37 +350,29 @@
     if(fullExtent.hidden!==!view.fitted)fullExtent.hidden=!view.fitted;
     panel.classList.toggle('is-fitted',view.fitted);
     const selection=selectionPosition(view.cursorX,width);
-    const reserve=mapElement.clientWidth<=700?(view.fitted?120:76):(view.fitted?188:154);
+    const reserve=narrow?(view.fitted?120:76):(view.fitted?188:154);
     panel.classList.toggle('kr-controls-left',selection.x+Math.min(94,(width-16)/2)>width-reserve&&selection.x>width/2);
-    panel.style.setProperty('--kr-selection-x',selection.x.toFixed(2)+'px');
-    panel.style.setProperty('--kr-tip-offset',selection.offset.toFixed(2)+'px');
-    const anchor=view.fitted?view.viewCenter:Math.floor(center),key=[active.key,width,span,anchor].join(':');
-    if(key!==renderKey)rebuild(anchor);
-    const pixels=view.pixels,shift=(view.viewCenter-anchor)*pixels*axis();
-    movingGroup.setAttribute('transform','translate('+shift.toFixed(3)+' 0)');
-    for(const label of numericLabels){
-      const x=label.x+shift,visible=x>label.halfWidth+3&&x<width-label.halfWidth-3;
-      if(visible!==label.visible){label.node.style.visibility=visible?'visible':'hidden';label.visible=visible;}
+    pinStyle(panel,'--kr-selection-x',selection.x.toFixed(2)+'px');
+    pinStyle(panel,'--kr-tip-offset',selection.offset.toFixed(2)+'px');
+    drawScale();
+    if(panel.dataset.road!==active.key){
+      panel.dataset.road=active.key;
+      range.style.direction=reversed()?'ltr':'rtl';
+      help.textContent=(reversed()?'左が小さいKP、右が大きいKPです。':'右が小さいKP、左が大きいKPです。')+'左右キーで0.1KP、Shiftと左右キーで0.5KP移動します。';
+      range.min=String(active.min);range.max=String(active.max);
+      lastValue='';
     }
-    track.setAttribute('x1',Math.max(0,Math.min(position(active.max),position(active.min))));track.setAttribute('x2',Math.min(width,Math.max(position(active.max),position(active.min))));
-    const facilities=visibleFacilities(active.facilityLayout,view.high,pixels,width,reversed());
-    const oneLane=new Set(facilities.map(f=>f.lane)).size<=1;
-    syncAxis();
-    const positions=new Map(facilities.map(f=>[f.name+':'+f.kp,f]));
-    for(const entry of facilityNodes){
-      const f=positions.get(entry.facility.name+':'+entry.facility.kp);
-      entry.node.style.visibility=f?'visible':'hidden';
-      if(f)entry.node.setAttribute('transform','translate('+f.x.toFixed(2)+' '+facilityLaneY(f,oneLane)+')');
-    }
-    drawEdges(facilities);
     const value=round(center).toFixed(1);
-    if(value!==lastValue){output.textContent=value;range.value=value;range.setAttribute('aria-valuetext',active.route.name+' '+value+' KP');lastValue=value;}
-    range.style.direction=reversed()?'ltr':'rtl';doc.getElementById('kpRulerHelp').textContent=(reversed()?'左が小さいKP、右が大きいKPです。':'右が小さいKP、左が大きいKPです。')+'左右キーで0.1KP、Shiftと左右キーで0.5KP移動します。';
-    range.min=String(active.min);range.max=String(active.max);range.value=value;
-    panel.dataset.road=active.key;panel.dataset.selectedKp=value;panel.dataset.baseKp=String(ref.kp);panel.dataset.span=String(span);
+    if(value!==lastValue){
+      output.textContent=value;range.setAttribute('aria-valuetext',active.route.name+' '+value+' KP');
+      panel.dataset.selectedKp=value;lastValue=value;
+    }
+    if(range.value!==value)range.value=value;
+    pinAttr(panel,'data-base-kp',ref.kp);pinAttr(panel,'data-span',span);
     drawPinPlan();
   }
   function schedule(){if(!frame&&!disposed)frame=root.requestAnimationFrame(()=>{frame=0;draw();});}
+  function resizePlot(){measurePlot=true;schedule();}
   let liveTimer=0,slidePan=null,slideEnd=null,keyFollowing=false,keySettle=0,lastRangeKeyAt=-Infinity;
   function clearKeyMotion(){clearTimeout(keySettle);keySettle=0;keyFollowing=false;}
   function clearLiveTimer(){clearTimeout(liveTimer);liveTimer=0;clearKeyMotion();}
@@ -390,21 +440,24 @@
     if(repeating&&!keyFollowing){cancelSlide();keyFollowing=true;}
     if(!repeating)keyFollowing=false;
     const target=active&&nearestMark(active.marks,clamp(value));if(!target)return;
-    showDirection(center,target[0]);center=target[0];draw();commit(repeating,false);
+    showDirection(center,target[0]);center=target[0];commit(repeating,false);
     if(repeating)keySettle=root.setTimeout(finishKeyMove,180);
+  }
+  function settle(value,select){
+    center=value;
+    if(select)commit();else draw(); // commit draws after snapping to a recorded KP.
   }
   function moveTo(value,{select=false,smooth=true,feedback=false}={}){
     cancelMotion();if(!active)return;
     const target=nearestMark(active.marks,clamp(value));if(!target)return;
     if(feedback)showDirection(center,target[0]);
-    if(!smooth||!canAnimate()||Math.abs(center-target[0])<.002){center=target[0];draw();if(select)commit();return;}
+    if(!smooth||!canAnimate()||Math.abs(center-target[0])<.002){settle(target[0],select);return;}
     const start=center,at=root.performance.now(),duration=select?220:260;
     animationTarget={value:target[0],select};
     const step=now=>{
       const t=Math.min(1,(now-at)/duration),ease=1-Math.pow(1-t,3);
-      center=start+(target[0]-start)*ease;draw();
-      if(t<1)motion=root.requestAnimationFrame(step);
-      else{motion=0;animationTarget=null;center=target[0];draw();if(select)commit();}
+      if(t<1){center=start+(target[0]-start)*ease;draw();motion=root.requestAnimationFrame(step);}
+      else{motion=0;animationTarget=null;settle(target[0],select);}
     };
     motion=root.requestAnimationFrame(step);
   }
@@ -421,7 +474,7 @@
     clearDirection();
     const cancelled=drag;drag=null;panel.classList.remove('is-dragging');
     if(range.hasPointerCapture?.(cancelled.id))range.releasePointerCapture(cancelled.id);
-    clearLiveTimer();center=cancelled.start;draw();if(restore&&cancelled.previewed)commit();else cancelSlide();
+    clearLiveTimer();settle(cancelled.start,restore&&cancelled.previewed);if(!restore||!cancelled.previewed)cancelSlide();
   }
   // Only the hanging readout extends the hit area below the ruler. Keep the
   // transparent native input inside the frame so traffic controls stay usable.
@@ -443,13 +496,18 @@
     if(Math.abs(dy)>Math.abs(dx)+8&&Math.abs(dx)<8){drag.vertical=true;return;}
     if(drag.vertical)return;
     drag.distance=Math.max(drag.distance,Math.abs(dx));
-    if(drag.distance>3){panel.classList.add('is-dragging');const previous=center;center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels*axis():pointerKp(event.clientX-drag.left,drag.high,drag.pixels,drag.screenWidth)):drag.start+dx/drag.pixels*axis());showDirection(previous,center,screenDelta);schedule();queueLiveCommit();}
+    if(drag.distance>3){
+      if(!drag.started){panel.classList.add('is-dragging');drag.started=true;}
+      const previous=center;
+      center=clamp(drag.fitted?(drag.fromReadout?drag.start-dx/drag.pixels*axis():pointerKp(event.clientX-drag.left,drag.high,drag.pixels,drag.screenWidth)):drag.start+dx/drag.pixels*axis());
+      showDirection(previous,center,screenDelta);schedule();queueLiveCommit();
+    }
   });
   plot.addEventListener('pointerup',event=>{
     if(!drag||event.pointerId!==drag.id)return;
     clearLiveTimer();const done=drag;drag=null;panel.classList.remove('is-dragging');
     if(range.hasPointerCapture?.(event.pointerId))range.releasePointerCapture(event.pointerId);
-    if(done.vertical){center=done.start;draw();if(done.previewed)commit();return;}
+    if(done.vertical){settle(done.start,done.previewed);return;}
     const target=done.distance<4?(done.fromReadout?done.start:pointerKp(event.clientX-done.left,done.high,done.pixels,done.screenWidth)):center;
     moveTo(target,{select:true,feedback:done.distance<4});event.preventDefault();
   });
@@ -489,57 +547,60 @@
   r.addEventListener('change',selectionChanged);
   doc.getElementById('legend')?.addEventListener('click',event=>{if(event.target.closest('.chip'))selectionChanged();});
   doc.addEventListener('visibilitychange',()=>{
-    if(doc.hidden){clearLiveTimer();cancelDrag(true);cancelSlide();clearDirection();const target=animationTarget;cancelMotion();stopEffects();clearTimeout(wheelTimer);if(target){center=target.value;draw();if(target.select)commit();}}
+    if(doc.hidden){clearLiveTimer();cancelDrag(true);cancelSlide();clearDirection();const target=animationTarget;cancelMotion();stopEffects();clearTimeout(wheelTimer);if(target)settle(target.value,target.select);}
     else schedule();
   });
-  const observer=root.ResizeObserver?new root.ResizeObserver(schedule):null;
-  if(observer)observer.observe(plot);else root.addEventListener('resize',schedule);
+  const observer=root.ResizeObserver?new root.ResizeObserver(resizePlot):null;
+  observer?.observe(plot);
+  root.addEventListener('resize',resizePlot);
+  map.on('resize',resizePlot);
   let viewportFrame=0,blurTimer=0,lastMapHeight='',dockLeft=0;
   const nearestPanel=mapElement.querySelector('.location-panel');
-  const isCompactViewport=()=>mapElement.clientWidth<=700||!!root.matchMedia?.('(pointer:coarse) and (max-width:950px) and (max-height:500px)').matches;
-  function syncSpanOptions(){
-    const compact=isCompactViewport();
-    let seven=spanSelect.querySelector('option[value="7"]');
+  function syncSpanOptions(compact){
     if(compact){
-      if(seven)seven.remove();
+      if(seven.parentElement)seven.remove();
+      if(chosenSpan===7){chosenSpan=5;schedule();}
       if(!['3','5'].includes(spanSelect.value))spanSelect.value='5';
-    }else if(!seven){
-      seven=doc.createElement('option');seven.value='7';seven.textContent='前後7km';spanSelect.prepend(seven);
-    }
+    }else if(!seven.parentElement)spanSelect.prepend(seven);
   }
-  function syncCompactNearest(){
+  function syncCompactNearest(compact){
     if(!nearestPanel)return;
-    const compact=embedded&&isCompactViewport();
-    if(compact){
+    if(embedded&&compact){
       if(nearestPanel.parentElement!==controls)controls.prepend(nearestPanel);
     }else if(nearestPanel.parentElement!==mapElement){
       mapElement.appendChild(nearestPanel);
     }
   }
   function measureDock(){
-    syncSpanOptions();
-    syncCompactNearest();
+    const mapWidth=mapElement.clientWidth;
+    const compact=mapWidth<=700||!!root.matchMedia?.('(pointer:coarse) and (max-width:950px) and (max-height:500px)').matches;
+    compactDock=embedded&&compact;
+    updateAxisSpace(active?.key);
+    syncSpanOptions(compact);
+    syncCompactNearest(compact);
     const next=embedded?Math.ceil(panel.getBoundingClientRect().height):0;
-    if(next!==dockHeight){dockHeight=next;mapElement.style.setProperty('--kpmap-slider-dock-height',next+'px');}
-    const nearest=embedded&&nearestPanel?.getBoundingClientRect();
+    // In landscape the phone can be wide enough for the desktop gutter, but
+    // measuring a child to position its own dock would trigger a resize loop.
+    const nearest=embedded&&!compact&&nearestPanel?.getBoundingClientRect();
     const left=nearest?.width>0?Math.ceil(nearest.right-mapElement.getBoundingClientRect().left-mapElement.clientLeft)+12:0;
-    const side=left>0&&mapElement.clientWidth>=Math.max(720,left+376);
-    if(side!==mapElement.classList.contains('kpmap-slider-beside'))mapElement.classList.toggle('kpmap-slider-beside',side);
-    if(side&&left!==dockLeft){dockLeft=left;mapElement.style.setProperty('--kpmap-slider-dock-left',left+'px');}
-    return next;
+    const side=left>0&&mapWidth>=Math.max(720,left+376);
+    if(next!==dockHeight){dockHeight=next;mapElement.style.setProperty('--kpmap-slider-dock-height',next+'px');}
+    if(side!==mapElement.classList.contains('kpmap-slider-beside')){mapElement.classList.toggle('kpmap-slider-beside',side);resizePlot();}
+    if(side&&left!==dockLeft){dockLeft=left;mapElement.style.setProperty('--kpmap-slider-dock-left',left+'px');resizePlot();}
+    return compact;
   }
   function setEmbedded(value){
     value=!!value;
     if(value===embedded&&panel.parentElement===(value?mapElement:traffic.parentElement)){measureDock();return;}
     embedded=value;mapElement.classList.toggle('kpmap-slider-inside',embedded);
     if(embedded)mapElement.appendChild(panel);else traffic.before(panel);
-    lastMapHeight='';measureDock();schedule();fitViewportSoon();
+    lastMapHeight='';measureDock();resizePlot();fitViewportSoon();
   }
   function fitViewport(force=false){
     if(force===true&&viewportFrame)root.cancelAnimationFrame(viewportFrame);
     viewportFrame=0;
     if(disposed||doc.hidden)return;
-    measureDock();
+    const compactViewport=measureDock();
     if(mapElement.classList.contains('map-fullscreen')||doc.fullscreenElement===mapElement)return;
     if(doc.body.classList.contains('kp-pin-modal-open'))return;
     const visibleHeight=root.visualViewport?.height||root.innerHeight,keyboardViewport=visibleHeight<root.innerHeight-100;
@@ -553,7 +614,6 @@
     // layouts fit the frame above the fold, including any visible PIN rows.
     // On phones the ruler is an overlay dock. Its compact layout should not
     // force a desktop-sized reserve and squeeze the map out of view.
-    const compactViewport=isCompactViewport();
     const minimum=embedded
       ? Math.max(compactViewport?240:320, rulerBox.height+(compactViewport?84:160))
       : 160;
@@ -573,10 +633,10 @@
   const visibility=root.IntersectionObserver?new root.IntersectionObserver(entries=>{
     inView=entries[0]?.isIntersecting!==false;
     if(!inView)clearDirection();
-    if(!inView&&motion){const target=animationTarget;cancelMotion();if(target){center=target.value;draw();if(target.select)commit();}}
+    if(!inView&&motion){const target=animationTarget;cancelMotion();if(target)settle(target.value,target.select);}
   }):null;
   visibility?.observe(panel);
-  map.on('unload',()=>{disposed=true;clearLiveTimer();cancelSlide();cancelMotion();stopEffects();clearDirection();clearTimeout(wheelTimer);clearTimeout(blurTimer);if(frame)root.cancelAnimationFrame(frame);if(viewportFrame)root.cancelAnimationFrame(viewportFrame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();layoutObserver?.disconnect();map.off('resize',fitViewportSoon);root.removeEventListener('resize',fitViewportSoon);root.visualViewport?.removeEventListener('resize',fitViewportSoon);doc.removeEventListener('fullscreenchange',fitViewportSoon);doc.removeEventListener('focusout',afterEditing);});
+  map.on('unload',()=>{disposed=true;clearLiveTimer();cancelSlide();cancelMotion();stopEffects();clearDirection();clearTimeout(wheelTimer);clearTimeout(blurTimer);if(frame)root.cancelAnimationFrame(frame);if(viewportFrame)root.cancelAnimationFrame(viewportFrame);observer?.disconnect();visibility?.disconnect();creditObserver?.disconnect();layoutObserver?.disconnect();map.off('resize',resizePlot);root.removeEventListener('resize',resizePlot);map.off('resize',fitViewportSoon);root.removeEventListener('resize',fitViewportSoon);root.visualViewport?.removeEventListener('resize',fitViewportSoon);doc.removeEventListener('fullscreenchange',fitViewportSoon);doc.removeEventListener('focusout',afterEditing);});
   selectedBase=readSelection();
   if(selectedBase){active=record(selectedBase.key);center=selectedBase.kp;}
   api.getState=()=>({mode:'selected',roadKey:active?.key||null,kp:active?round(center):null,baseKp:basis()?.kp??null,span,requestedSpan:chosenSpan??5,fitted:!!view?.fitted,available:!!active,dragging:!!drag,embedded});

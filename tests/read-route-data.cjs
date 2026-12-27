@@ -6,5 +6,10 @@ module.exports=function readRoutes(file='dist/index.html'){
   if(!script)throw Error('Missing route data script');
   const content=fs.readFileSync(path.join(path.dirname(file),script[1]),'utf8');
   if(!content.startsWith('window.KPMAP_ROUTES=')||!content.endsWith(';'))throw Error('Invalid route data assignment');
-  return JSON.parse(content.slice('window.KPMAP_ROUTES='.length,-1));
+  // Old baselines contain plain JSON. Current builds restore coordinates
+  // synchronously, so exercise the same generated script as the page.
+  if(content.startsWith('window.KPMAP_ROUTES={'))return JSON.parse(content.slice('window.KPMAP_ROUTES='.length,-1));
+  const context={window:{}};
+  require('node:vm').runInNewContext(content,context,{timeout:2000});
+  return JSON.parse(JSON.stringify(context.window.KPMAP_ROUTES));
 };

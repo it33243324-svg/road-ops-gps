@@ -58,7 +58,9 @@
     if(!toolbar||doc.getElementById('facilitySearch'))return;
     const routes=typeof D==='undefined'?null:D,mapInstance=typeof map==='undefined'?null:map;
     if(!routes||!mapInstance||!root.L)return;
-    const index=buildIndex(routes,root.KPMAP_TRAFFIC_LANDMARKS);
+    // Most sessions only need KP navigation. Build the search index once
+    // on the first facility query, avoiding startup work and retained objects.
+    let index=null;
     const box=doc.createElement('div');box.className='kp-facility-search';box.setAttribute('role','search');box.setAttribute('aria-label','施設名検索');
     box.innerHTML='<div class="kp-facility-search-field"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m15.5 15.5 5 5"></path></svg><input id="facilitySearch" type="search" placeholder="施設名・TN・橋を検索" aria-label="施設名・TN・橋を検索" role="combobox" aria-autocomplete="list" aria-controls="facilitySearchResults" aria-expanded="false" autocomplete="off" spellcheck="false" enterkeyhint="search"><button type="button" class="kp-facility-search-clear" aria-label="施設検索をクリア" hidden>×</button></div><div class="kp-facility-search-dropdown" hidden><div id="facilitySearchResults" role="listbox" aria-label="施設の検索結果"></div><div class="kp-facility-search-status" role="status" aria-live="polite"></div></div>';
     toolbar.querySelector('.kpmap-toolbar-secondary').prepend(box);
@@ -106,6 +108,7 @@
     }
     function render(){
       if(disposed)return;
+      if(!index&&input.value.trim()&&!isKpQuery(input.value))index=buildIndex(routes,root.KPMAP_TRAFFIC_LANDMARKS);
       clear.hidden=!input.value;const result=search(index,input.value);rows=result.items;active=-1;list.replaceChildren();input.removeAttribute('aria-activedescendant');
       if(!input.value.trim()){close();status.textContent='';return;}
       for(const [i,item]of rows.entries()){

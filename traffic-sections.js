@@ -66,27 +66,53 @@
     }
     return output;
   }
-  // Endpoints appear for a long screen span. Very long paths get regularly
-  // spaced anchors, generated only in visible segment runs to bound DOM work.
-  function anchors(path,project,bounds,threshold=150,spacing=260){
-    if(!Array.isArray(path)||path.length<2)return [];
-    const points=path.map(project),cumulative=[0];
-    for(let i=1;i<points.length;i++)cumulative.push(cumulative[i-1]+Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y));
-    const total=cumulative.at(-1);if(total<threshold)return [];
-    const inside=p=>!bounds||(p[0]>=bounds.south&&p[0]<=bounds.north&&p[1]>=bounds.west&&p[1]<=bounds.east);
-    const result=[],seen=new Set();
-    function add(key,point){if(!seen.has(key)&&inside(point)){seen.add(key);result.push({key,point});}}
-    add('start',path[0]);add('end',path.at(-1));
-    if(total<spacing*1.8)return result;
-    for(let i=1;i<path.length;i++){
-      const a=path[i-1],b=path[i];
-      if(bounds&&(Math.max(a[0],b[0])<bounds.south||Math.min(a[0],b[0])>bounds.north||Math.max(a[1],b[1])<bounds.west||Math.min(a[1],b[1])>bounds.east))continue;
-      const span=cumulative[i]-cumulative[i-1];if(!span)continue;
-      for(let n=Math.max(1,Math.ceil(cumulative[i-1]/spacing));n*spacing<cumulative[i]&&n*spacing<total-spacing*.35;n++){
-        const t=(n*spacing-cumulative[i-1])/span;add('mid'+n,[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+  const outside=(box,bounds)=>bounds&&(box.north<bounds.south||box.south>bounds.north||box.east<bounds.west||box.west>bounds.east);
+  // One index per displayed path and zoom. Pan/rotation only change the query
+  // box, never the distance along the projected road. Defer that measurement
+  // until the road first intersects the viewport, then retain only the lengths.
+  function anchorIndex(path,project){
+    if(!Array.isArray(path)||path.length<2)return ()=>[];
+    const blocks=[];
+    for(let first=1;first<path.length;first+=64){
+      const end=Math.min(path.length,first+64);
+      let [south,west]=path[first-1],north=south,east=west;
+      for(let i=first;i<end;i++){
+        const p=path[i];south=Math.min(south,p[0]);north=Math.max(north,p[0]);west=Math.min(west,p[1]);east=Math.max(east,p[1]);
       }
+      blocks.push({first,end,south,north,west,east});
     }
-    return result;
+    let cumulative=null;
+    return (bounds,threshold=150,spacing=260)=>{
+      if(!blocks.some(block=>!outside(block,bounds)))return [];
+      if(!cumulative){
+        cumulative=new Float64Array(path.length);
+        let a=project(path[0]);
+        for(let i=1;i<path.length;i++){
+          const b=project(path[i]);cumulative[i]=cumulative[i-1]+Math.hypot(b.x-a.x,b.y-a.y);a=b;
+        }
+      }
+      const total=cumulative.at(-1);if(total<threshold)return [];
+      const inside=p=>!bounds||(p[0]>=bounds.south&&p[0]<=bounds.north&&p[1]>=bounds.west&&p[1]<=bounds.east);
+      const result=[],seen=new Set();
+      function add(key,point){if(!seen.has(key)&&inside(point)){seen.add(key);result.push({key,point});}}
+      add('start',path[0]);add('end',path.at(-1));
+      if(total<spacing*1.8)return result;
+      for(const block of blocks){
+        if(outside(block,bounds))continue;
+        for(let i=block.first;i<block.end;i++){
+          const a=path[i-1],b=path[i];
+          if(bounds&&(Math.max(a[0],b[0])<bounds.south||Math.min(a[0],b[0])>bounds.north||Math.max(a[1],b[1])<bounds.west||Math.min(a[1],b[1])>bounds.east))continue;
+          const span=cumulative[i]-cumulative[i-1];if(!span)continue;
+          for(let n=Math.max(1,Math.ceil(cumulative[i-1]/spacing));n*spacing<cumulative[i]&&n*spacing<total-spacing*.35;n++){
+            const t=(n*spacing-cumulative[i-1])/span;add('mid'+n,[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+          }
+        }
+      }
+      return result;
+    };
   }
-  return {speedLimit,kind,station,build,anchors,eventKey,direction};
+  function anchors(path,project,bounds,threshold,spacing){
+    return anchorIndex(path,project)(bounds,threshold,spacing);
+  }
+  return {speedLimit,kind,station,build,anchorIndex,anchors,eventKey,direction};
 });

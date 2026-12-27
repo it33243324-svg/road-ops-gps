@@ -5,6 +5,17 @@ async function main(){
   const app=await createHarness('dist'),w=app.window,doc=w.document;
   app.gps([34.4557,132.7252]);
   const initial=app.watchStarts,clears=app.watchClears;
+  const panel=doc.querySelector('#locationPanel'),observer=new w.MutationObserver(()=>{});
+  observer.observe(panel,{childList:true,attributes:true,subtree:true,characterData:true});
+  const fixes=[],onRoad=e=>fixes.push(e.detail);
+  w.addEventListener('kpmap-road-location',onRoad);
+  for(let i=0;i<20;i++){app.now+=1000;app.gps([34.4557,132.7252]);}
+  assert.equal(fixes.length,20,'Even unchanged positions must publish each road fix');
+  assert.equal(w.KPMAPLocation.getLatest().timestamp,app.now);
+  assert.equal(observer.takeRecords().length,0,'Do not rewrite the nearest KP panel for identical fixes');
+  w.removeEventListener('kpmap-road-location',onRoad);observer.disconnect();
+  app.now+=1000;app.gps([34.4557,132.7252],90,25,14);
+  assert.match(doc.querySelector('#locationNote').textContent,/14m/,'Accuracy updates even if the KP is unchanged');
   for(const code of [2,3]){
     app.gpsError({code});assert(app.watchActive,'Temporary failure must not cancel GPS');
     assert.equal(app.watchClears,clears);

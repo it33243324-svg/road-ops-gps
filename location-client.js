@@ -9,9 +9,21 @@
   map.getContainer().appendChild(panel);
   L.DomEvent.disableClickPropagation(panel);
   L.DomEvent.disableScrollPropagation(panel);
+  // Keep publishing every fix. Replacing identical text wakes observers on
+  // the compact ruler and nearest-KP panel even when the car hasn't moved.
+  function setText(el,value) {
+    if (el.textContent !== value) el.textContent = value;
+  }
+  function showLocation(road,kp,status,note,ready=false) {
+    setText(roadEl,road);
+    setText(kpEl,kp);
+    setText(statusEl,status);
+    setText(noteEl,note);
+    statusEl.classList.toggle('ready',ready);
+  }
   function showDirection(text, placeholder = '--') {
     const known = text === '上り' || text === '下り';
-    directionEl.textContent = known ? text : placeholder;
+    setText(directionEl,known ? text : placeholder);
     directionEl.classList.toggle('is-known', known);
   }
   showDirection(null, 'ーー');
@@ -66,8 +78,8 @@
     const routes = routeKeys.map(key => ({ key, route: routesData[key], closest: routesData[key] && nearestOnRoute(routesData[key], point) }))
       .filter(item => item.route && item.closest).sort((a, b) => a.closest.distance - b.closest.distance);
     if (!routes.length) {
-      roadEl.textContent = '道路データがありません'; showDirection('取得できません'); kpEl.textContent = '—';
-      statusEl.textContent = '未対応'; noteEl.textContent = 'この地域の高速道路データが見つかりませんでした。'; statusEl.classList.remove('ready'); return;
+      showLocation('道路データがありません','—','未対応','この地域の高速道路データが見つかりませんでした。');
+      showDirection('取得できません'); return;
     }
     const selected = document.getElementById('r')?.value;
     const closestDistance = routes[0].closest.distance;
@@ -75,28 +87,24 @@
     const match = preferred || routes[0];
     if (closestDistance > 5) {
       window.dispatchEvent(new CustomEvent('kpmap-road-location',{detail:{roadDistance:closestDistance}}));
-      roadEl.textContent = '対象の高速道路が近くにありません'; showDirection('取得できません'); kpEl.textContent = '—';
-      statusEl.textContent = '範囲外'; noteEl.textContent = '対象路線から約' + (Math.round(closestDistance * 10) / 10) + 'km離れています。'; statusEl.classList.remove('ready'); return;
+      showLocation('対象の高速道路が近くにありません','—','範囲外','対象路線から約' + (Math.round(closestDistance * 10) / 10) + 'km離れています。');
+      showDirection('取得できません'); return;
     }
     const roadPoint = match.closest.point || point;
     const nearest = nearestKp(match.route, roadPoint);
     const direction = detail.directionStatus === 'judging' ? { text: '判定中', note: '40km/h以上の走行を30秒間確認しています。' } : getTravelDirection(match.key, match.route, roadPoint, Number.isFinite(detail.heading) ? detail.heading : NaN, detail.headingSource, nearest);
     window.dispatchEvent(new CustomEvent('kpmap-road-location', {detail:{routeKey:match.key,kp:nearest?.value,direction:direction.text,roadDistance:match.closest.distance}}));
-    roadEl.textContent = match.route.name;
     showDirection(direction.text);
-    kpEl.textContent = nearest ? Number(nearest.value).toFixed(1) + ' KP' : '—';
-    statusEl.textContent = '現在地を取得'; statusEl.classList.add('ready');
     const accuracy = Number.isFinite(detail.accuracy) ? 'GPS精度 約' + Math.round(detail.accuracy) + 'm' : '';
     const roadDistance = match.closest.distance > 0.1 ? '道路まで約' + Math.round(match.closest.distance * 1000) + 'm' : '道路付近';
-    noteEl.textContent = [direction.note, roadDistance, accuracy].filter(Boolean).join(' ・ ');
+    showLocation(match.route.name,nearest ? Number(nearest.value).toFixed(1) + ' KP' : '—',
+      '現在地を取得',[direction.note, roadDistance, accuracy].filter(Boolean).join(' ・ '),true);
   }
 
   window.addEventListener('kpmap-location', event => locate(event.detail || {}));
   window.addEventListener('kpmap-location-error', event => {
-    roadEl.textContent = 'ーー';
-    showDirection(null, 'ーー'); kpEl.textContent = '—';
-    statusEl.textContent = '未取得'; statusEl.classList.remove('ready');
-    noteEl.textContent = event.detail?.message || '現在地を取得できませんでした。';
+    showDirection(null, 'ーー');
+    showLocation('ーー','—','未取得',event.detail?.message || '現在地を取得できませんでした。');
   });
 })();
 

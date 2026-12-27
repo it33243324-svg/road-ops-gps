@@ -58,7 +58,15 @@ async function main(){
           await app.minute();assert(doc.querySelector('.traffic-pin.jam'));assert(doc.querySelector('.traffic-pin.closure'));
         }
         if(action===7){app.feed=JSON.parse(JSON.stringify(app.originalFeed));await app.minute();}
-        if(action===8){app.hidden=true;const before=app.fetches;await app.minute();assert.equal(app.fetches,before);app.hidden=false;doc.dispatchEvent(new w.Event('visibilitychange'));}
+        if(action===8){
+          app.hidden=true;doc.dispatchEvent(new w.Event('visibilitychange'));
+          const before=app.fetches,rows=doc.querySelector('#trafficUpdated'),updated=rows.dateTime;
+          // Only the staging log collects in the background. UI refresh stays suspended.
+          await app.minute();
+          assert.equal(app.fetches-before,w.KPMAPTrafficLog?1:0);
+          assert.equal(rows.dateTime,updated);
+          app.hidden=false;doc.dispatchEvent(new w.Event('visibilitychange'));
+        }
         if(action===9){app.width=app.width<600?844:390;app.height=app.width<600?844:390;app.map.invalidateSize({animate:false});}
         await app.minute();
       }

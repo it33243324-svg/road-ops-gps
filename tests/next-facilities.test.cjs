@@ -18,3 +18,16 @@ replaced.facilities=[{name:'更新IC',type:'IC',lat:34,lng:132.07}];
 assert.equal(next(replaced,5,'下り')[0].facility.name,'更新IC','Replacing facilities invalidates cached projections');
 replaced.marks=replaced.marks.map(m=>[m[0]+1,m[1],m[2]]);
 assert(Math.abs(next(replaced,5,'下り')[0].distance-3)<1e-8,'Replacing KP data invalidates cached projections');
+
+const {facilityProjections}=require('../next-facilities.js');
+let checked=0;
+for(const road of Object.values(require('./read-route-data.cjs')())){
+ const all=road.facilities.map(facility=>({facility,projection:projectKp(road.marks,[facility.lat,facility.lng])}))
+   .filter(x=>x.projection&&x.projection.distance<=2);
+ assert.deepEqual(facilityProjections(road),all,'Preserve every facility KP and distance on '+road.name);
+ checked+=road.facilities.length;
+}
+const crossing=[[0,34,131.8],[.1,34,132.2]];
+assert.deepEqual(projectKp(crossing,[34,132],2),projectKp(crossing,[34,132]),'A crossing segment can have both endpoints outside the search radius');
+assert.equal(projectKp(crossing,[35,132],2),null);
+console.log('PASS: '+checked+' facility projections match unrestricted scan');

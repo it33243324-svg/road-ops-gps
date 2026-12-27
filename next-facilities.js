@@ -1,21 +1,31 @@
 (function(root){
   const km=(a,b)=>{const rad=n=>n*Math.PI/180;const h=Math.sin(rad(b[0]-a[0])/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(rad(b[1]-a[1])/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(h)));};
-  function projectKp(marks,point){
+  function projectKp(marks,point,limitKm=Infinity){
     let best=null;const cos=Math.cos(point[0]*Math.PI/180);
+    // Facilities farther than 2 km are never shown. A projected foot lies
+    // between the segment's endpoints on each axis. Reject only segments
+    // wholly outside the spherical search box, not crossings of that box.
+    const radius=limitKm/6371,latSpan=radius*180/Math.PI+1e-9;
+    const south=point[0]-latSpan,north=point[0]+latSpan;
+    const lngSpan=south<=-90||north>=90?Infinity:Math.asin(Math.min(1,Math.sin(radius)/cos))*180/Math.PI+1e-9;
+    const wrap=Math.abs(point[1])+lngSpan>=180;
+    const west=wrap?-Infinity:point[1]-lngSpan,east=wrap?Infinity:point[1]+lngSpan;
     for(let i=1;i<marks.length;i++){
       const a=marks[i-1],b=marks[i];if(Math.abs(b[0]-a[0])>1)continue;
+      if((a[1]<south&&b[1]<south)||(a[1]>north&&b[1]>north)||
+         (a[2]<west&&b[2]<west)||(a[2]>east&&b[2]>east))continue;
       const ax=(a[2]-point[1])*cos,ay=a[1]-point[0],dx=(b[2]-a[2])*cos,dy=b[1]-a[1],den=dx*dx+dy*dy;
       const t=den?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/den)):0;
       const d=km(point,[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]);
       if(!best||d<best.distance)best={kp:a[0]+(b[0]-a[0])*t,distance:d};
-    }return best;
+    }return best&&best.distance<=limitKm?best:null;
   }
   const routeCache=new WeakMap();
   function facilityProjections(route){
     const previous=routeCache.get(route);
     if(previous&&previous.sourceMarks===route.marks&&previous.sourceFacilities===route.facilities)return previous.entries;
     const marks=(route.marks||[]).slice().sort((a,b)=>a[0]-b[0]);
-    const entries=(route.facilities||[]).map(f=>({facility:f,projection:projectKp(marks,[f.lat,f.lng])})).filter(x=>x.projection&&x.projection.distance<=2);
+    const entries=(route.facilities||[]).map(f=>({facility:f,projection:projectKp(marks,[f.lat,f.lng],2)})).filter(x=>x.projection);
     routeCache.set(route,{sourceMarks:route.marks,sourceFacilities:route.facilities,entries});
     return entries;
   }

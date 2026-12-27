@@ -348,18 +348,25 @@
     [2,"1号",24238057,[[34.4496263,132.542036],[34.450771,132.5432842],[34.4509442,132.543477],[34.4510407,132.5435999],[34.451106,132.5437026],[34.4511515,132.5438056],[34.451186,132.5439037],[34.451211,132.5440136],[34.4512214,132.5441395],[34.4512198,132.5442669],[34.4512086,132.5443765],[34.451184,132.5444821],[34.4511515,132.5445748],[34.4511058,132.5446648],[34.451054,132.5447548],[34.4509898,132.5448469],[34.4508984,132.5449678],[34.4507995,132.5450852],[34.4507218,132.545188],[34.4506529,132.5452941],[34.4505847,132.545415]]]
   ];
   const roadBounds=L.latLngBounds(geometry.flatMap(g=>g[3]));
-  const streets=L.layerGroup();
-  for(const layer of new Set(geometry.map(g=>g[0]))){
-    for(const edge of [true,false]){
-      for(const [z,series,way,path] of geometry){
-        if(z!==layer)continue;
-        L.polyline(path,{interactive:false,smoothFactor:0,weight:edge?9:6,
-          color:edge?'#fff':colors[series],opacity:edge?0.94:0.92,
-          rampWay:way,rampSeries:series,rampEdge:edge,
-          className:'kp-ramp-road',attribution:!edge&&way===454645944?'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>':null
-        }).addTo(streets);
+  const boardBounds=L.latLngBounds(boards.map(board=>board.point));
+  // Most visits never zoom in on this IC. Build its road layers only on
+  // the first visit, and marker elements only as each board enters the map.
+  let streets;
+  function makeStreets(){
+    const group=L.layerGroup();
+    for(const layer of new Set(geometry.map(g=>g[0]))){
+      for(const edge of [true,false]){
+        for(const [z,series,way,path] of geometry){
+          if(z!==layer)continue;
+          L.polyline(path,{interactive:false,smoothFactor:0,weight:edge?9:6,
+            color:edge?'#fff':colors[series],opacity:edge?0.94:0.92,
+            rampWay:way,rampSeries:series,rampEdge:edge,
+            className:'kp-ramp-road',attribution:!edge&&way===454645944?'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>':null
+          }).addTo(group);
+        }
       }
     }
+    return group;
   }
   // Use the existing Google Map control without changing mainline selection or PIN data.
   let selected=null;
@@ -371,11 +378,12 @@
     google.title=board?readLabel(board)+' をGoogleマップで開く':defaultTitle;
     window.dispatchEvent(new CustomEvent('kpmap-ramp-selected'));
   }
-  function dismissRamp(){if(selected)markers.get(selected.label).marker.closePopup();}
+  function dismissRamp(){if(selected)markers.get(selected).closePopup();}
   window.addEventListener('kpmap-kp-selected',dismissRamp);
   q.addEventListener('input',dismissRamp,true);
   r.addEventListener('change',dismissRamp,true);
-  const markers=new Map(boards.map(board=>{
+  const markers=new Map();
+  function makeMarker(board){
     const icon=element('div',null,'kp-ramp-kp-icon');
     const label=element('span',board.label,'detail-label kp-ramp-kp-label');
     if(board.prefixEstimated)label.dataset.prefixEstimated='';
@@ -393,8 +401,9 @@
       marker.getElement()?.classList.toggle('is-selected',opened);
       if(opened||selected===board)selectRamp(opened?board:null);
     });
-    return [board.label,{board,marker}];
-  }));
+    markers.set(board,marker);
+    return marker;
+  }
   // Keep the map pins at the actual board positions. Move only the labels
   // when nearby boards compete for the same tap area.
   const halfWidth=37,halfHeight=16;
@@ -462,7 +471,8 @@
       if(!icon)continue;
       const chosen=placements.get(board.label);
       const counterpart=priority.has(board.label)&&!!chosen;
-      marker.setOpacity(active&&active!==seriesOf(board)&&!counterpart?0.53:1);
+      const opacity=active&&active!==seriesOf(board)&&!counterpart?0.53:1;
+      if(marker.options.opacity!==opacity)marker.setOpacity(opacity);
       icon.classList.toggle('kp-ramp-kp-pin-only',!chosen);
       if(!chosen)continue;
       const {x,y,area}=chosen;
@@ -473,25 +483,39 @@
       }))icon.style.setProperty('--ramp-'+key,value);
     }
   }
+  let hasVisibleBoards=false;
   function sync(){
-    const size=map.getSize(),closeEnough=map.getZoom()>=minZoom,visible=[];
-    const draw=closeEnough&&map.getBounds().intersects(roadBounds);
+    const bounds=map.getZoom()>=minZoom&&map.getBounds();
+    const draw=bounds&&bounds.intersects(roadBounds);
     if(!draw&&active){clearSeries();return;}
-    if(draw&&!map.hasLayer(streets))streets.addTo(map);
-    if(!draw&&map.hasLayer(streets))streets.remove();
-    for(const entry of markers.values()){
-      const {board,marker}=entry;
-      const p=closeEnough&&map.latLngToContainerPoint(board.point);
-      if(p&&p.x>=0&&p.x<=size.x&&p.y>=0&&p.y<=size.y){
+    if(draw){
+      streets??=makeStreets();
+      if(!map.hasLayer(streets))streets.addTo(map);
+    }else if(streets&&map.hasLayer(streets))streets.remove();
+    // Board estimates can extend beyond the road geometry. Give the broad
+    // phase a two-pixel margin for Leaflet's rounding before rotation.
+    const size=map.getSize();
+    if(!bounds||!bounds.pad(2/Math.max(1,Math.min(size.x,size.y))).intersects(boardBounds)){
+      if(hasVisibleBoards)for(const marker of markers.values())marker.remove();
+      hasVisibleBoards=false;
+      return;
+    }
+    const visible=[];
+    for(const board of boards){
+      const p=map.latLngToContainerPoint(board.point);
+      if(p.x>=0&&p.x<=size.x&&p.y>=0&&p.y<=size.y){
+        const marker=markers.get(board)||makeMarker(board);
         if(!map.hasLayer(marker))marker.addTo(map);
         const selected=seriesOf(board)===active;
         // Keep the selected road accessible at stacked crossings such as A 120 / 2号 200.
         const offset=selected?500:250;
         if(marker.options.zIndexOffset!==offset)marker.setZIndexOffset(offset);
         marker.getElement()?.classList.toggle('kp-ramp-active',selected);
-        visible.push({...entry,p});
-      }else if(map.hasLayer(marker))marker.remove();
+        visible.push({board,marker,p});
+      }else markers.get(board)?.remove();
     }
+    hasVisibleBoards=visible.length>0;
+    if(!hasVisibleBoards)return;
     // Prefer one landmark per series before placing a second.
     const seen=new Set(),first=[],more=[];
     for(const v of visible){
@@ -504,7 +528,7 @@
   let active='';
   function highlight(series){
     active=series;
-    streets.eachLayer(line=>{
+    streets?.eachLayer(line=>{
       const {rampEdge:edge,rampSeries:key}=line.options;
       const picked=series===key,muted=series&&!picked;
       line.setStyle({weight:(edge?9:6)+(picked?3:0),opacity:muted?0.28:edge?0.94:0.92});
@@ -555,7 +579,7 @@
     map.off('click',clearSeries);
     document.removeEventListener('click',reveal);
     map.off('moveend zoomend rotate resize',sync);
-    for(const {marker} of markers.values())marker.remove();
+    for(const marker of markers.values())marker.remove();
   });
   window.KPMAPRampKP={appendFacility,get selected(){return selected;}};
   sync();

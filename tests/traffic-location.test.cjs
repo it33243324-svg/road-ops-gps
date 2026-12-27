@@ -67,3 +67,20 @@ const simple={segs:[[[34,132],[34,132.03],[34.03,132.03]]]};
 for(let i=0;i<270;i++){const p=[34,132+i*.0001];assert.equal(JSON.stringify(cached.intervalPath(simple,p,[34.03,132.03])),JSON.stringify(locate.intervalPath(simple,p,[34.03,132.03])));}
 projectionWork=0;cached.intervalPath(simple,[34,132],[34.03,132.03]);assert(projectionWork>0,'Old cache entries are evicted and recomputed accurately');
 console.log('PASS: endpoint cache preserves road geometry, shares reverse endpoints, isolates routes, avoids repeat scans and evicts bounded entries');
+
+// A changing length and the opposite direction reuse the same local KP
+// orientation, while the path itself must still be traced for each request.
+let markReads=0;
+const sampled={segs:routes.sanyo.segs,marks:new Proxy(routes.sanyo.marks,{
+  get(target,key){if(typeof key==='string'&&/^\d+$/.test(key))markReads++;return target[key];}
+})};
+const firstJam=cached.reportedJamPath(sampled,a,1,'up');
+assert(firstJam&&markReads>=sampled.marks.length);
+markReads=0;
+for(const [km,direction] of [[2,'down'],[.4,'up'],[1.5,'down']]){
+ const result=cached.reportedJamPath(sampled,[...a],km,direction);
+ assert.equal(JSON.stringify(result),JSON.stringify(locate.reportedJamPath(routes.sanyo,a,km,direction)));
+}
+assert.equal(markReads,0,'Do not rescan the entire KP array for the same projected point');
+sampled.marks=[];
+assert.equal(cached.reportedJamPath(sampled,a,1,'up'),null,'A replaced KP source must not inherit an old direction');

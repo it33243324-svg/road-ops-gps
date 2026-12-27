@@ -17,6 +17,22 @@ const clustered=p.screenGroups([{category:'accident',mapPoint:[0,0]},{category:'
 const project=x=>({x:x[1],y:x[0]}),long=[[0,0],[0,1000]];
 assert.equal(core.anchors([[0,0],[0,100]],project).length,0);assert.equal(core.anchors([[0,0],[0,200]],project).length,2);
 assert.equal(core.anchors(long,project).length,5);const visible=core.anchors(long,project,{south:-1,north:1,west:450,east:550});assert.equal(visible.length,1);assert.equal(visible[0].point[1],520,'Long-range anchors are generated only for visible runs');
+// The viewport may cross a block boundary, lie entirely between vertices or
+// move back over the same interval. Only the visible anchor subset changes.
+const chain=Array.from({length:193},(_,i)=>[Math.sin(i/12),i*65]);
+let projected=0;
+const lookup=core.anchorIndex(chain,p=>{projected++;return project(p);});
+assert.deepEqual(lookup({south:10,north:11,west:0,east:13000}),[]);
+assert.equal(projected,0,'Do not project an offscreen interval');
+const allAnchors=core.anchors(chain,project);
+for(const x of [0,64*65,128*65,192*65,260,2600,64*65]){
+ const box={south:-1,north:1,west:x-12,east:x+12};
+ const expected=allAnchors.filter(({point:p})=>p[1]>=box.west&&p[1]<=box.east);
+ assert(expected.length);assert.deepEqual(lookup(box),expected);
+}
+assert.equal(projected,chain.length,'Panning only measures distance along the road once');
+const magnified=core.anchorIndex(chain,p=>({x:p[1]*2,y:p[0]*2}));
+assert(magnified().length>allAnchors.length,'A new zoom changes intermediate spacing');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
  for(const width of [390,1280]){
@@ -47,6 +63,14 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    const hiroshima=D.sanyo.facilities.find(f=>f.name==='広島IC');hit.fire('click',{latlng:w.L.latLng(hiroshima.lat,hiroshima.lng)});
    assert.equal(JSON.stringify(w.eval('pickedKp')),selection,'A coloured road click does not clear KP');
    const content=map._popup.getContent();for(const text of ['五日市IC','広島IC','西条IC','連続区間','事故','交通集中'])assert(content.includes(text),'Connected details include '+text);
+   const stableAlerts=alerts();
+   events[1].reason='確認用の変更';events[4].detail='別地点の更新';
+   await app.minute();await wait(50);
+   const refreshed=alerts();
+   assert(refreshed.length===stableAlerts.length&&refreshed.every((layer,i)=>layer===stableAlerts[i]),'Text or unrelated changes preserve interval layers and draw order');
+   assert(map._popup?.getContent().includes('確認用の変更'),'Reused geometry still refreshes the open popup');
+   map.closePopup();hit.fire('click',{latlng:w.L.latLng(hiroshima.lat,hiroshima.lng)});
+   assert(map._popup?.getContent().includes('確認用の変更'),'An existing hit target looks up the new report');
    map.setZoom(13,{animate:false});await wait(60);assert(map._popup?.isOpen(),'Section details survive zoom');
    map.fitBounds(hit.getBounds(),{animate:false,padding:[40,40],maxZoom:11});await wait(80);
    const all=Object.values(map._layers).filter(x=>['traffic-event-marker','traffic-interval-marker'].includes(x.options?.icon?.options?.className));

@@ -34,7 +34,9 @@ for(const width of [320,390,1280]){
   }
   assert.equal(panel.querySelector('.kr-mode,.kr-reset'),null,'Selected KP remains the only basis; no reset control');
   const spanControl=panel.querySelector('.kr-span');
-  assert.deepEqual(Array.from(spanControl.options,o=>o.value),['7','5','3']);
+  const sizes=width<=700?[3,5]:[3,5,7];
+  assert.deepEqual(Array.from(spanControl.options,o=>Number(o.value)),sizes.slice().reverse());
+  assert.equal(panel.querySelector('.kr-controls').contains(doc.querySelector('.location-panel')),width<=700);
   assert.equal(spanControl.closest('.kr-plot'),panel.querySelector('.kr-plot'),'倍率 is inside the slider frame');assert.equal(spanControl.value,'5');assert(panel.querySelector('.kr-span-label').textContent.startsWith('スライダー倍率'));assert.equal(spanControl.getAttribute('aria-label'),'スライダー倍率');
   const selection=panel.querySelector('.kr-selection'),readout=panel.querySelector('.kr-readout');
   assert.equal(selection.querySelector('.kr-handle').parentElement,selection);
@@ -70,7 +72,10 @@ for(const width of [320,390,1280]){
   assert.equal(doc.querySelector('.kpmap-inline-credit').parentElement,map.getContainer(),'Keep the credit visible inside the map, including fullscreen');
   assert.equal(state().available,false);assert(range.disabled);assert.equal(panel.querySelector('output').textContent,'—');
   const axisHeight=panel.style.getPropertyValue('--kr-axis-shift');
+  await select('chugoku',294);
+  assert.equal(range.getAttribute('aria-valuetext'),'中国道 294.0 KP');
   await select('sanyo',294);
+  assert.equal(range.getAttribute('aria-valuetext'),'山陽道 294.0 KP','Road metadata also changes at equal KP numbers');
   assert.equal(panel.style.getPropertyValue('--kr-axis-shift'),axisHeight,'The rail stays in place when labels appear');
   assert.equal(state().kp,294);assert.equal(state().baseKp,294);assert(!range.disabled);
   assert.equal(range.min,String(D.sanyo.marks[0][0]));assert.equal(range.max,String(D.sanyo.marks.at(-1)[0]));
@@ -94,7 +99,7 @@ for(const width of [320,390,1280]){
   assert.equal(doc.querySelector('#q').value,'294.1');
   const savedCenter=map.getCenter(),savedSelection=w.eval('pickedKp').slice(),savedHeader=doc.querySelector('#q').value;
   const changeSpan=value=>{spanControl.value=String(value);spanControl.dispatchEvent(new w.Event('change',{bubbles:true}));};
-  for(const size of [3,5,7]){
+  for(const size of sizes){
    changeSpan(size);assert.equal(panel.dataset.navigation,undefined,'A range change clears movement feedback');assert.equal(state().span,size);assert.equal(state().requestedSpan,size);
    assert.equal(state().kp,294.1);assert.equal(doc.querySelector('#q').value,savedHeader);
    assert.deepEqual(Array.from(w.eval('pickedKp')),Array.from(savedSelection));
@@ -132,7 +137,7 @@ for(const width of [320,390,1280]){
   assert.equal(state().fitted,true);assert(state().span<1);
   assert.equal(panel.style.getPropertyValue('--kr-axis-shift'),axisHeight,'Short routes use the same height');
   assert(!panel.querySelector('.kr-full-extent').hidden);
-  for(const size of [3,5,7]){changeSpan(size);assert(state().fitted);assert(state().span<1);assert.equal(state().kp,.5);}
+  for(const size of sizes){changeSpan(size);assert(state().fitted);assert(state().span<1);assert.equal(state().kp,.5);}
   changeSpan(5);
   for(const rect of panel.querySelectorAll('.kr-facility-bg')){
    if(rect.parentElement.style.visibility==='hidden')continue;
@@ -171,8 +176,27 @@ for(const width of [320,390,1280]){
   await select('sanyo',294);
   changeSpan(3);app.width=width===320?1280:320;w.dispatchEvent(new w.Event('resize'));await wait(50);
   assert.equal(state().span,3,'An explicit range survives responsive layout changes');
+  if(width===320){
+   assert.deepEqual(Array.from(spanControl.options,o=>o.value),['7','5','3']);
+   changeSpan(7);assert.equal(state().span,7);
+   const matchMedia=w.matchMedia,nearest=doc.querySelector('.location-panel'),bounds=nearest.getBoundingClientRect;
+   w.matchMedia=query=>({matches:query.includes('pointer:coarse')});
+   app.width=844;w.dispatchEvent(new w.Event('resize'));await wait(60);
+   assert(panel.querySelector('.kr-controls').contains(nearest));
+   assert.deepEqual(Array.from(spanControl.options,o=>o.value),['5','3']);
+   assert.equal(state().span,5,'Landscape phones fall back from the desktop-only 7km range');
+   assert.equal(spanControl.value,'5');
+   let reads=0;
+   nearest.getBoundingClientRect=()=>{reads++;return {width:110,right:125};};
+   for(let n=0;n<4;n++)w.KPMAPKpRuler.fitViewport();
+   assert.equal(reads,0,'An embedded card cannot determine its own parent gutter');
+   assert(!map.getContainer().classList.contains('kpmap-slider-beside'));
+   nearest.getBoundingClientRect=bounds;w.matchMedia=matchMedia;
+  }
   app.width=width;w.dispatchEvent(new w.Event('resize'));await wait(50);
-  assert.equal(state().span,3);changeSpan(5);
+  assert.equal(state().span,width===320?5:3,'A supported choice survives rotation');
+  assert.equal(spanControl.value,String(state().span));
+  assert.deepEqual(Array.from(spanControl.options,o=>Number(o.value)),sizes.slice().reverse());changeSpan(5);
   const startMark=nearestMark(D.sanyo.marks,294);map.setView(startMark.slice(1),12.6,{animate:false});const jumpZoom=map.getZoom();
   let tiles;map.eachLayer(layer=>{if(layer instanceof w.L.TileLayer)tiles=layer;});
   const requests=[],capture=event=>requests.push(event.coords);
@@ -211,5 +235,5 @@ for(const width of [320,390,1280]){
  const css=fs.readFileSync('kp-ruler.css','utf8');
  assert(css.includes('prefers-reduced-motion'));assert(css.includes('touch-action:pan-y'));assert.equal(css.includes('kr-direction-flow'),true);
 
- console.log('PASS: reversed axis/gestures/keyboard; default ±5 at all widths plus selectable ±7/5/3; handle-centered flow follows pointer reversal on normal and fitted roads; fitted 1.5km road; integer labels; no facility stems; shared credit/scale row; real data; selected-only basis; joined callout tap/drag; GPS independence; tick reuse; live slider navigation; header/map sync; endpoints.');
+ console.log('PASS: reversed axis/gestures/keyboard; default ±5, phone ±5/3 and desktop ±7/5/3; handle-centered flow follows pointer reversal on normal and fitted roads; fitted 1.5km road; integer labels; no facility stems; shared credit/scale row; real data; selected-only basis; joined callout tap/drag; GPS independence; tick reuse; live slider navigation; header/map sync; endpoints.');
 })().catch(error=>{console.error(error);process.exit(1);});

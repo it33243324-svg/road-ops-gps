@@ -48,10 +48,10 @@ async function adaptedFixture(){
    const pane=map.getPane('trafficIntervalPane');assert.equal(pane.style.pointerEvents,'none');assert.equal(pane.style.zIndex,w.getComputedStyle(map.getPane('overlayPane')).zIndex||'400','Keep normal-road priority');
    const colored=()=>Object.values(map._layers).filter(x=>x.options?.className==='kpmap-traffic-interval-alert');
    assert.deepEqual(colored().map(x=>x.options.trafficCategory),['jam','closed'],'Closure strokes retain overlap priority');
-   assert(colored().every(x=>x.options.color==='#e83d45'),'Both alerts fade to red');
+   assert.deepEqual(colored().map(x=>x.options.color),['#e83d45','#17191e'],'Jams fade to red and closures to black');
    const bases=Object.values(map._layers).filter(x=>x.options?.className==='kpmap-traffic-interval-road');
    assert.equal(bases.find(x=>x.options.trafficCategory==='jam').options.color,D.sanyo.color,'Jam alternates road colour and red');
-   assert.equal(bases.find(x=>x.options.trafficCategory==='closed').options.color,'#17191e','Closure alternates black and red, independently of road colour');
+   assert.equal(bases.find(x=>x.options.trafficCategory==='closed').options.color,D.sanyo.color,'Closure alternates road colour and black');
    const geometry=line=>line.getLatLngs().map(p=>[p.lat,p.lng]);
    const pixels=line=>{const points=line.getLatLngs().map(p=>map.project(p,map.getZoom()));return points.slice(1).reduce((n,p,i)=>n+p.distanceTo(points[i]),0);};
    w.L.Browser.any3d=true;map._zoomAnimated=false;map.options.zoomAnimation=false;
@@ -65,11 +65,27 @@ async function adaptedFixture(){
    }
    assert(doc.querySelector('.traffic-pin.jam'));assert(doc.querySelector('.traffic-pin.closure'),'Existing traffic icons stay visible');
    for(const marker of Object.values(map._layers).filter(x=>x.getPopup?.()))if(marker.getPopup()?.getContent?.().includes?.('渋滞'))assert(marker.getPopup().getContent().includes('8km'),'Popup includes the reported length');
+   const unchanged=colored().map(line=>line.getLatLngs());
    map.setZoom(16,{animate:false});const selectedWidth=colored()[0].options.weight;
+   assert(colored().every((line,i)=>line.getLatLngs()===unchanged[i]),'Do not rewrite unchanged section coordinates when only zoom changes');
    const road=doc.getElementById('r');road.value='chugoku';road.dispatchEvent(new w.Event('change'));assert(colored()[0].options.weight<selectedWidth,'Road widths still follow selection and zoom');
    const same=[...doc.querySelectorAll('.kpmap-traffic-interval-alert')];await app.minute();assert.deepEqual([...doc.querySelectorAll('.kpmap-traffic-interval-alert')],same,'Unchanged traffic does not rebuild interval effects');
    map.setZoom(16,{animate:false});app.feed={...feed,events:[{...feed.events[0],jamLengthKm:3,detail:'3km'}]};await app.minute();assert.equal(colored().length,1);assert(Math.abs(length(geometry(colored()[0]))-3.45)<.002,'Length changes update the padded painted extent');
+   app.feed.events[0].jamLengthKm=5;app.feed.events[0].detail='5km';await app.minute();
+   assert(Math.abs(length(geometry(colored()[0]))-5.75)<.002,'A changed length invalidates the trace even when the section ID is unchanged');
    app.feed={...feed,events:[{...feed.events[0],category:'closed',jamLengthKm:undefined,detail:''}]};await app.minute();assert.equal(colored().length,1);assert(pixels(colored()[0])>=70,'A known point without range gets a visible local reference highlight');
+   const beforeZoom=length(geometry(colored()[0]));
+   map.setZoom(14,{animate:false});
+   assert(length(geometry(colored()[0]))>beforeZoom*3.9,'Point highlights still expand to their minimum span after zooming out');
+   const intervals=['本郷IC→河内IC','新見IC→徳地IC','広島北IC→広島JCT','廿日市IC→廿日市JCT'];
+   app.feed={...feed,events:Object.keys(byName).map((road,i)=>({...closure,road,title:intervals[i]}))};
+   await app.minute();
+   for(const [road,key] of Object.entries(byName)){
+     const layers=Object.values(map._layers).filter(x=>x.options?.trafficRoad===road);
+     const line=type=>layers.find(x=>x.options.className==='kpmap-traffic-interval-'+type);
+     assert.equal(line('road')?.options.color,D[key].color,road+' uses its own colour');
+     assert.equal(line('alert')?.options.color,'#17191e',road+' closure flashes black');
+   }
    app.feed={...feed,events:[]};await app.minute();assert.equal(doc.querySelectorAll('.kpmap-traffic-interval-alert').length,0,'Cleared traffic removes its colored road interval');assert.deepEqual(app.errors,[]);
   }finally{app.close();}
  }

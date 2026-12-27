@@ -8,8 +8,14 @@ const context = () => ({setTransform(){},clearRect(){},save(){},restore(){},begi
 const elements = [], document = {createElement(){const e={style:{},setAttribute(){},remove(){},getContext:context};elements.push(e);return e}};
 const container = {appendChild(){},getBoundingClientRect:()=>({left:100,top:50,right:500,bottom:350,width:400,height:300}),querySelectorAll:()=>rects.map(rect=>({getBoundingClientRect:()=>rect}))};
 const line = (color,points=[{lat:1,lng:2},{lat:3,lng:4}]) => ({options:{color,weight:14},getLatLngs:()=>points});
-const group = {eachLayer(fn){[line('#2385ff'),line('#fff'),line('#2385ff',[{lat:30,lng:30},{lat:40,lng:40}]),line('#2385ff',[{lat:5,lng:-20},{lat:5,lng:30}])].forEach(fn)},on(){}};
-const map = {getContainer:()=>container,getSize:()=>({x:400,y:300}),getBounds:()=>({pad(){return this},getSouth:()=>0,getNorth:()=>10,getWest:()=>0,getEast:()=>10}),latLngToContainerPoint(p){projections++;return{x:p.lng,y:p.lat}},on(names,fn){for(const n of names.split(' '))events[n]=fn}};
+const distant = {options:{color:'#2385ff'},getBounds:()=>({isValid:()=>true,inside:false}),
+  getLatLngs(){assert.fail('Distant or empty geometry must be skipped before reading vertices');}};
+const empty = {...distant,getBounds:()=>({isValid:()=>false})};
+const crossing = {...line('#2385ff',[{lat:5,lng:-20},{lat:5,lng:30}]),getBounds:()=>({isValid:()=>true,inside:true})};
+const group = {eachLayer(fn){[line('#2385ff'),line('#fff'),distant,empty,crossing].forEach(fn)},on(){}};
+const map = {getContainer:()=>container,getSize:()=>({x:400,y:300}),getBounds:()=>({pad(){return this},
+  intersects(bounds){assert(bounds.isValid());return bounds.inside;},
+  getSouth:()=>0,getNorth:()=>10,getWest:()=>0,getEast:()=>10}),latLngToContainerPoint(p){projections++;return{x:p.lng,y:p.lat}},on(names,fn){for(const n of names.split(' '))events[n]=fn}};
 vm.runInNewContext(fs.readFileSync('road-label-overlap.js','utf8'),{map,document,roads:group,sel:group,D:{sanyo:{color:'#2385ff'}},r:{addEventListener(){}},window:{devicePixelRatio:2},MutationObserver:class{constructor(fn){mutation=fn;}observe(){}disconnect(){}},requestAnimationFrame(fn){frames.push(fn);return frames.length},cancelAnimationFrame(){}});
 const flush = () => {const pending=frames;frames=[];pending.forEach(fn=>fn())};
 flush();

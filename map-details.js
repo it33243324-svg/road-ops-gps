@@ -54,18 +54,21 @@
     }
     rectangles.forEach(add);return {add,count};
   }
+  const offsets=[[0,5],[0,-5],[6,8],[-6,8],[6,-8],[-6,-8],[12,10],[-12,10],[12,-10],[-12,-10],[0,18],[0,-18],[18,14],[-18,14],[18,-14],[-18,-14],[0,20],[0,-20]]
+    .map(([along,side])=>[along,side,(Math.abs(along)+Math.abs(side)*.7)*.1]);
+  const minCost=Math.min(...offsets.map(offset=>offset[2]));
   function draw(){
-    if(map.getZoom()<14){layer.clearLayers();markers.clear();return;}
-    const wanted=new Set();
-    const bounds=map.getBounds().pad(.3),root=map.getContainer().getBoundingClientRect();
-    const occupied=Array.from(map.getContainer().querySelectorAll('.kplabel,.fname,.traffic-event-marker,.traffic-interval-marker,.leaflet-control,.location-panel')).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height);
-    const collisions=collisionIndex(occupied);
+    if(map.getZoom()<14){if(markers.size){layer.clearLayers();markers.clear();}return;}
+    const wanted=new Set(),pending=[];
+    const bounds=map.getBounds().pad(.3);
+    // Finish marker creation and label rotation before measuring any boxes.
+    // Alternating style writes and reads forces a layout for each label.
     for(const x of items){if(!bounds.contains(x.point))continue;
       wanted.add(x);
-      const text=x.type==='tunnel'?x.name.replace(/トンネル$/,'TN'):x.name;
       const angle=tangent(x),vertical=Math.abs(angle)>=60,rotation=vertical?angle-(angle>0?90:-90):angle;
       let entry=markers.get(x);
       if(!entry){
+        const text=x.type==='tunnel'?x.name.replace(/トンネル$/,'TN'):x.name;
         const marker=L.marker(x.point,{pane:'detailLabelPane',interactive:true,keyboard:true,bubblingMouseEvents:false,icon:L.divIcon({className:'detail-label-marker',iconSize:[0,0],iconAnchor:[0,0],html:'<span class="detail-label'+(vertical?' detail-vertical':'')+'" style="--detail-angle:'+rotation+'deg" title="'+escape(x.name)+'">'+escape(text)+'</span>'})}).addTo(layer).bindPopup(()=>window.KPMAPFacilityDetails?.content(x.key,x)||x.name,{autoPan:false});
         entry={marker,rotation,vertical,point:x.point};markers.set(x,entry);
       }
@@ -73,8 +76,15 @@
       const span=marker.getElement()?.querySelector('.detail-label');if(!span)continue;
       if(entry.rotation!==rotation){span.style.setProperty('--detail-angle',rotation+'deg');entry.rotation=rotation;}
       if(entry.vertical!==vertical){span.classList.toggle('detail-vertical',vertical);entry.vertical=vertical;}
+      pending.push({x,entry,angle,span});
+    }
+    for(const [item,entry]of markers)if(!wanted.has(item)){layer.removeLayer(entry.marker);markers.delete(item);}
+    if(!pending.length)return;
+    const root=map.getContainer().getBoundingClientRect();
+    const occupied=Array.from(map.getContainer().querySelectorAll('.kplabel,.fname,.traffic-event-marker,.traffic-interval-marker,.leaflet-control,.location-panel')).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height);
+    const collisions=collisionIndex(occupied),moves=[];
+    for(const {x,entry,angle,span} of pending){
       const p=map.latLngToContainerPoint(x.point),rad=angle*Math.PI/180,tx=Math.cos(rad),ty=Math.sin(rad),nx=-ty,ny=tx;
-      const offsets=[[0,5],[0,-5],[6,8],[-6,8],[6,-8],[-6,-8],[12,10],[-12,10],[12,-10],[-12,-10],[0,18],[0,-18],[18,14],[-18,14],[18,-14],[-18,-14],[0,20],[0,-20]];
       const measured=span.getBoundingClientRect(),anchor=map.latLngToContainerPoint(entry.point);
       // Measure the reused label once, then translate its rectangle back to
       // the road anchor. This preserves the original offset search exactly.
@@ -82,20 +92,26 @@
       const initial={left:measured.left+ox,right:measured.right+ox,top:measured.top+oy,
         bottom:measured.bottom+oy,width:measured.width,height:measured.height};
       let chosen=null,chosenRect=null,score=Infinity;
-      for(const [along,side] of offsets){
+      for(const [along,side,penalty] of offsets){
+        // Both collision and clipping costs are nonnegative. Keep the first
+        // candidate at equal cost, just as in the exhaustive search.
+        if(penalty>=score)continue;
         const dx=tx*along+nx*side,dy=ty*along+ny*side;
-        const q=L.point(p.x+dx,p.y+dy);
         const r={left:initial.left+dx,right:initial.right+dx,top:initial.top+dy,bottom:initial.bottom+dy,width:initial.width,height:initial.height};
-        const hits=collisions.count(r);
         const clipped=r.width&&(r.left<root.left||r.right>root.right||r.top<root.top||r.bottom>root.bottom)?2:0;
-        const gap=Math.abs(along)+Math.abs(side)*.7,cost=hits*.4+clipped*100+gap*.1;if(cost<score){score=cost;chosen=q;chosenRect=r;}if(score===0)break;
+        if(clipped*100+penalty>=score)continue;
+        const cost=collisions.count(r)*.4+clipped*100+penalty;
+        if(cost<score){score=cost;chosen=L.point(p.x+dx,p.y+dy);chosenRect=r;}
+        if(score===minCost)break;
       }
       if(chosen&&(chosen.x!==anchor.x||chosen.y!==anchor.y)){
-        entry.point=map.containerPointToLatLng(chosen);marker.setLatLng(entry.point);
+        moves.push({entry,chosen});
       }
       const rect=chosenRect||initial;if(rect.width&&rect.height)collisions.add(rect);
     }
-    for(const [item,entry]of markers)if(!wanted.has(item)){layer.removeLayer(entry.marker);markers.delete(item);}
+    for(const {entry,chosen} of moves){
+      entry.point=map.containerPointToLatLng(chosen);entry.marker.setLatLng(entry.point);
+    }
   }
   let frame=0,moving=false,disposed=false;
   function schedule(){if(frame||moving||disposed)return;frame=requestAnimationFrame(()=>{frame=0;if(!moving&&!disposed)draw()});}

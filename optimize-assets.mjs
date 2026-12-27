@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { routeScript, landmarkScript } from './route-payload.cjs';
 
 // Keep the complete investigation catalogue in source control. Only ship
 // runtime references used by the four supported roads to the browser.
@@ -12,11 +13,13 @@ const compact = JSON.parse(JSON.stringify({ ...source,
 }, (key, value) => unused.has(key) ? undefined : value));
 // Audit summaries are build-time diagnostics, not runtime map inputs.
 delete compact.audit;
-fs.writeFileSync('dist/traffic-landmarks.js', 'window.KPMAP_TRAFFIC_LANDMARKS=' + JSON.stringify(compact) + ';');
+const catalogue = JSON.stringify(compact);
+fs.writeFileSync('dist/traffic-landmarks.js', 'window.KPMAP_TRAFFIC_LANDMARKS=' + catalogue + ';');
+const landmarkAsset = landmarkScript(catalogue);
 const summary = JSON.parse(fs.readFileSync('dist/route-summary.json', 'utf8'));
 if (Object.keys(summary).length !== 4 || Object.keys(summary).some(k => !allowed.has(k)))
   throw Error('Runtime route payload must contain only the four supported roads');
-console.log('Shipped four-road runtime catalogue:', fs.statSync('dist/traffic-landmarks.js').size, 'bytes');
+console.log('Shipped four-road runtime catalogue:', Buffer.byteLength(landmarkAsset), 'bytes');
 
 // Content addresses allow long-lived browser caching without stale releases.
 // HTML and /api/traffic remain revalidated/uncached; only immutable assets use
@@ -32,7 +35,7 @@ const versioned = (name, content, extension = 'js') => {
 let html = fs.readFileSync('dist/index.html', 'utf8');
 const data = html.match(/const D=(\{.*?\}),\$=x=>/s);
 if (!data) throw Error('Route data extraction anchor missing');
-const routeUrl = versioned('routes-data', 'window.KPMAP_ROUTES=' + data[1] + ';');
+const routeUrl = versioned('routes-data', routeScript(data[1]));
 html = html.replace('<script>const D=' + data[1],
   '<script src="' + routeUrl + '" id="kpmap-route-data"></script><script>const D=window.KPMAP_ROUTES');
 if (!html.includes('id="kpmap-route-data"')) throw Error('Route data script insertion failed');
@@ -40,7 +43,8 @@ html = html.replace(/<script src="(\/[^"?]+\.js)"><\/script>/g, (tag, url) => {
   if (url.startsWith('/assets/')) return tag;
   const file = path.join('dist', url);
   if (!fs.existsSync(file)) throw Error('Missing runtime script: ' + url);
-  return '<script src="' + versioned(path.basename(url, '.js'), fs.readFileSync(file)) + '"></script>';
+  const body = url === '/traffic-landmarks.js' ? landmarkAsset : fs.readFileSync(file);
+  return '<script src="' + versioned(path.basename(url, '.js'), body) + '"></script>';
 });
 // Give effect styles a new address whenever they change, just like scripts.
 // A phone must not combine a newly deployed icon with an older cached style.

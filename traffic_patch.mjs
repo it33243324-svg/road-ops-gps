@@ -52,7 +52,7 @@ const leafletScript = '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet
 if (!html.includes(leafletScript)) throw new Error('Leaflet script anchor missing');
 html = html.replace(leafletScript, leafletScript + '<script src="/vendor/leaflet-rotate-0.3.0.js"></script><script src="/map-rotation-compat.js"></script><script src="/road-projection.js"></script><script src="/google-maps-link.js"></script>');
 fs.copyFileSync('road-projection.js','dist/road-projection.js');
-html=html.replaceAll('L.polyline(s,','KPMAPRoadPolyline(s,');
+html=html.replaceAll('L.polyline(s,{','KPMAPRoadPolyline(s,{kpmapCull:true,');
 // Reuse KP markers and preload overlays outside the viewport.
 html = html.replace('maxBoundsViscosity:.8,zoomSnap:.1', 'maxBoundsViscosity:.8,zoomSnap:.1,preferCanvas:true,renderer:L.canvas({padding:.5}),rotate:true,bearing:0,rotateControl:false,dragRotate:false,touchRotate:false,shiftKeyRotate:false');
 // Labels sit above restriction canvases; only their buttons capture input.
@@ -71,7 +71,43 @@ const labelStart = html.indexOf('function labels(){');
 const labelEnd = html.indexOf('function drawSelected(', labelStart);
 if (labelStart < 0 || labelEnd < 0) throw new Error('KP labels block missing');
 const labelCode = html.slice(labelStart, labelEnd)
-  .replace('function labels(){kp.clearLayers();', "let kpCoverage=null,kpSummary='';const kpMarkers=new Map(),kpDensity=new Map();function kpRows(key,density){const id=key+':'+density;if(!kpDensity.has(id))kpDensity.set(id,(D[key]?.marks||[]).filter(x=>showK(x[0],density)));const rows=kpDensity.get(id);if(!pickedKp)return rows;const chosen=(D[key]?.marks||[]).find(x=>x[0]===pickedKp[2]&&x[1]===pickedKp[0]&&x[2]===pickedKp[1]);return chosen&&!rows.includes(chosen)?[...rows,chosen]:rows}function kpCandidates(key,density,bounds){if(density>=2||!window.KPMAPSpatial?.marksInBounds)return kpRows(key,density);const candidates=KPMAPSpatial.marksInBounds(D[key],{south:bounds.getSouth(),north:bounds.getNorth(),west:bounds.getWest(),east:bounds.getEast()}),rows=candidates.filter(x=>showK(x[0],density));const chosen=pickedKp&&candidates.find(x=>x[0]===pickedKp[2]&&x[1]===pickedKp[0]&&x[2]===pickedKp[1]);if(chosen&&!rows.includes(chosen))rows.push(chosen);return rows}function labels(){kpCoverage=map.getBounds().pad(.25);drawFacilities();const wanted=new Set();")
+  .replace('function labels(){kp.clearLayers();', `
+let kpCoverage=null,kpSummary='';
+const kpMarkers=new Map(),kpDensity=new Map();
+// Marks are ordered by KP, including across gaps. Keep the first row for
+// equal distances, as the original scan does for halfway values.
+function kpLowerBound(marks,n){
+ let lo=0,hi=marks.length;
+ while(lo<hi){const mid=(lo+hi)>>>1;if(marks[mid][0]<n)lo=mid+1;else hi=mid;}
+ return lo;
+}
+function closestEnteredMark(marks,n){
+ const i=kpLowerBound(marks,n),left=marks[i-1],right=marks[i];
+ if(!left||right&&Math.abs(right[0]-n)<Math.abs(left[0]-n))return right;
+ return marks[kpLowerBound(marks,left[0])];
+}
+function kpRows(key,density){
+ const id=key+':'+density,marks=D[key]?.marks||[];
+ if(!kpDensity.has(id))kpDensity.set(id,marks.filter(x=>showK(x[0],density)));
+ const rows=kpDensity.get(id);
+ if(!pickedKp||showK(pickedKp[2],density))return rows;
+ for(let i=kpLowerBound(marks,pickedKp[2]);i<marks.length&&marks[i][0]===pickedKp[2];i++){
+   const x=marks[i];
+   if(x[1]===pickedKp[0]&&x[2]===pickedKp[1])return [...rows,x];
+ }
+ return rows;
+}
+function kpCandidates(key,density,bounds){
+ if(density>=2||!window.KPMAPSpatial?.marksInBounds)return kpRows(key,density);
+ const candidates=KPMAPSpatial.marksInBounds(D[key],{south:bounds.getSouth(),north:bounds.getNorth(),west:bounds.getWest(),east:bounds.getEast()});
+ const rows=candidates.filter(x=>showK(x[0],density));
+ if(pickedKp&&!showK(pickedKp[2],density)){
+   const chosen=candidates.find(x=>x[0]===pickedKp[2]&&x[1]===pickedKp[0]&&x[2]===pickedKp[1]);
+   if(chosen)rows.push(chosen);
+ }
+ return rows;
+}
+function labels(){kpCoverage=map.getBounds().pad(.25);drawFacilities();const wanted=new Set();`)
   .replace('msg.textContent=', 'msg.textContent=kpSummary=')
   .replace('for(const x of v.marks)', 'for(const x of kpCandidates(key,s,b))')
   .replace('b=map.getBounds()', 'b=map.getBounds().pad(.5)')
@@ -103,7 +139,7 @@ function selectEnteredKp(){
  if(!Number.isFinite(n)||!marks?.length)return clearEnteredKp('このKPは未収録です');
  // Round within covered 0.1 KP data only. Never clamp an unrecorded KP to an endpoint.
  if(n<marks[0][0]||n>marks[marks.length-1][0])return clearEnteredKp('このKPは未収録です');
- const target=marks.reduce((a,x)=>Math.abs(x[0]-n)<Math.abs(a[0]-n)?x:a,marks[0]);
+ const target=closestEnteredMark(marks,n);
  if(Math.abs(target[0]-n)>.050001)return clearEnteredKp('このKPは未収録です');
  q.setAttribute('aria-invalid','false');kpInputStatus.hidden=true;kpInputStatus.textContent='';
  pickKp(target[1],target[2],target[0],null);go.disabled=false;labels();msg.textContent=Number(target[0]).toFixed(1)+'KP を選択しました';return target;
@@ -178,7 +214,7 @@ fs.copyFileSync('facility-data.json','dist/facility-data.json');
 // Zoom-dependent road strokes and road-aligned detail labels.
 html=fs.readFileSync(file,'utf8');
 html=html.replace('</style>', '.detail-label{font-size:12px;padding:3px 7px;letter-spacing:.12em;transform:translate(-50%,-50%) rotate(var(--detail-angle,0deg));transform-origin:center}.facility-detail .detail-label{font-size:14px;padding:3px 8px}.detail-label.detail-vertical{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.16em;padding:7px 3px}'+'</style>');
-html=html.replace('</body>', `<script>(()=>{function strokes(){const z=map.getZoom(),extra=z>=16?3:z>=14?1.5:0;for(const group of [roads,sel])group.eachLayer(l=>{if(!l.setStyle||!l.options.color)return;if(l._kpmapBaseWeight===undefined)l._kpmapBaseWeight=l.options.weight;const weight=l._kpmapBaseWeight+extra+6;if(l.options.weight!==weight)l.setStyle({weight})})}map.on('zoomend',strokes);r.addEventListener('change',strokes);strokes()})();</script></body>`);
+html=html.replace('</body>', `<script>(()=>{function strokes(){const z=map.getZoom(),extra=z>=16?3:z>=14?1.5:0;for(const group of [roads,sel])group.eachLayer(l=>{if(!l.setStyle||!l.options.color)return;if(l._kpmapBaseWeight===undefined)l._kpmapBaseWeight=l.options.weight;const weight=l._kpmapBaseWeight+extra+6;if(l.setRoadWeight)l.setRoadWeight(weight);else if(l.options.weight!==weight)l.setStyle({weight})})}map.on('zoomend',strokes);r.addEventListener('change',strokes);strokes()})();</script></body>`);
 fs.writeFileSync(file,html);
 
 // Keep the next facilities beside the Google Maps action, within the left half on desktop.

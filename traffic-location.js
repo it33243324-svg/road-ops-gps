@@ -82,6 +82,29 @@
     path[path.length - 1] = end;
     return path;
   }
+  // Two-sided highlights, updated lengths and the next feed all use the
+  // same local KP orientation. Lifetime is bounded by the projection cache.
+  const orientationCache = new WeakMap();
+  function orientation(best, marks) {
+    const cached = orientationCache.get(best.at);
+    if (cached && cached.marks === marks) return cached.sign;
+    let nearest = -1, error = Infinity;
+    for (let i = 0; i < marks.length; i++) {
+      const mark = marks[i];
+      if (!mark || !Number.isFinite(mark[0]) || !Number.isFinite(mark[1]) || !Number.isFinite(mark[2])) continue;
+      const d = distance(best.at.point, [mark[1],mark[2]]);
+      if (d < error) {error = d; nearest = i;}
+    }
+    if (nearest < 0 || error > .75) return null;
+    const low = marks[Math.max(0,nearest-2)], high = marks[Math.min(marks.length-1,nearest+2)];
+    if (![low,high].every(mark=>Array.isArray(mark) && mark.length >= 3 && mark.slice(0,3).every(Number.isFinite)) ||
+      !(high[0] > low[0]) || high[0]-low[0] > 1) return null;
+    const a = project(best.line, [low[1],low[2]]), b = project(best.line, [high[1],high[2]]);
+    if (!a || !b || a.error > .75 || b.error > .75 || Math.abs(b.position-a.position) < 1e-6) return null;
+    const sign = Math.sign(b.position-a.position);
+    orientationCache.set(best.at, {marks,sign});
+    return sign;
+  }
   // A point-named jam reports its head and length, rather than two facility
   // names. Follow the road upstream by the reported physical distance. KP is
   // used only to orient the road, never to turn schematic X/Y into geography.
@@ -95,23 +118,11 @@
       if (at && at.error <= .75 && (!best || at.error < best.at.error)) best = {line, at};
     }
     if (!best) return null;
-    const marks = route.marks || [];
-    let nearest = -1, error = Infinity;
-    for (let i = 0; i < marks.length; i++) {
-      const mark = marks[i];
-      if (!mark || !mark.slice(0,3).every(Number.isFinite) || mark.length < 3) continue;
-      const d = distance(best.at.point, [mark[1],mark[2]]);
-      if (d < error) {error = d; nearest = i;}
-    }
-    if (nearest < 0 || error > .75) return null;
-    const low = marks[Math.max(0,nearest-2)], high = marks[Math.min(marks.length-1,nearest+2)];
-    if (![low,high].every(mark=>Array.isArray(mark) && mark.length >= 3 && mark.slice(0,3).every(Number.isFinite)) ||
-      !(high[0] > low[0]) || high[0]-low[0] > 1) return null;
-    const a = project(best.line, [low[1],low[2]]), b = project(best.line, [high[1],high[2]]);
-    if (!a || !b || a.error > .75 || b.error > .75 || Math.abs(b.position-a.position) < 1e-6) return null;
+    const sign = orientation(best, route.marks || []);
+    if (!sign) return null;
     // Increasing KP is downbound on the four supported roads. Geometry can
     // run in either order, notably on Hiroshima and Hiroshima-Iwakuni roads.
-    const step = Math.sign(b.position-a.position) * (direction === 'down' ? -1 : 1);
+    const step = sign * (direction === 'down' ? -1 : 1);
     const path = [best.at.point];
     let remaining = lengthKm, current = best.at.point;
     for (let i = step > 0 ? Math.floor(best.at.position)+1 : Math.ceil(best.at.position)-1;

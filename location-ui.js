@@ -117,8 +117,8 @@
       lat: latitude, lng: longitude, heading: lastMotionHeading, headingSource,
       speed, accuracy, timestamp: position.timestamp, headingTimestamp, directionStatus
     }}));
-    loc.disabled = false;
-    loc.textContent = '現在地';
+    if (loc.disabled) loc.disabled = false;
+    if (loc.textContent !== '現在地') loc.textContent = '現在地';
     // labels() used to immediately overwrite the GPS message with the KP
     // summary. Retain that summary without rebuilding all labels on each fix.
     if (msg.textContent !== kpSummary) msg.textContent = kpSummary;

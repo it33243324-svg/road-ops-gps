@@ -26,6 +26,11 @@
     // where the selected and ordinary road layers cover the same geometry.
     for (const group of [roads, sel]) group.eachLayer(line => {
       if (!line.getLatLngs || !colors.has(line.options.color)) return;
+      // Leaflet maintains each polyline's full bounds. Reject whole distant
+      // polylines before visiting their vertices, including on selected roads.
+      // Intersections continue through the exact crossing test below.
+      const bounds = line.getBounds?.();
+      if (bounds && (!bounds.isValid() || !viewport.intersects(bounds))) return;
       function part(points) {
         if (!points.length) return;
         if (Array.isArray(points[0])) { points.forEach(part); return; }
@@ -39,7 +44,8 @@
           const a = points[i - 1], b = points[i];
           if (Math.max(a.lat,b.lat) < south || Math.min(a.lat,b.lat) > north ||
               Math.max(a.lng,b.lng) < west || Math.min(a.lng,b.lng) > east) {
-            flush(); continue;
+            if (previous) flush();
+            continue;
           }
           if (previous !== a) run.push(map.latLngToContainerPoint(a));
           run.push(map.latLngToContainerPoint(b)); previous = b;

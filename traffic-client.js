@@ -43,30 +43,42 @@
     const z = map.getZoom();
     return (routeByName[road] === r.value ? 14 : 11) + (z >= 16 ? 3 : z >= 14 ? 1.5 : 0);
   }
-  const pathLength = path => path.slice(1).reduce((sum,point,i) => sum+km(path[i],point),0);
-  const validPoint = point => Array.isArray(point) && point.length >= 2 && point.slice(0,2).every(Number.isFinite);
+  function pathLength(path) {
+    let sum=0;
+    for(let i=1;i<path.length;i++)sum+=km(path[i-1],path[i]);
+    return sum;
+  }
+  const validPoint = point => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]);
   function referenceInterval(route, point, wantedKm) {
     const trace = direction => KPMAPTrafficLocation.reportedJamPath(route,point,wantedKm/2,direction);
     let up = trace('up'), down = trace('down');
     // At a recorded road boundary, borrow room from the other side rather
     // than letting a short end section disappear when zoomed out.
-    const upKm = up ? pathLength(up.path) : 0, downKm = down ? pathLength(down.path) : 0;
-    if ((!up || up.truncated) && down && !down.truncated) down = KPMAPTrafficLocation.reportedJamPath(route,point,wantedKm-upKm,'down');
-    else if ((!down || down.truncated) && up && !up.truncated) up = KPMAPTrafficLocation.reportedJamPath(route,point,wantedKm-downKm,'up');
+    if ((!up || up.truncated) && down && !down.truncated) down = KPMAPTrafficLocation.reportedJamPath(route,point,wantedKm-(up ? pathLength(up.path) : 0),'down');
+    else if ((!down || down.truncated) && up && !up.truncated) up = KPMAPTrafficLocation.reportedJamPath(route,point,wantedKm-(down ? pathLength(down.path) : 0),'up');
     return down && up ? [...down.path.slice().reverse(),...up.path.slice(1)] : (down || up)?.path || null;
   }
-  function displayInterval(event) {
+  // A section's reported geometry is fixed until the next changed feed.
+  // Only the minimum screen span can force a new road trace on zoom.
+  function intervalGeometry(event) {
     const route = D[routeByName[event.road]];
     if (!route || !validPoint(event.mapPoint)) return null;
     const actual = Array.isArray(event.mapPath) && event.mapPath.length > 1 && event.mapPath.every(validPoint) ? event.mapPath : null;
     const actualKm = actual ? pathLength(actual) : 0;
     const center = actualKm > .005 && event.mapPathSource !== 'reported-jam-length' ? KPMAPTrafficLocation.midpoint(actual) : event.mapPoint;
+    return {route,actual,actualKm,center};
+  }
+  function displayInterval(record) {
+    const {event,geometry}=record;
+    const {route,actual,actualKm,center}=geometry;
     const zoom = map.getZoom(),pixel = map.project(center,zoom);
     const edge = map.unproject(pixel.add([72,0]),zoom);
     const minimumKm = km(center,[edge.lat,edge.lng]);
     // Deliberately display a slightly longer interval than the report. A
     // minimum screen length also keeps short/point-only alerts noticeable.
     const wantedKm = Math.min(500,Math.max(actualKm*1.15,minimumKm));
+    if(record.wantedKm===wantedKm)return record.path;
+    record.wantedKm=wantedKm;
     if (event.mapPathSource === 'reported-jam-length') {
       const direction = /^上り/.test(event.direction) ? 'up' : /^下り/.test(event.direction) ? 'down' : null;
       const traced = KPMAPTrafficLocation.reportedJamPath(route,center,wantedKm,direction);
@@ -78,8 +90,11 @@
     const zoom = map.getZoom();
     for (const record of intervalRecords) {
       if (record.zoom !== zoom) {
-        const path = displayInterval(record.event);
-        if (path) {record.path=path;record.lines.forEach(line => line.setLatLngs(path));}
+        const path = displayInterval(record);
+        if (path && path!==record.path) {
+          record.path=path;record.anchorIndex=null;
+          record.lines.forEach(line => line.setLatLngs(path));
+        }
         record.zoom = zoom;
       }
       for (const line of record.lines) {
@@ -92,14 +107,28 @@
   }
   map.on('zoomend', updateIntervalWidths);
   r.addEventListener('change', updateIntervalWidths);
+  const samePoint=(a,b)=>a===b||(validPoint(a)&&validPoint(b)&&a[0]===b[0]&&a[1]===b[1]);
+  function sameInterval(a,b){
+    if(a.id!==b.id||a.kind!==b.kind||a.category!==b.category||a.direction!==b.direction||
+       a.mapPathSource!==b.mapPathSource||!samePoint(a.mapPoint,b.mapPoint))return false;
+    const x=a.mapPath,y=b.mapPath;
+    return x===y||(Array.isArray(x)&&Array.isArray(y)&&x.length===y.length&&x.every((p,i)=>samePoint(p,y[i])));
+  }
   function renderIntervals() {
-    intervalRecords = [];
     sections=sectionCore.build(trafficData,D,routeByName,KPMAPTrafficLocation,km);
     sectionByEvent=new Map(sections.flatMap(section=>section.events.map(event=>[event,section])));
+    // Keep the complete draw order (closures above jams). An unrelated report
+    // or a text change should not rebuild four layers per unchanged interval.
+    const intervals=sections.slice().sort((a,b)=>mapRank(b)-mapRank(a));
+    if(intervals.length && intervals.length===intervalRecords.length &&
+        intervals.every((event,i)=>sameInterval(intervalRecords[i].event,event))){
+      intervals.forEach((event,i)=>{intervalRecords[i].event=event;});
+      refreshIntervalPopup();scheduleIntervalMarkers();return;
+    }
+    intervalRecords = [];
     if (intervalLayer) intervalLayer.clearLayers();
     else intervalLayer = L.layerGroup().addTo(map);
     if(intervalHitLayer)intervalHitLayer.clearLayers();else intervalHitLayer=L.layerGroup().addTo(map);
-    const intervals=sections.slice();
     if (!intervals.length) {refreshIntervalPopup();scheduleIntervalMarkers();return;}
     if (!map.getPane('trafficIntervalPane')) {
       map.createPane('trafficIntervalPane');
@@ -110,12 +139,12 @@
     if (!intervalRenderer) intervalRenderer = L.svg({ pane: 'trafficIntervalPane', padding: .5 });
     if(!map.getPane('trafficIntervalHitPane')){map.createPane('trafficIntervalHitPane');map.getPane('trafficIntervalHitPane').style.zIndex='440';map.getPane('trafficIntervalHitPane').style.pointerEvents='none';}
     if(!intervalHitRenderer)intervalHitRenderer=L.svg({pane:'trafficIntervalHitPane',padding:.5});
-    // Closure strokes take precedence where a closure and a jam overlap.
-    intervals.sort((a,b)=>mapRank(b)-mapRank(a));
     for (const event of intervals) {
       const route = D[routeByName[event.road]];
       if (!route?.color) continue;
-      const path = displayInterval(event);
+      const record={event,geometry:intervalGeometry(event),zoom:map.getZoom()};
+      if(!record.geometry)continue;
+      const path = displayInterval(record);
       if (!path || path.length < 2) continue;
       const options = { renderer: intervalRenderer, pane: 'trafficIntervalPane',
         interactive: false, lineCap: 'round', lineJoin: 'round', opacity: 1, trafficRoad: event.road,
@@ -123,14 +152,14 @@
       const weight = intervalWidth(event.road);
       const edge = L.polyline(path, { ...options, color: '#fff', weight: weight + 3, intervalEdge: true,
         className: 'kpmap-traffic-interval-edge' }).addTo(intervalLayer);
-      const base = L.polyline(path, { ...options, color: event.category === 'closed' ? '#17191e' : route.color, weight,
+      const base = L.polyline(path, { ...options, color: route.color, weight,
         className: 'kpmap-traffic-interval-road' }).addTo(intervalLayer);
       const alert = L.polyline(path, { ...options,
-        color: event.kind==='snow'?'#f57c00':event.kind==='speed'?'#ffd21f':'#e83d45', weight,
+        color: event.kind==='closed'?'#17191e':event.kind==='snow'?'#f57c00':event.kind==='speed'?'#ffd21f':'#e83d45', weight,
         className: 'kpmap-traffic-interval-alert' }).addTo(intervalLayer);
       const hit=L.polyline(path,{...options,renderer:intervalHitRenderer,pane:'trafficIntervalHitPane',interactive:true,bubblingMouseEvents:false,
         color:'#fff',opacity:0,weight:Math.max(26,weight+10),intervalHit:true,className:'kpmap-traffic-interval-hit'}).addTo(intervalHitLayer);
-      const record={event,path,lines:[edge,base,alert,hit],zoom:map.getZoom()};
+      record.path=path;record.lines=[edge,base,alert,hit];
       hit.on('click',click=>showIntervalDetails(record,click));intervalRecords.push(record);
     }
     refreshIntervalPopup();scheduleIntervalMarkers();
@@ -171,19 +200,21 @@
     for(const event of events){const section=sectionByEvent.get(event),key=section||event;if(seen.has(key))continue;seen.add(key);units.push(section?sectionHtml(section):popupHtml(event));}
     return units.length===1?units[0]:'<strong>近くの交通情報 '+events.length+'件</strong>'+units.map(content=>'<div class="traffic-shared-event">'+content+'</div>').join('');
   }
-  function pathDistance(point,path){
-    let best=Infinity;
+  function nearPath(point,path,limit){
+    let a=map.latLngToContainerPoint(path[0]);
     for(let i=1;i<path.length;i++){
-      const a=map.latLngToContainerPoint(path[i-1]),b=map.latLngToContainerPoint(path[i]);
+      const b=map.latLngToContainerPoint(path[i]);
       const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/(dx*dx+dy*dy||1)));
-      best=Math.min(best,Math.hypot(point.x-a.x-t*dx,point.y-a.y-t*dy));
+      if(Math.hypot(point.x-a.x-t*dx,point.y-a.y-t*dy)<=limit)return true;
+      a=b;
     }
-    return best;
+    return false;
   }
   function showIntervalDetails(record,click){
     if(click.originalEvent)L.DomEvent.stopPropagation(click.originalEvent);
     const latlng=click.latlng||record.event.mapPoint,point=map.latLngToContainerPoint(latlng);
-    const nearby=intervalRecords.filter(other=>other.event.road===record.event.road&&pathDistance(point,other.path)<=Math.max(16,intervalWidth(other.event.road)/2+6)).map(other=>other.event);
+    const limit=Math.max(16,intervalWidth(record.event.road)/2+6);
+    const nearby=intervalRecords.filter(other=>other.event.road===record.event.road&&nearPath(point,other.path,limit)).map(other=>other.event);
     if(!nearby.includes(record.event))nearby.push(record.event);
     const popup=L.popup({pane:'trafficPopupPane',maxWidth:340,maxHeight:Math.min(420,map.getSize().y*.65)}).setLatLng(latlng).setContent(sectionsHtml(nearby));
     intervalPopup={popup,keys:new Set(nearby.flatMap(section=>section.events.map(sectionCore.eventKey)))};
@@ -196,6 +227,7 @@
     intervalPopup.popup.setContent(sectionsHtml(matches));
   }
   function scheduleIntervalMarkers(){
+    if(!intervalRecords.length&&!intervalMarkers.size)return;
     if(!intervalMarkerFrame&&!document.hidden)intervalMarkerFrame=requestAnimationFrame(()=>{intervalMarkerFrame=0;renderIntervalMarkers();});
   }
   function renderIntervalMarkers(){
@@ -203,14 +235,22 @@
     if(!intervalMarkerLayer)intervalMarkerLayer=L.layerGroup().addTo(map);
     const bounds=map.getBounds().pad(.2),box={south:bounds.getSouth(),north:bounds.getNorth(),west:bounds.getWest(),east:bounds.getEast()},zoom=map.getZoom();
     const scale=(zoom<13?.75:zoom<15?.875:1)*(map.getSize().x<=700?.8:1),gap=Math.round(32*scale)+12;
-    const primary=[...new Set(trafficData.map(event=>event.mapMarker).filter(Boolean))].map(marker=>map.latLngToContainerPoint(marker.getLatLng()));
-    const anchors=[];
-    for(const record of intervalRecords)for(const anchor of sectionCore.anchors(record.path,point=>map.project(point,zoom),box)){
-      const pixel=map.latLngToContainerPoint(anchor.point);
-      if(primary.some(other=>Math.abs(other.x-pixel.x)<gap&&Math.abs(other.y-pixel.y)<gap))continue;
-      anchors.push({...record.event,mapPoint:anchor.point,section:record.event,anchorKey:anchor.key});
+    const anchors=[],pixels=new Map();
+    let primary;
+    for(const record of intervalRecords){
+      if(!record.anchorIndex||record.anchorZoom!==zoom){
+        record.anchorIndex=sectionCore.anchorIndex(record.path,point=>map.project(point,zoom));
+        record.anchorZoom=zoom;
+      }
+      for(const anchor of record.anchorIndex(box)){
+        primary??=[...new Set(trafficData.map(event=>event.mapMarker).filter(Boolean))].map(marker=>map.latLngToContainerPoint(marker.getLatLng()));
+        const pixel=map.latLngToContainerPoint(anchor.point);
+        if(primary.some(other=>Math.abs(other.x-pixel.x)<gap&&Math.abs(other.y-pixel.y)<gap))continue;
+        pixels.set(anchor.point,pixel);
+        anchors.push({...record.event,mapPoint:anchor.point,section:record.event,anchorKey:anchor.key});
+      }
     }
-    const groups=KPMAPTrafficPresentation.screenGroups(anchors,point=>map.latLngToContainerPoint(point),gap),wanted=new Set();
+    const groups=KPMAPTrafficPresentation.screenGroups(anchors,point=>pixels.get(point),gap),wanted=new Set();
     for(const group of groups){
       const key=JSON.stringify(group.map(item=>item.section.id+':'+item.anchorKey).sort());wanted.add(key);
       const sections=[...new Set(group.map(item=>item.section))],events=[...new Set(sections.flatMap(section=>section.events))].sort((a,b)=>mapRank(a)-mapRank(b));
@@ -370,7 +410,9 @@
     if (count.textContent !== countText) count.textContent = countText;
     const ordered = [...groups.priority, ...groups.regulation];
     const badgeKey = ordered.map(item => newTracker.isNew(item.event)).join();
-    const ageKey = ordered.map(item => !!eventAge(item.event.occurredAt)).join();
+    const now = Date.now();
+    const ages = ordered.map(item => eventAge(item.event.occurredAt,now));
+    const ageKey = ages.map(Boolean).join();
     // A moving GPS fix usually changes only the rounded distances. Reuse the
     // buttons so focus, open details and delegated event references survive.
     const sameLayout = listLayout && listLayout.source === trafficData && listLayout.radius === radius &&
@@ -383,7 +425,7 @@
       ordered.forEach((item, i) => {
         const distance = '約' + item.distance.toFixed(1) + 'km', node = listLayout.distances[i];
         if (node && node.textContent !== distance) { node.textContent = distance; changed = true; }
-        const age = listLayout.ages[i], text = eventAge(item.event.occurredAt);
+        const age = listLayout.ages[i], text = ages[i];
         if (age && age.textContent !== text) { age.textContent = text; changed = true; }
       });
       if (changed) listHtmlCache = null;
@@ -395,7 +437,7 @@
       '<span class="traffic-tags">' +
       [event.categoryLabel, directionLabel(event.direction), event.reason, event.detail].filter(Boolean)
         .map(tag => '<span class="traffic-tag">' + escapeHtml(tag) + '</span>').join('') +
-      '<span class="traffic-distance">約' + distance.toFixed(1) + 'km</span></span>' + ageHtml(event) + '</button>';
+      '<span class="traffic-distance">約' + distance.toFixed(1) + 'km</span></span>' + ageHtml(event,ages[index]) + '</button>';
     let index = 0;
     const groupHtml = (title, entries, css) => entries.length ?
       '<section class="traffic-group ' + css + '"><h3>' + title + '<small>' + entries.length + '件・近い順</small></h3><div class="traffic-group-cards">' +
@@ -411,8 +453,7 @@
       ages: Array.from(list.querySelectorAll('[data-event]')).map(card => card.querySelector('.traffic-age')) };
   }
 
-  function ageHtml(event) {
-    const text = eventAge(event.occurredAt);
+  function ageHtml(event,text) {
     return text ? '<small class="traffic-age" data-occurred-at="' + escapeHtml(event.occurredAt) + '">' + text + '</small>' : '';
   }
   function showUpdateTime(timestamp) {
@@ -491,6 +532,7 @@
   }, 60000);
   document.addEventListener('visibilitychange', () => {
     document.documentElement.classList.toggle('kpmap-traffic-motion-paused', document.hidden);
+    if (!document.hidden) scheduleIntervalMarkers();
     if (!document.hidden && Date.now() - lastSuccessfulFetch >= 30000) load();
   });
   document.documentElement.classList.toggle('kpmap-traffic-motion-paused', document.hidden);
